@@ -20,22 +20,14 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 
 ## Status
 
-| Part | State |
+| | |
 |---|---|
-| Kernel 3.10 for this board | **Starts on the tablet** and reaches the small test system, with a shell over USB |
-| Storage, USB, battery level, charging | Work on the tablet |
-| Screen and backlight | **Work on the tablet**: right picture and colours, backlight switches |
-| Touch | **Works on the tablet**: the drawn squares follow the finger |
-| Keys | Volume up and power work. Volume down was reported as volume up; the fix is installed but not tried yet |
-| Backup, and writing the recovery slot | Work from the stock Android 4.2, over USB |
-| LineageOS 15.1 | **Reaches the home screen** in about 70 to 90 seconds, drawn by the graphics chip |
-| Apps | [Mihon](https://mihon.app) and [KOReader](https://koreader.rocks) start; about 600 MB of memory is free |
-| Wi-Fi | Turns on and finds networks; joining one has not been tried yet |
-| Sound | The driver loads and opens the speaker; nobody has listened yet |
-| Bluetooth | Turns on; pairing has not been tried yet |
-| Screen off and on | Works from Android; deep sleep on battery has not been measured yet |
-| Motion sensor and automatic rotation | Sensor works on the tablet. The first direction was a quarter turn off; the corrected one is installed but not confirmed by hand yet |
-| Cameras, USB host, 3G | Not started |
+| **Works on the tablet** | Android 8.1 with its home screen, graphics, screen and backlight, automatic rotation, speaker, microphone, vibration, volume up and power keys, battery and charging |
+| **Runs, not fully checked** | Touch (a fix for swipe directions waits for a real finger), Wi-Fi, Bluetooth, GPS, headphone detection, sleep |
+| **Built, not tried** | Volume down, SD card, USB sticks |
+| **Open** | Cameras, 3G, compass, FM radio, hardware video decoding |
+
+[Mihon](https://mihon.app) and [KOReader](https://koreader.rocks) start, with about 600 MB of memory free. [docs/status.md](docs/status.md) lists every part and how it was checked.
 
 The screen and touch drivers are new. [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter and compares every pin change, register write and delay: 9 checks, about 5,400 steps. The one difference left is on purpose: a control link that the stock driver names but never uses.
 
@@ -65,7 +57,7 @@ Android itself is not compiled here. [`rom/assemble.py`](rom/assemble.py) takes 
 | [`testboot/`](testboot) | A tiny system for the first start: colour bars, a report and a shell over USB, then back to Android by itself |
 | [`tools/`](tools) | Python scripts to read the stock kernel, build images, check drivers, back up the tablet and write its recovery slot |
 | [`extras/`](extras) | Rougher working scripts from the bring-up |
-| [`docs/`](docs) | What is known about the hardware |
+| [`docs/`](docs) | [What works](docs/status.md), [how to work on it](docs/development.md), [the hardware](docs/hardware.md), [where it can go](docs/upstream.md) |
 
 ## Build the kernel
 
@@ -108,7 +100,7 @@ The test system draws colour bars, shows your touches and key presses on them, s
 
 ## Contributing
 
-If you own this tablet, a report of what works is the most useful thing you can send. Changes to drivers should keep `compare_drivers.py` passing, or say why the stock behaviour is wrong. [AGENTS.md](AGENTS.md) has the checks and rules, for people and coding agents.
+If you own this tablet, a report of what works is the most useful thing you can send. Changes to drivers should keep `compare_drivers.py` passing, or say why the stock behaviour is wrong. [AGENTS.md](AGENTS.md) is the starting point for people and coding agents alike: where things are, the checks and the rules.
 
 Please don't send stock firmware, backups or files taken from them. A backup holds your tablet's IMEI and calibration data.
 
