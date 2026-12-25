@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 16:19:39 +0530
+Subject: [PATCH] mt6582: build camera and flash code only when enabled
+
+The sensor list, sensor power control, lens and flash drivers were built and registered whatever the config said. Their power pins belong to one phone; on another board they can land on unrelated lines.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ arch/arm/mach-mt6582/Makefile      |  2 +-
+ arch/arm/mach-mt6582/alps/Makefile | 16 ++++++++--------
+ drivers/misc/mediatek/Kconfig      |  7 +++++++
+ drivers/misc/mediatek/Makefile     |  6 +++---
+ 4 files changed, 19 insertions(+), 12 deletions(-)
+
+diff --git a/arch/arm/mach-mt6582/Makefile b/arch/arm/mach-mt6582/Makefile
+index cdaa7849..2eadf023 100644
+--- a/arch/arm/mach-mt6582/Makefile
++++ b/arch/arm/mach-mt6582/Makefile
+@@ -29,7 +29,7 @@ endif
+ # TO-FIX add # for do early porting in JB migration
+ obj-y += eint.o mt_freqhopping.o
+ obj-$(CONFIG_MT65XX_TRACER) += pmu_v7.o mon_interface.o mt_mon.o mt_emi_bm.o
+-obj-y += camera_isp.o
++obj-$(CONFIG_MTK_IMGSENSOR) += camera_isp.o
+ obj-y += camera_sysram.o 
+ obj-y += camera_pipe_mgr.o
+ #obj-y += camera_eis.o
+diff --git a/arch/arm/mach-mt6582/alps/Makefile b/arch/arm/mach-mt6582/alps/Makefile
+index ed869302..46d7ef13 100755
+--- a/arch/arm/mach-mt6582/alps/Makefile
++++ b/arch/arm/mach-mt6582/alps/Makefile
+@@ -43,14 +43,14 @@ endif
+ 
+ obj-y   +=  lcm/
+ #obj-y	+=  hdmi/
+-obj-y	+=  camera/camera/
+-obj-y	+=  imgsensor/t4k04_mipi_raw/
+-obj-y	+=  imgsensor/ov12830_mipi_raw/
+-obj-y	+=  imgsensor/ov5648_mipi_raw/
+-obj-y	+=  imgsensor/ov5645_mipi_yuv/
+-obj-y	+=  imgsensor/gc0311_yuv/
+-obj-y	+=  imgsensor/hi708_yuv/
+-obj-y   +=  flashlight/constant_flashlight/
++obj-$(CONFIG_MTK_IMGSENSOR)	+=  camera/camera/
++obj-$(CONFIG_MTK_IMGSENSOR)	+=  imgsensor/t4k04_mipi_raw/
++obj-$(CONFIG_MTK_IMGSENSOR)	+=  imgsensor/ov12830_mipi_raw/
++obj-$(CONFIG_MTK_IMGSENSOR)	+=  imgsensor/ov5648_mipi_raw/
++obj-$(CONFIG_MTK_IMGSENSOR)	+=  imgsensor/ov5645_mipi_yuv/
++obj-$(CONFIG_MTK_IMGSENSOR)	+=  imgsensor/gc0311_yuv/
++obj-$(CONFIG_MTK_IMGSENSOR)	+=  imgsensor/hi708_yuv/
++obj-$(CONFIG_MTK_FLASHLIGHT)   +=  flashlight/constant_flashlight/
+ obj-y	+=  vibrator/
+ obj-y	+=  leds/
+ obj-y	+=  keypad/
+diff --git a/drivers/misc/mediatek/Kconfig b/drivers/misc/mediatek/Kconfig
+index 8dc2061c..3b9af4d0 100644
+--- a/drivers/misc/mediatek/Kconfig
++++ b/drivers/misc/mediatek/Kconfig
+@@ -414,6 +414,13 @@ source "drivers/misc/mediatek/conn_md/Kconfig"
+ source "drivers/misc/mediatek/lens/Kconfig"
+ #source "drivers/misc/mediatek/imgsensor/Kconfig"
+ source "drivers/misc/mediatek/flashlight/Kconfig"
++
++config MTK_IMGSENSOR
++	bool "MediaTek camera sensors and image processor"
++	default n
++	help
++	  Camera sensor list, sensor power control and the ISP driver. The
++	  sensors and their power pins are board specific.
+ source "drivers/misc/mediatek/dum-char/Kconfig"
+ source "drivers/misc/mediatek/sysenv/Kconfig"
+ source "drivers/misc/mediatek/smi/Kconfig"
+diff --git a/drivers/misc/mediatek/Makefile b/drivers/misc/mediatek/Makefile
+index 6bfaedc3..49c96a91 100644
+--- a/drivers/misc/mediatek/Makefile
++++ b/drivers/misc/mediatek/Makefile
+@@ -149,12 +149,12 @@ obj-$(CONFIG_ZRAM)	+= mlog/
+ obj-$(CONFIG_MTK_CAM_CAL_GT24C32A_SUPPORT)	+= cam_cal/GT24c32a_eeprom/
+ obj-$(CONFIG_MTK_CAM_CAL_BRCC064GWZ_3_SUPPORT) += cam_cal/BRCC064GWZ_3_eeprom/
+ obj-$(CONFIG_MTK_CAM_CAL_BRCB032GWZ_3_SUPPORT) += cam_cal/BRCB032GWZ_3_eeprom/
+-obj-y	+= lens/
+-obj-y	+= imgsensor/src/
++obj-$(CONFIG_MTK_LENS)	+= lens/
++obj-$(CONFIG_MTK_IMGSENSOR)	+= imgsensor/src/
+ 
+ #exclude mt6735
+ 
+-obj-y	+=  flashlight/src/
++obj-$(CONFIG_MTK_FLASHLIGHT)	+=  flashlight/src/
+ 
+ 
+ obj-y	+= sync/
