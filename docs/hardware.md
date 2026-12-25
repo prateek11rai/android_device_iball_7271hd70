@@ -89,3 +89,15 @@ The 4.2 kernel keeps its log in on-chip memory at 0x0010dc00, which survives a r
 | 0x04, 0x08 | Start, bytes used |
 | 0x14 | Entries in a second, binary log; must be 0 |
 | 0xe4 | Text, 0x1b18 bytes, used as a ring |
+
+## Checking the screen without looking at it
+
+`/sys/kernel/debug/dispsys` reads and writes display registers: write `regr:ADDRESS` or `regw:ADDRESS=VALUE` (hex, virtual addresses), then read the file. On a black screen, go from the panel backwards:
+
+| Question | How |
+|---|---|
+| Is the backlight lit? | Switch it between 255 and 0 and read `/sys/devices/platform/battery/FG_Battery_CurrentConsumption`, at least 10 seconds after each change. It moves by thousands. The scale differs between the two kernels, so compare only within one |
+| Do the bridge and the panel work? | `regw:f400d04c=41` makes the display controller draw its own colour bars. This one needs eyes |
+| Is the picture black before it gets there? | Clear the histogram (`f400a07c`, 1 then 0), wait a second, read `f400a100` (darkest) to `f400a17c` (brightest). The full screen is 0x96000 pixels |
+
+The layer mixer (`f4007000`) takes new values only between `regw:f400e024=1` and `regw:f400e024=0`. Without that, a register reads back as changed while the screen still uses the old value.

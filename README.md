@@ -24,9 +24,9 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 |---|---|
 | Kernel 3.10 for this board | **Starts on the tablet** and reaches the small test system, with a shell over USB |
 | Storage, USB, battery level, charging | Work on the tablet |
-| Screen | The display hardware runs at about 57 frames a second; nobody has looked at the picture yet |
-| Touch | The chip answers and takes its firmware; real touches not tried yet |
-| Volume and power keys, backlight | Drivers load; not tried yet |
+| Screen and backlight | **Work on the tablet**: right picture and colours, backlight switches |
+| Touch | **Works on the tablet**: the drawn squares follow the finger |
+| Keys | Volume up and power work; volume down has not been seen yet |
 | Backup, and writing the recovery slot | Work from the stock Android 4.2, over USB |
 | Wi-Fi, Bluetooth, sound | Expected from the base phone's port; not tried yet |
 | Motion sensor, cameras, USB host, 3G | Not started |
