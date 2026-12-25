@@ -1,0 +1,29 @@
+From a08979ac0baf4a6635fa9032ab1352ff7f1e3283 Mon Sep 17 00:00:00 2001
+From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 22:30:09 +0530
+Subject: [PATCH 16/16] iball_7271hd70: the key on the power chip's reset line
+ is volume down
+
+The stock kernel reports 114 for it; the base phone has volume up there.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ arch/arm/mach-mt6582/alps/keypad/mtk_kpd.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm/mach-mt6582/alps/keypad/mtk_kpd.h b/arch/arm/mach-mt6582/alps/keypad/mtk_kpd.h
+index 788cbdb8..dc7f683a 100755
+--- a/arch/arm/mach-mt6582/alps/keypad/mtk_kpd.h
++++ b/arch/arm/mach-mt6582/alps/keypad/mtk_kpd.h
+@@ -80,7 +80,7 @@ void kpd_pmic_rstkey_handler(unsigned long pressed);
+ #define TWOKEY_REBOOT_NORMAL_MODE
+ //#define ONEKEY_REBOOT_OTHER_MODE
+ //#define TWOKEY_REBOOT_OTHER_MODE
+-#define KPD_PMIC_RSTKEY_MAP KEY_VOLUMEUP
++#define KPD_PMIC_RSTKEY_MAP KEY_VOLUMEDOWN
+ #define KPD_PMIC_LPRST_TD 3 /* timeout period. 0: 7sec; 1: 11sec; 2: 14sec; 3: 5sec */
+ 
+ #endif
+-- 
+2.50.1 (Apple Git-155)
+

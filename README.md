@@ -26,7 +26,7 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 | Storage, USB, battery level, charging | Work on the tablet |
 | Screen and backlight | **Work on the tablet**: right picture and colours, backlight switches |
 | Touch | **Works on the tablet**: the drawn squares follow the finger |
-| Keys | Volume up and power work; volume down has not been seen yet |
+| Keys | Volume up and power work. Volume down was reported as volume up; the fix is installed but not tried yet |
 | Backup, and writing the recovery slot | Work from the stock Android 4.2, over USB |
 | LineageOS 15.1 | **Reaches the home screen** in about 70 to 90 seconds, drawn by the graphics chip |
 | Apps | [Mihon](https://mihon.app) and [KOReader](https://koreader.rocks) start; about 600 MB of memory is free |
@@ -34,7 +34,7 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 | Sound | The driver loads and opens the speaker; nobody has listened yet |
 | Bluetooth | Turns on; pairing has not been tried yet |
 | Screen off and on | Works from Android; deep sleep on battery has not been measured yet |
-| Motion sensor and automatic rotation | Sensor reads the same values as in Android 4.2 on the tablet. With simulated positions the screen turns all four ways and touch follows; not turned by hand yet |
+| Motion sensor and automatic rotation | Sensor works on the tablet. The first direction was a quarter turn off; the corrected one is installed but not confirmed by hand yet |
 | Cameras, USB host, 3G | Not started |
 
 The screen and touch drivers are new. [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter and compares every pin change, register write and delay: 9 checks, about 5,400 steps. The one difference left is on purpose: a control link that the stock driver names but never uses.

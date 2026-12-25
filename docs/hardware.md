@@ -31,9 +31,9 @@ The chip has no storage of its own, so the driver sends it 4,917 register writes
 
 | Part | Where |
 |---|---|
-| Volume up, volume down | Keypad matrix 0 and 1 |
+| Volume up, volume down | Keypad matrix 0 and 1; the stock kernel also reads the power chip's reset line as volume down |
 | Power key | Power chip (MT6323) |
-| Motion sensor | Bosch BMA222E (ID 0xF8), I2C bus 2, address 0x18, direction 6, no switched supply. The stock driver accepts chip IDs 0x03, 0xF8 and 0xF9 |
+| Motion sensor | Bosch BMA222E (ID 0xF8), I2C bus 2, address 0x18, direction 6 in the stock kernel, no switched supply. Stock Android counts the upright tablet as its normal position (`ro.sf.hwrotation=270`); the port counts the wide one, so it needs direction 5. The stock driver accepts chip IDs 0x03, 0xF8 and 0xF9 |
 | Compass | S62x, I2C bus 2, address 0x0e |
 | Cameras | OV5648, SP2529, GC0329 or GC2035; FM50AF lens |
 | Headphone detection | GPIO 15 |

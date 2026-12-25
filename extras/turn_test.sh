@@ -1,6 +1,7 @@
 #!/system/bin/sh
 # turn_test.sh: run on the tablet as root (adb push, adb shell sh). It pauses the motion
 # sensor, feeds in the values of each position, and checks the screen and raw touches.
+# It can't show whether the real sensor's axes are right: turn the tablet by hand for that.
 node() { for e in /dev/input/event*; do getevent -p $e 2>/dev/null | grep -q "\"$1\"" && echo $e; done; }
 A=$(node m_acc_input); T=$(node mtk-tpd)
 trap 'echo 1 > /sys/class/misc/m_acc_misc/accactive' EXIT
