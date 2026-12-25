@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 17:16:52 +0530
+Subject: [PATCH] iball_7271hd70: switch MediaTek's crash reporter off
+
+On a crash it starts the eMMC on its own and writes to a raw partition. Add the
+one stub that the LED driver needs without it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ arch/arm/configs/iball_7271hd70_defconfig | 8 ++++----
+ drivers/misc/mediatek/aee/common/dummy.c  | 5 +++++
+ 2 files changed, 9 insertions(+), 4 deletions(-)
+
+diff --git a/arch/arm/configs/iball_7271hd70_defconfig b/arch/arm/configs/iball_7271hd70_defconfig
+index fe2bf861..ad06808a 100644
+--- a/arch/arm/configs/iball_7271hd70_defconfig
++++ b/arch/arm/configs/iball_7271hd70_defconfig
+@@ -1233,10 +1233,10 @@ CONFIG_MTK_HIBERNATION=y
+ CONFIG_MTK_MUTATION=y
+ CONFIG_MTPROF_CPUTIME=y
+ # CONFIG_MTPROF_IRQ_DURATION is not set
+-CONFIG_MTK_AEE_FEATURE=y
+-CONFIG_MTK_AEE_AED=y
+-CONFIG_MTK_AEE_IPANIC=y
+-CONFIG_MTK_AEE_POWERKEY_HANG_DETECT=y
++# CONFIG_MTK_AEE_FEATURE is not set
++# CONFIG_MTK_AEE_AED is not set
++# CONFIG_MTK_AEE_IPANIC is not set
++# CONFIG_MTK_AEE_POWERKEY_HANG_DETECT is not set
+ # CONFIG_MTK_AEE_MRDUMP is not set
+ # CONFIG_ANDROID_VMEM is not set
+ # CONFIG_CPUTIME_SUPPORT is not set
+diff --git a/drivers/misc/mediatek/aee/common/dummy.c b/drivers/misc/mediatek/aee/common/dummy.c
+index f3ef020a..30a47ce7 100644
+--- a/drivers/misc/mediatek/aee/common/dummy.c
++++ b/drivers/misc/mediatek/aee/common/dummy.c
+@@ -117,6 +117,11 @@ __weak void aee_register_api(struct aee_kernel_api *aee_api)
+ 	return;
+ }
+ 
++__weak void aee_kernel_wdt_kick_Powkey_api(const char *module, int msg)
++{
++	return;
++}
++
+ __weak void aee_stop_nested_panic(struct pt_regs *regs)
+ {
+ 	return;

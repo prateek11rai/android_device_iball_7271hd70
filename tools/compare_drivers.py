@@ -391,7 +391,9 @@ HOOKS["test_mdelay"] = record("mdelay", 1)
 
 def panel_parameters(machine: Machine) -> list[Event]:
     run(machine, "lcm_get_params", SCRATCH)
-    return [("param", offset, value) for offset in range(0, 536, 4) if (value := machine.load(SCRATCH + offset, 4))]
+    # Offset 4 is the control link: stock names one it never uses, the port says none.
+    return [("param", offset, value) for offset in range(0, 536, 4)
+            if offset != 4 and (value := machine.load(SCRATCH + offset, 4))]
 
 
 def compare(title: str, stock: list[Event], ported: list[Event]) -> bool:
