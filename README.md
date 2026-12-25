@@ -22,9 +22,9 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 
 | | |
 |---|---|
-| **Works on the tablet** | Android 8.1 with its home screen, graphics, screen and backlight, touch, automatic rotation, speaker, microphone, vibration, volume up and power keys, battery and charging |
-| **Runs, not fully checked** | Wi-Fi, Bluetooth, GPS, headphone detection, sleep |
-| **Built, not tried** | Volume down, SD card, USB sticks |
+| **Works on the tablet** | Android 8.1 with its home screen, graphics, screen and backlight, touch, automatic rotation, speaker, microphone, vibration, Wi-Fi, the power key, battery and charging |
+| **Runs, not fully checked** | Volume keys (some presses get lost), Bluetooth, GPS, headphone detection, sleep |
+| **Built, not tried** | SD card, USB sticks |
 | **Open** | Cameras, 3G, compass, FM radio, hardware video decoding |
 
 [Mihon](https://mihon.app) and [KOReader](https://koreader.rocks) start, with about 600 MB of memory free. [docs/status.md](docs/status.md) lists every part and how it was checked.

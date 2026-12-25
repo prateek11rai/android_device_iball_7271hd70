@@ -16,8 +16,8 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 | Graphics | Works | Mali-400 draws Android's screens |
 | Touch | Works | Recorded swipes of a real finger in all four directions, tablet upright; typing and menus work |
 | Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand |
-| Volume up, power key | Works | By hand |
-| Volume down | Built | Reported as volume up until build 25. The fix waits for a press |
+| Power key | Works | By hand |
+| Volume keys | Runs | Volume up arrives, but not on every press; being looked into. Volume down was reported as volume up until build 25, and the fix has not been seen working |
 | Speaker, microphone | Works | `extras/selftest/sound.c`: the microphone hears the tone while it plays, and 100 Hz comes back 40,000 times weaker than 1 kHz, as from a small speaker |
 | Vibration | Works | The motion sensor's readings spread 60 times wider while the motor runs |
 | Headphones | Runs | The detection driver runs; nobody has plugged any in |
@@ -27,7 +27,7 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 | USB: adb | Works | The connection to the computer drops now and then, cause unknown |
 | USB: files (MTP) | Built | |
 | USB host (OTG) | Built | The driver sees the cable's ID pin. Needs an OTG cable and a USB stick |
-| Wi-Fi | Runs | Finds networks; joining one was not tried |
+| Wi-Fi | Works | Joined a WPA network on 2.4 GHz: 65 Mbit/s link, 20 to 28 Mbit/s downloads, no lost packets. Not seen on 5 GHz |
 | Bluetooth | Runs | Turns on; pairing was not tried |
 | GPS | Runs | `extras/selftest/gps.c`: the receiver answers every second. A position needs a view of the sky |
 | Sleep | Runs | The screen goes off and on. Power use in deep sleep was not measured |

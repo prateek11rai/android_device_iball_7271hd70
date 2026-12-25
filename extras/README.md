@@ -12,6 +12,7 @@ Working scripts from the bring-up, kept together while the port is in progress. 
 | `try81.sh` | Starts LineageOS from the recovery slot and follows it over USB |
 | `hold.sh` | Asks a trial start for more time before it returns to Android 4.2 |
 | `selftest/`, `vm-program.sh` | Programs that test sound and GPS on the tablet without anyone there, and the script that links them |
+| `tap.py` | Taps things on the screen by their text over adb and lists what is shown |
 | `strokes.py` | Lists the finger strokes and key presses that a trial start recorded |
 | `turn_test.sh` | Runs on the tablet: simulates turning it and checks screen, taps and scrolling |
 | `try.sh`, `boot_test.py`, `lastlog.sh`, `sh.py`, `serial_cmd.py` | The same for the small test system: start, log, run a command |
