@@ -1,0 +1,84 @@
+From 6213b5fdaecdf9cace913bec061d7823c56d89d6 Mon Sep 17 00:00:00 2001
+From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 21:05:47 +0530
+Subject: [PATCH] binder: allow the 64-bit protocol on 32-bit ARM
+
+Android 8.1 for ARMv7 talks binder protocol 8.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ arch/arm/configs/iball_7271hd70_defconfig | 2 +-
+ drivers/android/Kconfig                   | 2 +-
+ drivers/android/binder.c                  | 9 +++++----
+ 3 files changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/arch/arm/configs/iball_7271hd70_defconfig b/arch/arm/configs/iball_7271hd70_defconfig
+index 493c7953..67b9d45e 100644
+--- a/arch/arm/configs/iball_7271hd70_defconfig
++++ b/arch/arm/configs/iball_7271hd70_defconfig
+@@ -2561,7 +2561,7 @@ CONFIG_ZRAM_DEBUG=y
+ #
+ CONFIG_ANDROID=y
+ CONFIG_ANDROID_BINDER_IPC=y
+-CONFIG_ANDROID_BINDER_IPC_32BIT=y
++# CONFIG_ANDROID_BINDER_IPC_32BIT is not set
+ CONFIG_ASHMEM=y
+ CONFIG_ANDROID_TIMED_OUTPUT=y
+ CONFIG_ANDROID_LOW_MEMORY_KILLER=y
+diff --git a/drivers/android/Kconfig b/drivers/android/Kconfig
+index 4d4cdc1a..e6c85e9e 100644
+--- a/drivers/android/Kconfig
++++ b/drivers/android/Kconfig
+@@ -32,7 +32,7 @@ config ANDROID_BINDER_DEVICES
+ 	  therefore logically separated from the other devices.
+ 
+ config ANDROID_BINDER_IPC_32BIT
+-	bool
++	bool "Use the old 32-bit Binder API"
+ 	depends on !64BIT && ANDROID_BINDER_IPC
+ 	default y
+ 	---help---
+diff --git a/drivers/android/binder.c b/drivers/android/binder.c
+index 93e57754..eacfa7f0 100644
+--- a/drivers/android/binder.c
++++ b/drivers/android/binder.c
+@@ -524,7 +524,8 @@ static inline long copy_from_user_preempt_disabled(void *to, const void __user *
+ ({						\
+ 	int __ret;				\
+ 	preempt_enable_no_resched();		\
+-	__ret = get_user(x, ptr);		\
++	/* ARM has no 8-byte get_user() here. */ \
++	__ret = copy_from_user(&(x), ptr, sizeof(x)) ? -EFAULT : 0; \
+ 	preempt_disable();			\
+ 	__ret;					\
+ })
+@@ -1635,7 +1636,7 @@ static void binder_transaction_buffer_release(struct binder_proc *proc,
+ 				       debug_id, (u64)fda->num_fds);
+ 				continue;
+ 			}
+-			fd_array = (u32 *)(parent_buffer + fda->parent_offset);
++			fd_array = (u32 *)(parent_buffer + (uintptr_t)fda->parent_offset);
+ 			for (fd_index = 0; fd_index < fda->num_fds; fd_index++)
+ 				task_close_fd(proc, fd_array[fd_index]);
+ 		} break;
+@@ -1839,7 +1840,7 @@ static int binder_translate_fd_array(struct binder_fd_array_object *fda,
+ 	 * back to the kernel address space to access it
+ 	 */
+ 	parent_buffer = parent->buffer - target_proc->user_buffer_offset;
+-	fd_array = (u32 *)(parent_buffer + fda->parent_offset);
++	fd_array = (u32 *)(parent_buffer + (uintptr_t)fda->parent_offset);
+ 	if (!IS_ALIGNED((unsigned long)fd_array, sizeof(u32))) {
+ 		binder_user_error("%d:%d parent offset not aligned correctly.\n",
+ 				  proc->pid, thread->pid);
+@@ -1905,7 +1906,7 @@ static int binder_fixup_parent(struct binder_transaction *t,
+ 				  proc->pid, thread->pid);
+ 		return -EINVAL;
+ 	}
+-	parent_buffer = (u8 *)(parent->buffer -
++	parent_buffer = (u8 *)((uintptr_t)parent->buffer -
+ 			       target_proc->user_buffer_offset);
+ 	*(binder_uintptr_t *)(parent_buffer + bp->parent_offset) = bp->buffer;
+ 
+-- 
+2.50.1 (Apple Git-155)
+
