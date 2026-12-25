@@ -1,138 +1,104 @@
 #!/usr/bin/env python3
-"""Copy the tablet's whole storage to this computer, checking every piece.
+"""Copy the tablet's whole storage to this computer from running Android 4.2.
 
-The tablet must be running the testboot image, which shows up as a USB serial
-port. Nothing is written to the tablet. A stopped run continues where it was.
+Needs the app from tools/storage_app installed. Nothing on the storage is
+changed. A stopped run continues where it was. The app's server keeps running
+until the tablet restarts, and only answers adb.
 
-  backup.py /dev/cu.usbmodemXXXX OUT_DIR [--mib N]
+  backup.py OUT_DIR              everything
+  backup.py OUT_DIR --firmware   only the parts before Android's own partitions
 """
 import argparse
 import hashlib
-import os
-import select
+import socket
+import struct
+import subprocess
 import sys
-import termios
 import time
-import tty
 from pathlib import Path
 
-MIB = 1024 * 1024
-STEP = 8
-PARTS = ("mmcblk0boot0", "mmcblk0boot1", "mmcblk0")
+MIB = 1 << 20
+FIRMWARE_END = 0x3D80000
+# mmcblk0boot1 stays out: only root may read it.
+AREAS = {"mmcblk0boot0": 1, "mmcblk0": 0}
+APP = "org.example.iballstorage/android.app.NativeActivity"
 
 
-class Link:
-    def __init__(self, fd: int) -> None:
-        self.fd = fd
-        self.buffer = b""
-
-    def write(self, text: str) -> None:
-        os.write(self.fd, text.encode())
-
-    def _fill(self, timeout: float) -> bool:
-        if not select.select([self.fd], [], [], timeout)[0]:
-            return False
-        data = os.read(self.fd, 65536)
-        self.buffer += data
-        return bool(data)
-
-    def line(self, timeout: float = 20) -> str:
-        while b"\n" not in self.buffer:
-            if not self._fill(timeout):
-                raise TimeoutError("the tablet went quiet")
-        raw, self.buffer = self.buffer.split(b"\n", 1)
-        return raw.decode("ascii", "replace").strip()
-
-    def exactly(self, size: int, timeout: float = 10) -> bytes:
-        parts, have = [self.buffer], len(self.buffer)
-        self.buffer = b""
-        while have < size:
-            if not self._fill(timeout):
-                raise TimeoutError(f"{size - have} bytes missing")
-            parts.append(self.buffer)
-            have += len(self.buffer)
-            self.buffer = b""
-        data = b"".join(parts)
-        self.buffer = data[size:]
-        return data[:size]
-
-    def drain(self) -> None:
-        while self._fill(1):
-            self.buffer = b""
-        self.buffer = b""
-
-    def start_server(self) -> None:
-        self.drain()
-        self.write("exec sh /serve\n")
-        while self.line() != "READY":
-            pass
-
-    def ask(self, text: str) -> str:
-        self.write(text + "\n")
-        return self.line()
+def adb(*args: str) -> str:
+    return subprocess.run(["adb", *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
-def fetch(link: Link, device: str, skip: int, count: int, tries: int = 5) -> bytes:
-    for attempt in range(tries):
+class Storage:
+    def __init__(self) -> None:
+        port = int(adb("forward", "tcp:0", "localabstract:iball-storage"))
+        self.socket = self._connect(port)
+        if self.socket is None:
+            adb("shell", "am", "start", "-n", APP)
+            time.sleep(2)
+            self.socket = self._connect(port)
+        if self.socket is None:
+            raise SystemExit("the storage app does not answer")
+
+    def _connect(self, port: int) -> socket.socket | None:
+        # adb accepts the connection even when nothing listens on the tablet.
+        link = socket.create_connection(("127.0.0.1", port), 10)
         try:
-            digest, size = link.ask(f"load {device} {skip} {count}").split()
-            zeros = bytes(int(size))
-            if hashlib.md5(zeros).hexdigest() == digest:
-                return zeros
-            link.write("send\n")
-            data = link.exactly(int(size))
-            if hashlib.md5(data).hexdigest() == digest:
-                return data
-            print(f"  piece at {skip} MiB arrived damaged, again ({attempt + 1})")
-        except (TimeoutError, ValueError) as error:
-            print(f"  piece at {skip} MiB: {error}, again ({attempt + 1})")
-        link.drain()
-    raise SystemExit(f"gave up at {device} {skip} MiB; run it again to continue")
+            link.sendall(struct.pack("<4I", 0, 0, 512, 0))
+            if link.recv(516, socket.MSG_WAITALL)[:4] == struct.pack("<i", 512):
+                return link
+        except OSError:
+            pass
+        link.close()
+        return None
+
+    def exactly(self, count: int) -> bytes:
+        data = bytearray()
+        while len(data) < count:
+            piece = self.socket.recv(count - len(data))
+            if not piece:
+                raise SystemExit("the tablet closed the connection; run it again to continue")
+            data += piece
+        return bytes(data)
+
+    def read(self, area: int, mib: int, count: int = MIB) -> bytes:
+        self.socket.sendall(struct.pack("<4I", area, mib, count, 0))
+        size, = struct.unpack("<i", self.exactly(4))
+        if size < 0:
+            raise SystemExit(f"area {area}, {mib} MiB: error {-size}")
+        return self.exactly(size)
 
 
-def copy(link: Link, name: str, out: Path, limit: int | None) -> None:
-    total = int(link.ask(f"size {name}"))
-    if limit is not None:
-        total = min(total, limit * MIB)
+def copy(storage: Storage, area: int, out: Path, end: int | None) -> None:
     out.touch()
-    # Only whole pieces count as done.
-    done = out.stat().st_size // (STEP * MIB) * STEP
+    done = out.stat().st_size // MIB
     started, first = time.monotonic(), done
     with out.open("r+b") as file:
         file.seek(done * MIB)
-        while done * MIB < total:
-            count = min(STEP, -(-(total - done * MIB) // MIB))
-            data = fetch(link, f"/dev/{name}", done, count)
-            if len(data) != min(count * MIB, total - done * MIB):
-                raise SystemExit(f"{name}: short read at {done} MiB")
+        while end is None or done * MIB < end:
+            data = storage.read(area, done, MIB if end is None else min(MIB, end - done * MIB))
             file.write(data)
-            done += count
-            speed = (done - first) / max(time.monotonic() - started, 0.001)
-            print(f"\r{name}: {done} of {-(-total // MIB)} MiB, {speed:.1f} MiB/s ", end="", flush=True)
-        file.truncate(total)
+            done += 1
+            if done % 16 == 0:
+                speed = (done - first) / (time.monotonic() - started)
+                print(f"\r{out.name}: {done} MiB, {speed:.1f} MiB/s ", end="", flush=True)
+            if len(data) < MIB:
+                break
+        file.truncate()
     with out.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256").hexdigest()
-    print(f"\n{name}: {total} bytes, sha256 {digest}")
-    sums = out.parent / "SHA256SUMS"
-    others = [x for x in sums.read_text().splitlines() if not x.endswith(f"  {out.name}")] if sums.exists() else []
-    sums.write_text("\n".join([*others, f"{digest}  {out.name}"]) + "\n")
+    print(f"\r{out.name}: {out.stat().st_size} bytes, sha256 {digest}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("port")
     parser.add_argument("out", type=Path)
-    parser.add_argument("--mib", type=int, help="stop after this many MiB of each part")
+    parser.add_argument("--firmware", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    fd = os.open(args.port, os.O_RDWR | os.O_NOCTTY)
-    tty.setraw(fd)
-    termios.tcflush(fd, termios.TCIOFLUSH)
-    link = Link(fd)
-    link.start_server()
-    for name in PARTS:
-        copy(link, name, args.out / f"{name}.img", args.mib)
-    print(link.ask("reboot"))
+    storage = Storage()
+    for name, area in AREAS.items():
+        firmware = args.firmware and area == 0
+        copy(storage, area, args.out / f"{name}{'-firmware' if firmware else ''}.img", FIRMWARE_END if firmware else None)
     return 0
 
 
