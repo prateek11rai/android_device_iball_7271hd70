@@ -1,0 +1,89 @@
+![A 7 inch tablet showing a comic page. iBall Slide 3G 7271-HD70: Android 8.1 for a 2014 tablet, so it can be a reader.](docs/img/banner.svg)
+
+<p align="center">
+  <img alt="Status: early, not booted yet" src="https://img.shields.io/badge/status-early%2C%20not%20booted%20yet-e4572e">
+  <img alt="Android 8.1" src="https://img.shields.io/badge/Android-8.1-34a853?logo=android&logoColor=white">
+  <img alt="LineageOS 15.1" src="https://img.shields.io/badge/LineageOS-15.1-167c80?logo=lineageos&logoColor=white">
+  <img alt="Linux 3.10" src="https://img.shields.io/badge/Linux-3.10-333333?logo=linux&logoColor=white">
+  <img alt="MediaTek MT8312" src="https://img.shields.io/badge/MediaTek-MT8312-ec9430?logo=mediatek&logoColor=white">
+  <img alt="C" src="https://img.shields.io/badge/drivers-C-a8b9cc?logo=c&logoColor=white">
+  <img alt="Python 3" src="https://img.shields.io/badge/tools-Python%203-3776ab?logo=python&logoColor=white">
+  <a href="LICENSE"><img alt="Licence: Apache 2.0" src="https://img.shields.io/badge/licence-Apache%202.0-4a5f5a"></a>
+</p>
+
+# iBall Slide 3G 7271-HD70
+
+The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Android 4.4. This project ports LineageOS 15.1 (Android 8.1) to it, so it can run current manga and book apps and be used as a reader, with the volume keys turning the pages.
+
+> [!WARNING]
+> Nothing here is ready to install. The kernel builds, but it has not started on a real tablet yet.
+
+## Status
+
+| Part | State |
+|---|---|
+| Kernel 3.10 for this board | Builds |
+| Screen | Driver written; does the same as the stock driver, step for step |
+| Touch | Driver written; same check. Adds a restart for when the touch chip hangs |
+| Volume and power keys, backlight | Same wiring as the base phone; not tried yet |
+| Backup and test image | Tested on a computer only |
+| Wi-Fi, Bluetooth, sound | Expected from the base phone's port; not tried yet |
+| Motion sensor, cameras, USB host, 3G | Not started |
+| LineageOS 15.1 build | Not started |
+
+"Step for step" means that [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter, and compares every pin change, register write and delay: 9 checks, about 5,400 steps, no differences. It can't tell whether the whole kernel starts.
+
+## The tablet
+
+| | |
+|---|---|
+| Chip | MediaTek MT8312 (MT6582 family), two Cortex-A7 cores at 1.3 GHz, Mali-400 MP |
+| Memory | 1 GB, with 8 GB of storage |
+| Screen | 7 inch, 1024 x 600 |
+| Touch | Silead GSLx680 |
+| Stock software | Android 4.2.2, with an official update to 4.4.2 |
+| Bootloader | Open: it accepts unsigned images |
+
+Pins, addresses and timings are in [docs/hardware.md](docs/hardware.md).
+
+## How it fits together
+
+The port starts from the LineageOS 15.1 trees for the [Highscreen Zera F](https://github.com/DeVviL/android_device_highscreen_giraffe), a phone with nearly the same chip. This repository holds what is different on the tablet.
+
+| Path | What it is |
+|---|---|
+| [`patches/kernel/`](patches/kernel) | The changes to the kernel, to apply on top of [`android_kernel_mediatek_giraffe`](https://github.com/DeVviL/android_kernel_mediatek_giraffe) |
+| [`testboot/`](testboot) | A tiny system for the first start: colour bars, a report and a shell over USB, then back to Android by itself |
+| [`tools/`](tools) | Python scripts to read the stock kernel, build images, check drivers, talk to the bootloader and back up the tablet |
+| [`docs/`](docs) | What is known about the hardware |
+
+## Build the kernel
+
+You need Linux with `gcc-arm-none-eabi` 4.9, `make` and `bc`, and the official Android 4.4 firmware for your tablet.
+
+```sh
+git clone -b lineage-15.1 https://github.com/DeVviL/android_kernel_mediatek_giraffe kernel
+cd kernel
+git checkout 0098cf45910887acf06610755c672937a84bde31
+git am ../android_device_iball_7271hd70/patches/kernel/*.patch
+
+# The touch chip's firmware belongs to Silead, so you take it from your own stock image.
+python3 ../android_device_iball_7271hd70/tools/extract_touch_firmware.py boot.img \
+    drivers/input/touchscreen/mediatek/gslx680/gslx680_fw.h
+
+export ARCH=arm CROSS_COMPILE=arm-none-eabi-
+make iball_7271hd70_defconfig
+make -j"$(nproc)" zImage
+```
+
+## Contributing
+
+If you own this tablet, a report of what works is the most useful thing you can send. Changes to drivers should keep `compare_drivers.py` passing, or say why the stock behaviour is wrong. [AGENTS.md](AGENTS.md) has the checks and rules, for people and coding agents.
+
+Please don't send stock firmware, backups or files taken from them. A backup holds your tablet's IMEI and calibration data.
+
+## Licence
+
+This repository is under the [Apache License 2.0](LICENSE), apart from the kernel patches, which are under the [GPL 2.0](patches/kernel/COPYING) like the kernel. The touch filter in patch 4, `gsl_point_id.c`, is Silead's code as published in other makers' GPL kernel releases; the file itself has no licence header.
+
+This is a hobby project. It is not made or supported by iBall, MediaTek or LineageOS, and their names belong to them.

@@ -1,0 +1,14 @@
+# Silead's touch firmware, generated from your own stock image
+gslx680_fw.h
+
+# Stock firmware, backups and build output never belong here
+*.img
+*.bin
+*.zip
+*.elf
+/proprietary/
+/out/
+SHA256SUMS
+
+__pycache__/
+.DS_Store

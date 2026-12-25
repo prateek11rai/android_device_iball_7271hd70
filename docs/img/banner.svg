@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="A 7 inch tablet showing a comic page, next to the words: iBall Slide 3G 7271-HD70, a second life as a reader">
+  <rect width="1280" height="400" fill="#16211f"/>
+  <g transform="translate(96 40)">
+    <rect width="236" height="320" rx="20" fill="#0a0f0e" stroke="#4a5f5a" stroke-width="3"/>
+    <rect x="22" y="30" width="192" height="260" fill="#f3ead8"/>
+    <g fill="none" stroke="#16211f" stroke-width="4">
+      <rect x="32" y="40" width="172" height="78"/><rect x="32" y="128" width="80" height="152"/>
+      <rect x="122" y="128" width="82" height="70"/><rect x="122" y="208" width="82" height="72"/>
+    </g>
+    <path d="M34 116 82 70l28 26 34-40 58 60z" fill="#16211f"/>
+    <circle cx="66" cy="62" r="10" fill="#e4572e"/>
+    <path d="M44 268c0-46 12-70 28-70s28 24 28 70z" fill="#16211f"/><circle cx="72" cy="176" r="17" fill="#16211f"/>
+    <path d="M138 146h50a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8h-26l-14 12v-12h-10a8 8 0 0 1-8-8v-14a8 8 0 0 1 8-8z" fill="#e4572e"/>
+    <path d="M124 278l20-68m4 68l12-68m8 68v-68m16 68l-6-68m24 68l-18-68" stroke="#16211f" stroke-width="3"/>
+    <rect x="236" y="70" width="7" height="34" rx="3" fill="#e4572e"/><rect x="236" y="112" width="7" height="34" rx="3" fill="#e4572e"/>
+  </g>
+  <g font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" fill="#f3ead8">
+    <text x="410" y="168" font-size="58" font-weight="700">iBall Slide 3G 7271-HD70</text>
+    <text x="412" y="226" font-size="31" fill="#b9c9c3">Android 8.1 for a 2014 tablet, so it can be a reader.</text>
+    <text x="412" y="272" font-size="31" fill="#e4572e">Pages turn with the volume keys.</text>
+  </g>
+</svg>
