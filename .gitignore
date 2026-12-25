@@ -12,3 +12,6 @@ SHA256SUMS
 
 __pycache__/
 .DS_Store
+
+# Working files: backups with this tablet's IMEI and calibration, firmware, ROM images, logs
+/local

@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Turn a finished LineageOS 15.1 for another 32-bit phone into one for this tablet.
+
+Run as root on Linux. It copies the other phone's system, removes that phone's
+own drivers, and adds this chip's compiled files plus the settings in rom/.
+
+  assemble.py --base MOUNTED_SYSTEM --base-ramdisk DIR --chip CHIP_FILES
+              --ion LIBION --out DIR [--adb-key KEY.pub] [--busybox FILE]
+"""
+import argparse
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SYSTEM_SIZE = 870400 * 1024  # the tablet's own system partition
+
+# Loaded by name at run time, so nothing links to them.
+CHIP_ROOTS = (
+    "lib/egl/libEGL_mali.so", "lib/egl/libGLESv1_CM_mali.so", "lib/egl/libGLESv2_mali.so",
+    "lib/hw/gralloc.mt6582.so", "lib/hw/hwcomposer.mt6582.so", "lib/hw/lights.default.so",
+)
+VENDOR_DIRS = ("lib/hw/",)  # libMali opens /system/lib/egl by its full path
+
+REMOVE = """
+addon.d recovery-from-boot.p bin/install-recovery.sh etc/init/lineage-updates.rc
+vendor/app vendor/firmware vendor/framework vendor/lib/egl vendor/lib/libstagefrighthw.so
+vendor/bin/adsprpcd vendor/bin/hci_qcomm_init vendor/bin/init.qcom.bt.sh vendor/bin/irsc_util
+vendor/bin/loc_launcher vendor/bin/mm-qcamera-daemon vendor/bin/mpdecision vendor/bin/netmgrd
+vendor/bin/qmuxd vendor/bin/qseecomd vendor/bin/radish vendor/bin/rfs_access vendor/bin/rmt_storage
+vendor/bin/sensors.qcom vendor/bin/thermal-engine vendor/bin/time_daemon vendor/bin/wcnss_service
+vendor/bin/hw/rild vendor/etc/init/rild.rc
+vendor/bin/hw/android.hardware.power@1.0-service-qti
+vendor/etc/init/android.hardware.power@1.0-service-qti.rc
+vendor/etc/media_codecs.xml vendor/etc/media_codecs_performance.xml
+app/NfcNci app/messaging app/Email app/LockClock app/LiveWallpapersPicker app/Calendar
+priv-app/qcrilmsgtunnel priv-app/CellBroadcastReceiver priv-app/Snap priv-app/Dialer
+priv-app/Contacts priv-app/Eleven priv-app/Recorder priv-app/AudioFX priv-app/WeatherProvider
+priv-app/ConfigPanel priv-app/Updater priv-app/LineageSetupWizard priv-app/Tag priv-app/EmergencyInfo
+""".split()
+REMOVE_GLOBS = ("vendor/lib/hw/*.msm8974.so", "vendor/lib/hw/nfc_nci.*", "lib/hw/camera.msm8974.so")
+MANIFEST_DROP = ("camera.provider", "gnss", "nfc", "power", "radio", "radio.deprecated", "sensors")
+
+# Settings that belong to the other phone.
+PROP_DROP = re.compile(
+    r"^(qcom\.|ro\.qualcomm|ro\.qc\.|ro\.qti|ro\.bluetooth|audio\.|audio_hal|af\.|persist\.(audio|hwc|radio|data|timed)"
+    r"|ro\.vendor\.ext|mm\.|media\.aac|rild\.|ro\.ril|ro\.data|ro\.use_data|telephony\.|camera2|ro\.build\.expect"
+    r"|ro\.expect|ro\.telephony|ro\.product\.(model|brand|name|device|manufacturer|board)=|ro\.board\.platform"
+    r"|ro\.build\.product|ro\.lineage\.device|ro\.sf\.lcd|ro\.opengles|dalvik\.vm\.heap|dalvik\.vm\.isa\.arm\.variant)")
+
+
+def undefined(path: Path) -> list[str]:
+    """DT_NEEDED names of a 32-bit ELF file."""
+    data = path.read_bytes()
+    if data[:5] != b"\x7fELF\x01":
+        return []
+    offset, = struct.unpack_from("<I", data, 28)
+    count, = struct.unpack_from("<H", data, 44)
+    segments = [struct.unpack_from("<8I", data, offset + 32 * i) for i in range(count)]
+    names: list[int] = []
+    strings = 0
+    for kind, start, _, _, size, *_ in segments:
+        if kind != 2:
+            continue
+        for i in range(size // 8):
+            tag, value = struct.unpack_from("<iI", data, start + 8 * i)
+            if tag == 0:
+                break
+            if tag == 1:
+                names.append(value)
+            elif tag == 5:
+                strings = next(value - s[2] + s[1] for s in segments if s[0] == 1 and s[2] <= value < s[2] + s[4])
+    return [data[strings + n:data.index(b"\0", strings + n)].decode() for n in names]
+
+
+def install(source: Path, target: Path, label: str, mode: int = 0o644) -> None:
+    if not target.parent.exists():
+        target.parent.mkdir(parents=True)
+        target.parent.chmod(0o755)
+    shutil.copyfile(source, target)
+    finish(target, label, mode)
+
+
+def finish(target: Path, label: str, mode: int) -> None:
+    os.chown(target, 0, 0)
+    os.chmod(target, mode)
+    os.setxattr(target, "security.selinux", f"u:object_r:{label}:s0\0".encode())
+
+
+def rewrite(path: Path, text: str) -> None:
+    """Replace the content and keep owner, mode and label."""
+    with path.open("w") as file:
+        file.write(text)
+
+
+def add_chip_files(system: Path, chip: Path) -> None:
+    here = {p.name for d in ("lib", "vendor/lib") for p in (system / d).glob("*.so")}
+    todo, done = list(CHIP_ROOTS), set()
+    while todo:
+        name = todo.pop()
+        if name in done:
+            continue
+        done.add(name)
+        for need in undefined(chip / name):
+            if need not in here:
+                if not (chip / "lib" / need).exists():
+                    raise SystemExit(f"{name} needs {need}, which is in neither tree")
+                todo.append(f"lib/{need}")
+    for name in sorted(done):
+        vendor = name.startswith(VENDOR_DIRS)
+        label = "same_process_hal_file" if vendor else "system_file"
+        install(chip / name, system / ("vendor/" + name if vendor else name), label)
+    print(len(done), "chip files:", *sorted(Path(n).name for n in done))
+
+
+def patch_whitelist(system: Path) -> None:
+    """The zygote refuses to fork with an unknown file open, and the GPU files open /proc/ged."""
+    path = system / "lib/libandroid_runtime.so"
+    data = path.read_bytes()
+    old = b"/dev/dri/renderD129\0"
+    if data.count(old) != 1:
+        raise SystemExit("libandroid_runtime.so: allow-list entry not found once")
+    with path.open("r+b") as file:
+        file.seek(data.index(old))
+        file.write(b"/proc/ged".ljust(len(old), b"\0"))
+
+
+def build_props(system: Path) -> None:
+    path = system / "build.prop"
+    kept = [line for line in path.read_text().splitlines() if not PROP_DROP.match(line)]
+    rewrite(path, "\n".join(kept) + "\n\n" + (HERE / "system/build.prop").read_text())
+
+
+def manifest(system: Path) -> None:
+    path = system / "vendor/manifest.xml"
+    text = path.read_text()
+    for name in [f"android.hardware.{n}" for n in MANIFEST_DROP] + ["vendor.lineage.power"]:
+        text, hits = re.subn(r"\s*<hal [^>]*>\s*<name>" + re.escape(name) + r"</name>.*?</hal>", "", text, flags=re.S)
+        if hits != 1:
+            raise SystemExit(f"manifest: {name} found {hits} times")
+    rewrite(path, text)
+
+
+def assemble(args: argparse.Namespace) -> None:
+    image, system = args.out / "system.img", args.out / "mnt"
+    system.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["umount", system], stderr=subprocess.DEVNULL)
+    image.unlink(missing_ok=True)
+    with image.open("wb") as file:
+        file.truncate(SYSTEM_SIZE)
+    # Only features that both the 3.10 kernel and Android 8.1's tools know.
+    subprocess.run(["mke2fs", "-q", "-F", "-t", "ext4", "-b", "4096", "-m", "0", "-N", "8192", "-L", "system", "-M", "/system",
+                    "-O", "none,has_journal,ext_attr,dir_index,filetype,extent,sparse_super,large_file", image], check=True)
+    subprocess.run(["mount", "-o", "loop", image, system], check=True)
+    try:
+        subprocess.run(["cp", "-a", f"{args.base}/.", system], check=True)
+        for name in REMOVE:
+            path = system / name
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
+            elif path.exists() or path.is_symlink():
+                path.unlink()
+            else:
+                raise SystemExit(f"not in the base: {name}")
+        for pattern in REMOVE_GLOBS:
+            for path in system.glob(pattern):
+                path.unlink()
+        install(args.ion, system / "lib/libion.so", "system_file")
+        add_chip_files(system, args.chip)
+        patch_whitelist(system)
+        build_props(system)
+        manifest(system)
+        # With this capability the loader ignores its settings for the chip files.
+        os.removexattr(system / "bin/surfaceflinger", "security.capability")
+        for source in sorted((HERE / "system").rglob("*")):
+            name = source.relative_to(HERE / "system")
+            if source.is_file() and str(name) != "build.prop" and not source.name.startswith("."):
+                install(source, system / name, "system_file", 0o755 if source.suffix == ".sh" else 0o644)
+        usage = os.statvfs(system)
+        print("system uses", (usage.f_blocks - usage.f_bfree) * usage.f_bsize >> 20, "of", usage.f_blocks * usage.f_bsize >> 20, "MB")
+    finally:
+        subprocess.run(["umount", system], check=True)
+    subprocess.run(["e2fsck", "-fn", image], check=True, stdout=subprocess.DEVNULL)
+
+
+def ramdisk(args: argparse.Namespace) -> None:
+    out = args.out / "ramdisk"
+    shutil.rmtree(out, ignore_errors=True)
+    shutil.copytree(args.base_ramdisk, out, symlinks=True)
+    for path in [*out.glob("*bacon*"), *out.glob("*qcom*")]:
+        path.unlink()
+    for source in (HERE / "ramdisk").iterdir():
+        if source.name.startswith("."):
+            continue
+        if source.name == "default.prop":
+            keep = [line for line in (out / "default.prop").read_text().splitlines()
+                    if not line.startswith(("persist.sys.usb.config", "ro.bootimage", "ro.com.google"))]
+            (out / "default.prop").write_text("\n".join(keep) + "\n" + source.read_text())
+        else:
+            target = out / ("sbin" if source.suffix == ".sh" else "") / source.name
+            shutil.copyfile(source, target)
+            target.chmod(0o644 if source.name.startswith(("ueventd", "fstab")) else 0o750)
+    if args.busybox:
+        shutil.copyfile(args.busybox, out / "sbin/busybox")
+        (out / "sbin/busybox").chmod(0o750)
+        (out / "init").rename(out / "init.android")
+        (out / "sbin/first.sh").rename(out / "init")
+    if args.adb_key:
+        shutil.copyfile(args.adb_key, out / "adb_keys")
+        (out / "adb_keys").chmod(0o644)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--out"):
+        parser.add_argument(name, type=Path, required=True)
+    parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")
+    parser.add_argument("--busybox", type=Path, help="static ARM busybox, for the rescue shell")
+    args = parser.parse_args()
+    ramdisk(args)
+    assemble(args)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
