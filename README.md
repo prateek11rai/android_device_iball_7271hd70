@@ -31,9 +31,9 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 | LineageOS 15.1 | **Reaches the home screen** in about 70 to 90 seconds, drawn by the graphics chip |
 | Apps | [Mihon](https://mihon.app) and [KOReader](https://koreader.rocks) start; about 600 MB of memory is free |
 | Wi-Fi | Turns on and finds networks; joining one has not been tried yet |
-| Sound | Silent for now, with a stand-in driver |
-| Bluetooth | Its service crashes, so it is off |
-| Screen off and sleep | Not tried yet |
+| Sound | The driver loads and opens the speaker; nobody has listened yet |
+| Bluetooth | Turns on; pairing has not been tried yet |
+| Screen off and on | Works from Android; deep sleep on battery has not been measured yet |
 | Motion sensor, cameras, USB host, 3G | Not started |
 
 The screen and touch drivers are new. [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter and compares every pin change, register write and delay: 9 checks, about 5,400 steps. The one difference left is on purpose: a control link that the stock driver names but never uses.
@@ -55,7 +55,7 @@ Pins, addresses and timings are in [docs/hardware.md](docs/hardware.md).
 
 The port starts from the LineageOS 15.1 trees for the [Highscreen Zera F](https://github.com/DeVviL/android_device_highscreen_giraffe), a phone with nearly the same chip. This repository holds what is different on the tablet.
 
-Android itself is not compiled here. [`rom/assemble.py`](rom/assemble.py) takes a finished official LineageOS 15.1 for another 32-bit phone, removes that phone's drivers, and adds the graphics and Wi-Fi files for this chip plus the settings in `rom/`. That takes seconds instead of hours.
+Android itself is not compiled here. [`rom/assemble.py`](rom/assemble.py) takes a finished official LineageOS 15.1 for another 32-bit phone, removes that phone's drivers, and adds the graphics, sound and radio files for this chip plus the settings in `rom/`. That takes seconds instead of hours.
 
 | Path | What it is |
 |---|---|

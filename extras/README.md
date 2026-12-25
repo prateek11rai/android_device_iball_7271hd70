@@ -6,7 +6,7 @@ Working scripts from the bring-up, kept together while the port is in progress. 
 |---|---|
 | `kernel-build/check.sh` | Builds the kernel in a Linux VM and compares its drivers with the stock ones |
 | `parget.sh`, `ota_sig.py`, `sdat.py` | Download a LineageOS zip in parts, verify its signature, unpack its system image |
-| `vm-unpack.sh`, `vm-link.sh`, `vm-assemble.sh` | Mount that system in the VM, link `libion`, run [`rom/assemble.py`](../rom/assemble.py) |
+| `vm-unpack.sh`, `vm-link.sh`, `vm-assemble.sh` | Mount that system in the VM, link `libion` and `libsuspend`, run [`rom/assemble.py`](../rom/assemble.py) |
 | `elfneed.py` | Lists libraries and functions that compiled files need and the ROM doesn't have |
 | `vm-overlay.sh`, `push81.sh` | Pack only the files that changed since the last full copy and send them, with a new recovery image |
 | `try81.sh` | Starts LineageOS from the recovery slot and follows it over USB |

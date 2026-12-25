@@ -5,7 +5,7 @@ Run as root on Linux. It copies the other phone's system, removes that phone's
 own drivers, and adds this chip's compiled files plus the settings in rom/.
 
   assemble.py --base MOUNTED_SYSTEM --base-ramdisk DIR --chip CHIP_FILES
-              --ion LIBION --out DIR [--adb-key KEY.pub] [--busybox FILE]
+              --ion LIBION --suspend LIBSUSPEND --out DIR [--adb-key KEY.pub] [--busybox FILE]
 """
 import argparse
 import os
@@ -23,6 +23,7 @@ SYSTEM_SIZE = 870400 * 1024  # the tablet's own system partition
 CHIP_ROOTS = (
     "lib/egl/libEGL_mali.so", "lib/egl/libGLESv1_CM_mali.so", "lib/egl/libGLESv2_mali.so",
     "lib/hw/gralloc.mt6582.so", "lib/hw/hwcomposer.mt6582.so", "lib/hw/lights.default.so",
+    "lib/hw/audio.primary.mt6582.so", "lib/libbt-vendor.so",
 )
 # Radio start-up: the kernel reads the firmware from /etc/firmware.
 RADIO_FILES = (
@@ -38,7 +39,7 @@ vendor/bin/adsprpcd vendor/bin/hci_qcomm_init vendor/bin/init.qcom.bt.sh vendor/
 vendor/bin/loc_launcher vendor/bin/mm-qcamera-daemon vendor/bin/mpdecision vendor/bin/netmgrd
 vendor/bin/qmuxd vendor/bin/qseecomd vendor/bin/radish vendor/bin/rfs_access vendor/bin/rmt_storage
 vendor/bin/sensors.qcom vendor/bin/thermal-engine vendor/bin/time_daemon vendor/bin/wcnss_service
-vendor/bin/hw/rild vendor/etc/init/rild.rc
+vendor/lib/libbt-vendor.so vendor/bin/hw/rild vendor/etc/init/rild.rc
 vendor/bin/hw/android.hardware.power@1.0-service-qti
 vendor/etc/init/android.hardware.power@1.0-service-qti.rc
 vendor/etc/media_codecs.xml vendor/etc/media_codecs_performance.xml
@@ -183,6 +184,7 @@ def assemble(args: argparse.Namespace) -> None:
             for path in system.glob(pattern):
                 path.unlink()
         install(args.ion, system / "lib/libion.so", "system_file")
+        install(args.suspend, system / "lib/libsuspend.so", "system_file")
         add_chip_files(system, args.chip)
         patch_libraries(system)
         build_props(system)
@@ -229,7 +231,7 @@ def ramdisk(args: argparse.Namespace) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--out"):
+    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--out"):
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")
     parser.add_argument("--busybox", type=Path, help="static ARM busybox, for the rescue shell")
