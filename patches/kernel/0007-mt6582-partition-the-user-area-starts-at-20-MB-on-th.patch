@@ -1,8 +1,8 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From f195f2dc79ae9a6599d1ed285d7069a105b673f4 Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 17:16:51 +0530
-Subject: [PATCH] mt6582: partition: the user area starts at 20 MB on the iBall
- 7271-HD70
+Subject: [PATCH 07/18] mt6582: partition: the user area starts at 20 MB on the
+ iBall 7271-HD70
 
 The scatter files of the stock Android 4.2 and 4.4 both say 0x1400000. With the
 old value every raw eMMC access lands 8 MB too early.
@@ -22,3 +22,6 @@ index a8258ad6..c32351cb 100644
  
 -u64 MBR_START_ADDRESS_BYTE = 12288 * 1024;
 +u64 MBR_START_ADDRESS_BYTE = 20480 * 1024;
+-- 
+2.50.1 (Apple Git-155)
+

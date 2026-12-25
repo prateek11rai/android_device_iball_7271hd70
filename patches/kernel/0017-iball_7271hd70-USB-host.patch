@@ -1,0 +1,47 @@
+From ec66fa33b127daffe7a9f09781392013fc5bbe6f Mon Sep 17 00:00:00 2001
+From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 22:48:45 +0530
+Subject: [PATCH 17/18] iball_7271hd70: USB host
+
+Cable detection on GPIO 17 and 5 V supply on GPIO 116, as in stock.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ arch/arm/configs/iball_7271hd70_defconfig           | 2 +-
+ arch/arm/mach-mt6582/alps/dct/dct/cust_gpio_usage.h | 7 +++++++
+ 2 files changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm/configs/iball_7271hd70_defconfig b/arch/arm/configs/iball_7271hd70_defconfig
+index c2e49ca1..bdc521cd 100644
+--- a/arch/arm/configs/iball_7271hd70_defconfig
++++ b/arch/arm/configs/iball_7271hd70_defconfig
+@@ -1473,7 +1473,7 @@ CONFIG_MTK_WD_KICKER=y
+ # CONFIG_USB_MTK_ACM_TEMP is not set
+ CONFIG_USB_MTK_HDRC=y
+ CONFIG_USB_MTK_HDRC_GADGET=y
+-# CONFIG_USB_MTK_OTG= is not set
++CONFIG_USB_MTK_OTG=y
+ # CONFIG_USB_MTK_DUALMODE is not set
+ # CONFIG_USB_MTK_DEBUG_FS is not set
+ # CONFIG_USB_MTK_DEBUG is not set
+diff --git a/arch/arm/mach-mt6582/alps/dct/dct/cust_gpio_usage.h b/arch/arm/mach-mt6582/alps/dct/dct/cust_gpio_usage.h
+index f9a383e7..e593422c 100644
+--- a/arch/arm/mach-mt6582/alps/dct/dct/cust_gpio_usage.h
++++ b/arch/arm/mach-mt6582/alps/dct/dct/cust_gpio_usage.h
+@@ -111,6 +111,13 @@
+ #define GPIO_UART_UCTS2_PIN_CLK     CLK_OUT1
+ #define GPIO_UART_UCTS2_PIN_FREQ    GPIO_CLKSRC_NONE
+ 
++#define GPIO_OTG_IDDIG_EINT_PIN         (GPIO17 | 0x80000000)
++#define GPIO_OTG_IDDIG_EINT_PIN_M_GPIO  GPIO_MODE_00
++#define GPIO_OTG_IDDIG_EINT_PIN_M_IDDIG  GPIO_MODE_04
++
++#define GPIO_OTG_DRVVBUS_PIN         (GPIO116 | 0x80000000)
++#define GPIO_OTG_DRVVBUS_PIN_M_GPIO  GPIO_MODE_00
++
+ #define GPIO_MHALL_EINT_PIN         (GPIO20 | 0x80000000)
+ #define GPIO_MHALL_EINT_PIN_M_GPIO  GPIO_MODE_00
+ #define GPIO_MHALL_EINT_PIN_M_CLK  GPIO_MODE_04
+-- 
+2.50.1 (Apple Git-155)
+

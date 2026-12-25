@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 45f7b1ef272234cfb951b3570021cffb77da99af Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 16:19:44 +0530
-Subject: [PATCH] ARM: configs: add iBall Slide 3G 7271-HD70
+Subject: [PATCH 05/18] ARM: configs: add iBall Slide 3G 7271-HD70
 
 Board pins, LED order and a defconfig for the tablet (board iball82_6122, MT8312).
 
@@ -3197,3 +3197,6 @@ index 379ad8b2..6252c983 100644
  	{"lcd-backlight",     MT65XX_LED_MODE_CUST_BLS_PWM, (int)disp_bls_set_backlight,{0}},
  };
  
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,7 +1,7 @@
 From b01955686957a35f98ddf3d59c0a5bbd3591d7ab Mon Sep 17 00:00:00 2001
 From: Andy Lutomirski <luto@kernel.org>
 Date: Fri, 25 Dec 2026 21:26:36 +0530
-Subject: [PATCH 13/13] UPSTREAM: capabilities: ambient capabilities
+Subject: [PATCH 13/18] UPSTREAM: capabilities: ambient capabilities
 
 Credit where credit is due: this idea comes from Christoph Lameter with
 a lot of valuable input from Serge Hallyn.  This patch is heavily based

@@ -23,9 +23,11 @@ The chip's parallel output (DPI) goes to an MT8193 bridge, which drives the LVDS
 | Chip | Silead GSLx680, I2C bus 0, address 0x40 |
 | Interrupt | GPIO 9, rising edge |
 | Reset, power | GPIO 10, GPIO 112 |
-| Position | `x = (601 - raw_y) * 1024 / 600`, `y = raw_x * 600 / 1024` |
+| Position | The chip counts in panel pixels, 1024 x 600 |
 
-The chip has no storage of its own, so the driver sends it 4,917 register writes of firmware at every start.
+The chip has no storage of its own, so the driver sends it 4,917 register writes of firmware at every start. The stock Android 4.2 and 4.4 kernels send the same ones.
+
+The 4.2 driver passes positions on unchanged, and so does the new one. The 4.4 driver turns them a quarter (`x = (601 - raw_y) * 1024 / 600`, `y = raw_x * 600 / 1024`); Android 8.1 already turns them with the picture.
 
 ## Other parts
 
@@ -37,7 +39,7 @@ The chip has no storage of its own, so the driver sends it 4,917 register writes
 | Compass | S62x, I2C bus 2, address 0x0e |
 | Cameras | OV5648, SP2529, GC0329 or GC2035; FM50AF lens |
 | Headphone detection | GPIO 15 |
-| GPS amplifier | GPIO 8 |
+| GPS | In the MT6627 radio chip, reached through `/dev/stpgps`; amplifier on GPIO 8 |
 | Camera flash | GPIO 65 |
 | USB host: cable detection, power | GPIO 17, GPIO 116 |
 

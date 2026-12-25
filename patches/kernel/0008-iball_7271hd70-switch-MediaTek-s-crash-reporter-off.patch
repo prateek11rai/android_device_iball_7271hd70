@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 01b62bd9a6a4bb06bb63d375c04eef5f4c992ae1 Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 17:16:52 +0530
-Subject: [PATCH] iball_7271hd70: switch MediaTek's crash reporter off
+Subject: [PATCH 08/18] iball_7271hd70: switch MediaTek's crash reporter off
 
 On a crash it starts the eMMC on its own and writes to a raw partition. Add the
 one stub that the LED driver needs without it.
@@ -47,3 +47,6 @@ index f3ef020a..30a47ce7 100644
  __weak void aee_stop_nested_panic(struct pt_regs *regs)
  {
  	return;
+-- 
+2.50.1 (Apple Git-155)
+

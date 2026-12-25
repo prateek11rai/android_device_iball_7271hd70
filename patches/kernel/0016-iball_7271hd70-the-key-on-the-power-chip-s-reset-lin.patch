@@ -1,7 +1,7 @@
 From a08979ac0baf4a6635fa9032ab1352ff7f1e3283 Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 22:30:09 +0530
-Subject: [PATCH 16/16] iball_7271hd70: the key on the power chip's reset line
+Subject: [PATCH 16/18] iball_7271hd70: the key on the power chip's reset line
  is volume down
 
 The stock kernel reports 114 for it; the base phone has volume up there.

@@ -1,7 +1,7 @@
 From 6213b5fdaecdf9cace913bec061d7823c56d89d6 Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 21:05:47 +0530
-Subject: [PATCH] binder: allow the 64-bit protocol on 32-bit ARM
+Subject: [PATCH 11/18] binder: allow the 64-bit protocol on 32-bit ARM
 
 Android 8.1 for ARMv7 talks binder protocol 8.
 

@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 4a661f6fdd5246a24465a54025430dbb84a6aac7 Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 17:16:50 +0530
-Subject: [PATCH] lcm: kd070d23: don't claim a serial control link
+Subject: [PATCH 06/18] lcm: kd070d23: don't claim a serial control link
 
 The stock driver says serial DBI but never sends anything over it. This kernel
 sets that link up before the display registers are mapped, which stops the
@@ -26,3 +26,6 @@ index d59f404b..4ad72c22 100644
  	params->width = FRAME_WIDTH;
  	params->height = FRAME_HEIGHT;
  
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,7 +1,8 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From c095f4ae435b0317308cfd4c18f96dc134842028 Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 16:19:43 +0530
-Subject: [PATCH] input: touchscreen: add Silead GSLx680 for the MediaTek core
+Subject: [PATCH 04/18] input: touchscreen: add Silead GSLx680 for the MediaTek
+ core
 
 The controller has no flash, so its firmware is sent at every start. The firmware header is generated from stock firmware and is not included. A health check every two seconds reloads a controller that stopped responding.
 
@@ -2579,3 +2580,6 @@ index 00000000..3eb00be6
 +void gsl_DataInit(unsigned int *conf);
 +
 +#endif
+-- 
+2.50.1 (Apple Git-155)
+

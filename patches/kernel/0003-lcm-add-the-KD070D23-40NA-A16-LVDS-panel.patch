@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 79b71b727fb319fff367348617e5337ee051ad0d Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 16:19:42 +0530
-Subject: [PATCH] lcm: add the KD070D23-40NA-A16 LVDS panel
+Subject: [PATCH 03/18] lcm: add the KD070D23-40NA-A16 LVDS panel
 
 7 inch 1024x600 panel behind an MT8193 bridge. Timings, register values, order and delays are those of the stock 3.4.67 kernel.
 
@@ -266,3 +266,6 @@ index d5898e39..74575725 100644
  #if defined(OTM8018B_WVGA_DSI_VDO_DIJING)
  	&otm8018b_wvga_dsi_vdo_dijing_lcm_drv,
  #endif
+-- 
+2.50.1 (Apple Git-155)
+

@@ -1,7 +1,7 @@
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From 9eea64f8e2b14b54e9858a7c8c28335557d1661d Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 17:16:54 +0530
-Subject: [PATCH] Debug: keep the log where the stock kernel can read it
+Subject: [PATCH 09/18] Debug: keep the log where the stock kernel can read it
 
 Copies every message, from the unpacker on, to the on-chip memory that the stock
 Android 4.2 kernel shows as /proc/last_kmsg. A failed start can be read back
@@ -268,3 +268,6 @@ index d3dc1bcd..d6cc0465 100644
  	if (level == -1)
  		level = default_message_loglevel;
  
+-- 
+2.50.1 (Apple Git-155)
+
