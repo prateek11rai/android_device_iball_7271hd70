@@ -33,7 +33,7 @@ The chip has no storage of its own, so the driver sends it 4,917 register writes
 |---|---|
 | Volume up, volume down | Keypad matrix 0 and 1 |
 | Power key | Power chip (MT6323) |
-| Motion sensor | Bosch BMA2xx, I2C bus 2, address 0x18, direction 6 |
+| Motion sensor | Bosch BMA2xx, I2C bus 2, address 0x18, direction 6, no switched supply. The stock driver accepts chip IDs 0x03, 0xF8 and 0xF9 |
 | Compass | S62x, I2C bus 2, address 0x0e |
 | Cameras | OV5648, SP2529, GC0329 or GC2035; FM50AF lens |
 | Headphone detection | GPIO 15 |

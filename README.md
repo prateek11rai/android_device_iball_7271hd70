@@ -34,7 +34,8 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 | Sound | The driver loads and opens the speaker; nobody has listened yet |
 | Bluetooth | Turns on; pairing has not been tried yet |
 | Screen off and on | Works from Android; deep sleep on battery has not been measured yet |
-| Motion sensor, cameras, USB host, 3G | Not started |
+| Motion sensor and automatic rotation | Driver and Android library are written and build; not tried on the tablet yet |
+| Cameras, USB host, 3G | Not started |
 
 The screen and touch drivers are new. [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter and compares every pin change, register write and delay: 9 checks, about 5,400 steps. The one difference left is on purpose: a control link that the stock driver names but never uses.
 

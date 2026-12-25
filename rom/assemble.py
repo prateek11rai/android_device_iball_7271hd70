@@ -5,7 +5,7 @@ Run as root on Linux. It copies the other phone's system, removes that phone's
 own drivers, and adds this chip's compiled files plus the settings in rom/.
 
   assemble.py --base MOUNTED_SYSTEM --base-ramdisk DIR --chip CHIP_FILES
-              --ion LIBION --suspend LIBSUSPEND --out DIR [--adb-key KEY.pub] [--busybox FILE]
+              --ion LIBION --suspend LIBSUSPEND --sensors LIBSENSORS --out DIR [--adb-key KEY.pub] [--busybox FILE]
 """
 import argparse
 import os
@@ -47,9 +47,12 @@ app/NfcNci app/messaging app/Email app/LockClock app/LiveWallpapersPicker app/Ca
 priv-app/qcrilmsgtunnel priv-app/CellBroadcastReceiver priv-app/Snap priv-app/Dialer
 priv-app/Contacts priv-app/Eleven priv-app/Recorder priv-app/AudioFX priv-app/WeatherProvider
 priv-app/ConfigPanel priv-app/Updater priv-app/LineageSetupWizard priv-app/Tag priv-app/EmergencyInfo
+vendor/etc/permissions/android.hardware.sensor.gyroscope.xml vendor/etc/permissions/android.hardware.sensor.light.xml
+vendor/etc/permissions/android.hardware.sensor.proximity.xml vendor/etc/permissions/android.hardware.sensor.stepcounter.xml
+vendor/etc/permissions/android.hardware.sensor.stepdetector.xml
 """.split()
 REMOVE_GLOBS = ("vendor/lib/hw/*.msm8974.so", "vendor/lib/hw/nfc_nci.*", "lib/hw/camera.msm8974.so")
-MANIFEST_DROP = ("camera.provider", "gnss", "nfc", "power", "radio", "radio.deprecated", "sensors")
+MANIFEST_DROP = ("camera.provider", "gnss", "nfc", "power", "radio", "radio.deprecated")
 
 # Settings that belong to the other phone.
 PROP_DROP = re.compile(
@@ -185,6 +188,7 @@ def assemble(args: argparse.Namespace) -> None:
                 path.unlink()
         install(args.ion, system / "lib/libion.so", "system_file")
         install(args.suspend, system / "lib/libsuspend.so", "system_file")
+        install(args.sensors, system / "vendor/lib/hw/sensors.mt6582.so", "vendor_file")
         add_chip_files(system, args.chip)
         patch_libraries(system)
         build_props(system)
@@ -231,7 +235,7 @@ def ramdisk(args: argparse.Namespace) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--out"):
+    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--out"):
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")
     parser.add_argument("--busybox", type=Path, help="static ARM busybox, for the rescue shell")
