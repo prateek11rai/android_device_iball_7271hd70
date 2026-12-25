@@ -3,7 +3,7 @@
 # the screen, a report and a shell over USB serial, then a reboot by itself.
 export PATH=/bin
 BB=/bin/busybox
-LIMIT=600
+LIMIT=180
 
 $BB mkdir -p /proc /sys /dev /tmp
 $BB mount -t proc proc /proc
@@ -11,11 +11,19 @@ $BB mount -t sysfs sysfs /sys
 $BB mount -t tmpfs tmpfs /tmp
 $BB --install -s /bin
 mdev -s
+mkdir -p /dev/block
+ln -s /dev/mmcblk0 /dev/block/mmcblk0
+note() { echo "testboot: $*" > /dev/kmsg; }
+note "init runs, kernel $(uname -r)"
 
 # Whatever happens below, Android comes back on its own: LIMIT seconds after
 # the last sign of life from the computer.
 touch /tmp/alive
-(while [ $(($(date +%s) - $(stat -c %Y /tmp/alive))) -lt $LIMIT ]; do sleep 5; done; reboot -f) &
+(while [ $(($(date +%s) - $(stat -c %Y /tmp/alive))) -lt $LIMIT ]; do sleep 5; done
+    # The stock kernel can show these lines after the reboot.
+    dmesg | grep -iE 'usb|lcm|gsl|mt8193|fail|error' | tail -n 40 | cut -c 1-110 > /tmp/last
+    while read -r l; do note "$l"; done < /tmp/last
+    note "no computer for $LIMIT seconds, going back"; reboot -f) &
 
 # If the bootloader got here through the misc partition, it would come back here
 # after every reboot. Clear that request, and only that.
@@ -32,7 +40,7 @@ echo acm > $usb/functions
 echo 1 > $usb/enable
 
 bars() {
-    # 1024 pixels of 4 bytes, in 8 bars of 128; the byte order is BGRA.
+    # 1024 pixels of 4 bytes (BGRA), in 8 bars of 128, on all three pages of 608 lines.
     line=/tmp/line
     : > $line
     for c in '\377\377\377' '\000\377\377' '\377\377\000' '\000\377\000' \
@@ -41,10 +49,11 @@ bars() {
         while [ $i -lt 128 ]; do printf "$c"'\377' >> $line; i=$((i + 1)); done
     done
     i=0
-    while [ $i -lt 600 ]; do cat $line; i=$((i + 1)); done > /dev/fb0
+    while [ $i -lt 1824 ]; do cat $line; i=$((i + 1)); done > /dev/fb0
 }
 echo 80 > /sys/class/leds/lcd-backlight/brightness
 bars 2> /tmp/bars.err
+note "fb0 $(cat /sys/class/graphics/fb0/virtual_size), bars: $(cat /tmp/bars.err)"
 
 report() {
     echo "=== iball testboot ==="
