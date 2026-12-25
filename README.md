@@ -1,7 +1,7 @@
 ![A 7 inch tablet showing a comic page, and the iBall logo. iBall Slide 3G 7271-HD70: Android 8.1 for a 2014 tablet, so it can be a reader.](docs/img/banner.svg)
 
 <p align="center">
-  <img alt="Status: early, the kernel starts" src="https://img.shields.io/badge/status-early%2C%20kernel%20starts-e4a02e">
+  <img alt="Status: early, Android 8.1 starts" src="https://img.shields.io/badge/status-early%2C%20Android%208.1%20starts-e4a02e">
   <img alt="Android 8.1" src="https://img.shields.io/badge/Android-8.1-34a853?logo=android&logoColor=white">
   <img alt="LineageOS 15.1" src="https://img.shields.io/badge/LineageOS-15.1-167c80?logo=lineageos&logoColor=white">
   <img alt="Linux 3.10" src="https://img.shields.io/badge/Linux-3.10-333333?logo=linux&logoColor=white">
@@ -16,7 +16,7 @@
 The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Android 4.4. This project ports LineageOS 15.1 (Android 8.1) to it, so it can run current manga and book apps and be used as a reader, with the volume keys turning the pages.
 
 > [!WARNING]
-> Nothing here is ready to install. The new kernel starts on a real tablet, but there is no Android 8.1 system to go with it yet.
+> Nothing here is ready to install. Android 8.1 starts on a real tablet and runs reader apps, but so far only as a trial from the recovery slot.
 
 ## Status
 
@@ -28,9 +28,13 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 | Touch | **Works on the tablet**: the drawn squares follow the finger |
 | Keys | Volume up and power work; volume down has not been seen yet |
 | Backup, and writing the recovery slot | Work from the stock Android 4.2, over USB |
-| Wi-Fi, Bluetooth, sound | Expected from the base phone's port; not tried yet |
+| LineageOS 15.1 | **Reaches the home screen** in about 70 to 90 seconds, drawn by the graphics chip |
+| Apps | [Mihon](https://mihon.app) and [KOReader](https://koreader.rocks) start; about 600 MB of memory is free |
+| Wi-Fi | Turns on and finds networks; joining one has not been tried yet |
+| Sound | Silent for now, with a stand-in driver |
+| Bluetooth | Its service crashes, so it is off |
+| Screen off and sleep | Not tried yet |
 | Motion sensor, cameras, USB host, 3G | Not started |
-| LineageOS 15.1 build | Not started |
 
 The screen and touch drivers are new. [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter and compares every pin change, register write and delay: 9 checks, about 5,400 steps. The one difference left is on purpose: a control link that the stock driver names but never uses.
 
@@ -51,11 +55,15 @@ Pins, addresses and timings are in [docs/hardware.md](docs/hardware.md).
 
 The port starts from the LineageOS 15.1 trees for the [Highscreen Zera F](https://github.com/DeVviL/android_device_highscreen_giraffe), a phone with nearly the same chip. This repository holds what is different on the tablet.
 
+Android itself is not compiled here. [`rom/assemble.py`](rom/assemble.py) takes a finished official LineageOS 15.1 for another 32-bit phone, removes that phone's drivers, and adds the graphics and Wi-Fi files for this chip plus the settings in `rom/`. That takes seconds instead of hours.
+
 | Path | What it is |
 |---|---|
 | [`patches/kernel/`](patches/kernel) | The changes to the kernel, to apply on top of [`android_kernel_mediatek_giraffe`](https://github.com/DeVviL/android_kernel_mediatek_giraffe) |
+| [`rom/`](rom) | The assembler for the Android system, its start-up files and settings |
 | [`testboot/`](testboot) | A tiny system for the first start: colour bars, a report and a shell over USB, then back to Android by itself |
 | [`tools/`](tools) | Python scripts to read the stock kernel, build images, check drivers, back up the tablet and write its recovery slot |
+| [`extras/`](extras) | Rougher working scripts from the bring-up |
 | [`docs/`](docs) | What is known about the hardware |
 
 ## Build the kernel
