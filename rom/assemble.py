@@ -24,6 +24,11 @@ CHIP_ROOTS = (
     "lib/egl/libEGL_mali.so", "lib/egl/libGLESv1_CM_mali.so", "lib/egl/libGLESv2_mali.so",
     "lib/hw/gralloc.mt6582.so", "lib/hw/hwcomposer.mt6582.so", "lib/hw/lights.default.so",
 )
+# Radio start-up: the kernel reads the firmware from /etc/firmware.
+RADIO_FILES = (
+    "bin/wmt_loader", "bin/6620_launcher", "etc/firmware/ROMv1_patch_1_0_hdr.bin",
+    "etc/firmware/ROMv1_patch_1_1_hdr.bin", "etc/firmware/WIFI_RAM_CODE_SOC", "etc/firmware/WMT_SOC.cfg",
+)
 VENDOR_DIRS = ("lib/hw/",)  # libMali opens /system/lib/egl by its full path
 
 REMOVE = """
@@ -114,19 +119,27 @@ def add_chip_files(system: Path, chip: Path) -> None:
         vendor = name.startswith(VENDOR_DIRS)
         label = "same_process_hal_file" if vendor else "system_file"
         install(chip / name, system / ("vendor/" + name if vendor else name), label)
+    for name in RADIO_FILES:
+        install(chip / name, system / name, "system_file", 0o755 if name.startswith("bin/") else 0o644)
     print(len(done), "chip files:", *sorted(Path(n).name for n in done))
 
 
-def patch_whitelist(system: Path) -> None:
-    """The zygote refuses to fork with an unknown file open, and the GPU files open /proc/ged."""
-    path = system / "lib/libandroid_runtime.so"
+def patch_text(path: Path, old: bytes, new: bytes, times: int) -> None:
+    """Replace a whole string inside a compiled file by a shorter one."""
     data = path.read_bytes()
-    old = b"/dev/dri/renderD129\0"
-    if data.count(old) != 1:
-        raise SystemExit("libandroid_runtime.so: allow-list entry not found once")
+    if data.count(b"\0" + old + b"\0") != times or len(new) > len(old):
+        raise SystemExit(f"{path.name}: {old.decode()} not found {times} times")
     with path.open("r+b") as file:
-        file.seek(data.index(old))
-        file.write(b"/proc/ged".ljust(len(old), b"\0"))
+        file.write(data.replace(b"\0" + old + b"\0", b"\0" + new.ljust(len(old), b"\0") + b"\0"))
+
+
+def patch_libraries(system: Path) -> None:
+    # The zygote refuses to fork with an unknown file open, and the GPU files open /proc/ged.
+    patch_text(system / "lib/libandroid_runtime.so", b"/dev/dri/renderD129", b"/proc/ged", 1)
+    # Android turns Wi-Fi on by naming a firmware; this chip has a device file that takes "1".
+    wifi = system / "vendor/lib/libwifi-hal.so"
+    patch_text(wifi, b"/sys/module/wlan/parameters/fwpath", b"/dev/wmtWifi", 2)
+    patch_text(wifi, b"sta", b"1", 1)
 
 
 def build_props(system: Path) -> None:
@@ -171,7 +184,7 @@ def assemble(args: argparse.Namespace) -> None:
                 path.unlink()
         install(args.ion, system / "lib/libion.so", "system_file")
         add_chip_files(system, args.chip)
-        patch_whitelist(system)
+        patch_libraries(system)
         build_props(system)
         manifest(system)
         # With this capability the loader ignores its settings for the chip files.
