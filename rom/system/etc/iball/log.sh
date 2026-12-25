@@ -7,12 +7,14 @@ D=/hostfs/iball81; L=$D/log
 rm -rf $L.old; mv $L $L.old; mkdir -p $L
 cat /dev/kmsg > $L/kernel.txt &
 (until [ "$(getprop init.svc.logd)" = running ]; do sleep 1; done; logcat -b all -v threadtime -f $L/logcat.txt) &
-for n in /sys/class/input/event*; do
+# Touches show what was typed, passwords too, so only when asked for.
+[ -f $D/strokes ] && for n in /sys/class/input/event*; do
     case "$(cat $n/device/name)" in
         mtk-tpd) cat /dev/input/${n##*/} > $L/touch.bin & ;;
         mtk-kpd) cat /dev/input/${n##*/} > $L/keys.bin & ;;
     esac
 done
+rm -f $D/strokes
 echo 720 > /dev/iball.until
 while true; do
     read up _ < /proc/uptime; up=${up%.*}

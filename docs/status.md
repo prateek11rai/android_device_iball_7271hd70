@@ -5,14 +5,16 @@ One row per part of the tablet, following LineageOS's [list of what a device mus
 - **Works**: seen working on the tablet, by hand or by a test that measures the result.
 - **Runs**: the driver starts and answers on the tablet, but the result was not checked.
 - **Built**: in the build, not tried.
-- **Open**: not done. The last column says what is missing.
+- **Open**: not done yet. The last column says what is missing.
+
+The goal is that every row says "Works", also for parts that a reader doesn't need.
 
 | Part | State | How it was checked, or what is missing |
 |---|---|---|
 | Start-up | Works | Home screen 70 to 95 seconds after `adb reboot recovery` |
 | Screen, backlight | Works | Colours checked by eye; registers and delays equal the stock driver's |
 | Graphics | Works | Mali-400 draws Android's screens |
-| Touch | Runs | Positions were turned twice until build 26. The fix waits for a real finger |
+| Touch | Works | Recorded swipes of a real finger in all four directions, tablet upright; typing and menus work |
 | Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand |
 | Volume up, power key | Works | By hand |
 | Volume down | Built | Reported as volume up until build 25. The fix waits for a press |

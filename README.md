@@ -13,7 +13,7 @@
 
 # iBall Slide 3G 7271-HD70
 
-The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Android 4.4. This project ports LineageOS 15.1 (Android 8.1) to it, so it can run current manga and book apps and be used as a reader, with the volume keys turning the pages.
+The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Android 4.4. This project ports LineageOS 15.1 (Android 8.1) to it, so it can run current apps again. The aim is full support for every part of the tablet; its first use is a reader for manga and books, with the volume keys turning the pages.
 
 > [!WARNING]
 > Nothing here is ready to install. Android 8.1 starts on a real tablet and runs reader apps, but so far only as a trial from the recovery slot.
@@ -22,8 +22,8 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 
 | | |
 |---|---|
-| **Works on the tablet** | Android 8.1 with its home screen, graphics, screen and backlight, automatic rotation, speaker, microphone, vibration, volume up and power keys, battery and charging |
-| **Runs, not fully checked** | Touch (a fix for swipe directions waits for a real finger), Wi-Fi, Bluetooth, GPS, headphone detection, sleep |
+| **Works on the tablet** | Android 8.1 with its home screen, graphics, screen and backlight, touch, automatic rotation, speaker, microphone, vibration, volume up and power keys, battery and charging |
+| **Runs, not fully checked** | Wi-Fi, Bluetooth, GPS, headphone detection, sleep |
 | **Built, not tried** | Volume down, SD card, USB sticks |
 | **Open** | Cameras, 3G, compass, FM radio, hardware video decoding |
 

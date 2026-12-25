@@ -23,7 +23,7 @@ LineageOS sees that folder as `/hostfs/iball81`. Everything else in internal sto
 | System | `colima ssh -p rom -- sh -c "sh $PWD/extras/vm-assemble.sh && sh $PWD/extras/vm-overlay.sh"` | 15 s |
 | Install, from 4.2 | `sh extras/push81.sh`: sends the changed files and writes the recovery slot | 10 s |
 | Start | `sh extras/try81.sh 95`, then `sh extras/hold.sh 60` | 95 s |
-| Read | `/hostfs/iball81/log/`: `kernel.txt`, `logcat.txt`, `state.txt`, `display.txt`, `input.txt`, `touch.bin`, `keys.bin`; the run before is in `log.old` | |
+| Read | `/hostfs/iball81/log/`: `kernel.txt`, `logcat.txt`, `state.txt`, `display.txt`, `input.txt`; the run before is in `log.old` | |
 
 After a kernel change, export the patches again: `git format-patch 0098cf45 -o ../patches/kernel`.
 
@@ -35,7 +35,7 @@ After a kernel change, export the patches again: `git format-patch 0098cf45 -o .
 | `extras/selftest/gps.c` | The GPS receiver answers |
 | `echo 1000 > /sys/class/timed_output/vibrator/enable` while reading the motion sensor | Vibration |
 | `extras/turn_test.sh` | Android turns the picture and injected taps. It does **not** prove the drivers' own directions |
-| `extras/strokes.py touch.bin` | Lists what a real finger did. This is the proof for touch |
+| `extras/strokes.py touch.bin` | Lists what a real finger did. This is the proof for touch. Recording shows what was typed, **passwords too**, so it is off: create an empty `iball81/strokes` before a start to record `touch.bin` and `keys.bin` once, and delete them afterwards |
 
 Programs for the tablet are built without an NDK: compile with clang for `armv7a-linux-androideabi`, then link in the VM with `extras/vm-program.sh`.
 
