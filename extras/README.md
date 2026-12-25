@@ -11,6 +11,7 @@ Working scripts from the bring-up, kept together while the port is in progress. 
 | `vm-overlay.sh`, `push81.sh` | Pack only the files that changed since the last full copy and send them, with a new recovery image |
 | `try81.sh` | Starts LineageOS from the recovery slot and follows it over USB |
 | `hold.sh` | Asks a trial start for more time before it returns to Android 4.2 |
+| `turn_test.sh` | Runs on the tablet: simulates turning it and checks screen, taps and scrolling |
 | `try.sh`, `boot_test.py`, `lastlog.sh`, `sh.py`, `serial_cmd.py` | The same for the small test system: start, log, run a command |
 | `regs.py`, `blink.py`, `blpower.py` | Read display registers and test the backlight |
 | `logo.py` | Draws the start-up pictures stored in a backup |
