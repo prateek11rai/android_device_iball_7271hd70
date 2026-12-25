@@ -95,7 +95,7 @@ python3 tools/recovery.py testboot.img --backup ~/iball-backup
 adb reboot recovery
 ```
 
-The test system draws colour bars, sends a report over USB serial and offers a shell there. Three minutes after the computer goes quiet it restarts into Android. If a kernel stops earlier, the watchdog restarts the tablet after about 30 seconds, and `adb shell cat /proc/last_kmsg` shows how far it got.
+The test system draws colour bars, shows your touches and key presses on them, sends a report over USB serial and offers a shell there. Three minutes after the computer goes quiet it restarts into Android. If a kernel stops earlier, the watchdog restarts the tablet after about 30 seconds, and `adb shell cat /proc/last_kmsg` shows how far it got.
 
 ## Contributing
 

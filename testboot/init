@@ -55,6 +55,12 @@ echo 80 > /sys/class/leds/lcd-backlight/brightness
 bars 2> /tmp/bars.err
 note "fb0 $(cat /sys/class/graphics/fb0/virtual_size), bars: $(cat /tmp/bars.err)"
 
+# Draws touches and keys on the screen and logs them. See paint.c.
+input() { for d in /sys/class/input/event*; do [ "$(cat $d/device/name)" = "$1" ] && echo /dev/input/${d##*/}; done; }
+if [ -x /bin/paint ]; then
+    paint "$(input mtk-tpd)" "$(input mtk-kpd)" > /tmp/events 2>&1 &
+fi
+
 report() {
     echo "=== iball testboot ==="
     for f in /proc/version /proc/cmdline /proc/uptime /proc/partitions \
