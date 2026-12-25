@@ -23,7 +23,7 @@ SYSTEM_SIZE = 870400 * 1024  # the tablet's own system partition
 CHIP_ROOTS = (
     "lib/egl/libEGL_mali.so", "lib/egl/libGLESv1_CM_mali.so", "lib/egl/libGLESv2_mali.so",
     "lib/hw/gralloc.mt6582.so", "lib/hw/hwcomposer.mt6582.so", "lib/hw/lights.default.so",
-    "lib/hw/audio.primary.mt6582.so", "lib/libbt-vendor.so",
+    "lib/hw/audio.primary.mt6582.so", "lib/libbt-vendor.so", "lib/hw/gps.default.so", "xbin/mnld",
 )
 # Radio start-up: the kernel reads the firmware from /etc/firmware.
 RADIO_FILES = (
@@ -49,10 +49,15 @@ priv-app/Contacts priv-app/Eleven priv-app/Recorder priv-app/AudioFX priv-app/We
 priv-app/ConfigPanel priv-app/Updater priv-app/LineageSetupWizard priv-app/Tag priv-app/EmergencyInfo
 vendor/etc/permissions/android.hardware.sensor.gyroscope.xml vendor/etc/permissions/android.hardware.sensor.light.xml
 vendor/etc/permissions/android.hardware.sensor.proximity.xml vendor/etc/permissions/android.hardware.sensor.stepcounter.xml
-vendor/etc/permissions/android.hardware.sensor.stepdetector.xml
+vendor/etc/permissions/android.hardware.sensor.stepdetector.xml vendor/etc/permissions/android.hardware.compass.xml
+vendor/etc/permissions/android.hardware.camera.flash-autofocus.xml vendor/etc/permissions/android.hardware.camera.front.xml
+vendor/etc/permissions/android.hardware.nfc.xml vendor/etc/permissions/android.hardware.nfc.hce.xml
+vendor/etc/permissions/com.android.nfc_extras.xml vendor/etc/permissions/android.hardware.telephony.gsm.xml
+vendor/etc/permissions/android.hardware.audio.low_latency.xml vendor/etc/permissions/handheld_core_hardware.xml
+vendor/etc/permissions/qcnvitems.xml vendor/etc/permissions/qcrilhook.xml vendor/etc/permissions/com.dsi.ant.antradio_library.xml
 """.split()
 REMOVE_GLOBS = ("vendor/lib/hw/*.msm8974.so", "vendor/lib/hw/nfc_nci.*", "lib/hw/camera.msm8974.so")
-MANIFEST_DROP = ("camera.provider", "gnss", "nfc", "power", "radio", "radio.deprecated")
+MANIFEST_DROP = ("camera.provider", "nfc", "power", "radio", "radio.deprecated")
 
 # Settings that belong to the other phone.
 PROP_DROP = re.compile(
@@ -122,7 +127,8 @@ def add_chip_files(system: Path, chip: Path) -> None:
     for name in sorted(done):
         vendor = name.startswith(VENDOR_DIRS)
         label = "same_process_hal_file" if vendor else "system_file"
-        install(chip / name, system / ("vendor/" + name if vendor else name), label)
+        install(chip / name, system / ("vendor/" + name if vendor else name), label,
+                0o755 if name.startswith("xbin/") else 0o644)
     for name in RADIO_FILES:
         install(chip / name, system / name, "system_file", 0o755 if name.startswith("bin/") else 0o644)
     print(len(done), "chip files:", *sorted(Path(n).name for n in done))
@@ -189,6 +195,7 @@ def assemble(args: argparse.Namespace) -> None:
         install(args.ion, system / "lib/libion.so", "system_file")
         install(args.suspend, system / "lib/libsuspend.so", "system_file")
         install(args.sensors, system / "vendor/lib/hw/sensors.mt6582.so", "vendor_file")
+        install(args.curl, system / "lib/libcurl.so", "system_file")
         add_chip_files(system, args.chip)
         patch_libraries(system)
         build_props(system)
@@ -235,7 +242,7 @@ def ramdisk(args: argparse.Namespace) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--out"):
+    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl", "--out"):
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")
     parser.add_argument("--busybox", type=Path, help="static ARM busybox, for the rescue shell")

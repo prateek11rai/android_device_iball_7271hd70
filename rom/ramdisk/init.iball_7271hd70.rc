@@ -36,6 +36,20 @@ on boot
     chown system system /sys/class/leds/lcd-backlight/brightness
     chmod 0664 /sys/class/leds/lcd-backlight/brightness
 
+on post-fs-data
+    mkdir /data/gps_mnl 0771 gps system
+    mkdir /data/misc/gps 0770 gps system
+    chown gps gps /sys/class/gpsdrv/gps/pwrctl
+    chown gps gps /sys/class/gpsdrv/gps/pwrsave
+    chown gps gps /sys/class/gpsdrv/gps/state
+    chown gps gps /sys/class/gpsdrv/gps/status
+    chown gps gps /sys/class/gpsdrv/gps/suspend
+    # libnvram waits for MediaTek's settings service, which is not used here.
+    mkdir /data/nvram 0771 system system
+    setprop service.nvram_init Ready
+    # Before Android: its GPS library hangs the main process when mnld is not there.
+    start mnld
+
 on property:sys.boot_completed=1
     start iball_defaults
 
@@ -58,6 +72,15 @@ service conn_launcher /system/bin/6620_launcher -p /system/etc/firmware/
     class core
     user system
     group system
+    seclabel u:r:su:s0
+
+# Talks to the GPS receiver, and only wakes it while an app asks for a position.
+service mnld /system/xbin/mnld
+    class iball
+    user gps
+    group system gps inet misc
+    capabilities SYS_NICE
+    disabled
     seclabel u:r:su:s0
 
 service wpa_supplicant /system/vendor/bin/hw/wpa_supplicant \

@@ -1,2 +1,3 @@
 # System and data are mounted by init.iball_7271hd70.rc; this one is for vold.
 /devices/platform/mtk-msdc.1/mmc_host*  auto  auto  defaults  voldmanaged=sdcard1:auto,noemulatedsd
+/devices/platform/mt_usb*  auto  auto  defaults  voldmanaged=usb:auto
