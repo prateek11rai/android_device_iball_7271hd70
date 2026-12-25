@@ -1,7 +1,7 @@
 From c095f4ae435b0317308cfd4c18f96dc134842028 Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 16:19:43 +0530
-Subject: [PATCH 04/18] input: touchscreen: add Silead GSLx680 for the MediaTek
+Subject: [PATCH 04/20] input: touchscreen: add Silead GSLx680 for the MediaTek
  core
 
 The controller has no flash, so its firmware is sent at every start. The firmware header is generated from stock firmware and is not included. A health check every two seconds reloads a controller that stopped responding.

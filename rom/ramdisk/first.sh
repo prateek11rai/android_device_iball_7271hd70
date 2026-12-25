@@ -1,15 +1,11 @@
 #!/sbin/busybox sh
-# Runs before Android's init. The timer needs nothing from Android, so the
-# tablet returns to Android 4.2 even when init or /system never works.
-# /system/etc/iball/log.sh takes over by touching /dev/rescue.stay again and again.
-/sbin/busybox sh -c '/sbin/busybox sleep 720
-missed=0
-while [ $missed -lt 3 ]; do
-    [ -n "$(/sbin/busybox find /dev/rescue.stay -mmin -2 2> /dev/null)" ] && missed=0 || missed=$((missed + 1))
-    /sbin/busybox sleep 30
-done
-echo "rescue: time is up, going back" > /dev/kmsg
-/sbin/busybox sync & /sbin/busybox sleep 5; /sbin/busybox reboot -f' < /dev/null > /dev/null 2>&1 &
+# Runs before Android's init. When Android has not finished starting after
+# 10 minutes, the tablet restarts into the rescue system by itself, so it can
+# be repaired over USB without holding buttons.
+/sbin/busybox sh -c '/sbin/busybox sleep 600
+[ -e /dev/started ] && exit
+echo "start: Android did not finish, going to the rescue system" > /dev/kmsg
+/sbin/busybox sync & /sbin/busybox sleep 5; /sbin/restart recovery' < /dev/null > /dev/null 2>&1 &
 # init must run as /init to get its security label
 /sbin/busybox mv /init.android /init
 exec /init

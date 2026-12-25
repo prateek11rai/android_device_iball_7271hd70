@@ -1,0 +1,37 @@
+# Rescue system: runs from memory only and mounts nothing. Root over adb.
+
+on early-init
+    start ueventd
+
+on init
+    export PATH /sbin
+    mount tmpfs tmpfs /tmp
+    mkdir /dev/usb-ffs 0770 shell shell
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+    write /sys/class/android_usb/android0/enable 0
+    write /sys/class/android_usb/android0/f_ffs/aliases adb
+    write /sys/class/android_usb/android0/idVendor 18d1
+    write /sys/class/android_usb/android0/idProduct d001
+    write /sys/class/android_usb/android0/functions adb
+    write /sys/class/android_usb/android0/iManufacturer iBall
+    write /sys/class/android_usb/android0/iProduct "Slide 3G rescue"
+    start rescue
+    start adbd
+
+on property:sys.usb.ffs.ready=1
+    write /sys/class/android_usb/android0/enable 1
+
+service ueventd /sbin/ueventd
+    critical
+    seclabel u:r:ueventd:s0
+
+service adbd /sbin/adbd --root_seclabel=u:r:su:s0 --device_banner=recovery
+    disabled
+    socket adbd stream 660 system system
+    seclabel u:r:adbd:s0
+
+service rescue /sbin/busybox sh /sbin/rescue.sh
+    disabled
+    oneshot
+    seclabel u:r:su:s0

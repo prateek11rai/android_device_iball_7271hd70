@@ -17,7 +17,7 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 | Touch | Works | Recorded swipes of a real finger in all four directions, tablet upright; typing and menus work |
 | Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand |
 | Power key | Works | By hand |
-| Volume keys | Runs | Driver, pins and Android checked: pulling either key's pin low arrives as the right key, 3 of 3 times each. Real presses mostly don't pull the pin low; whether the contacts are worn is being checked |
+| Volume keys | Works in software | Pulling either key's pin low arrives as the right key, 3 of 3 times each. On the test tablet the buttons themselves are worn out: 0 of 10 presses arrive in stock Android 4.2 too, and sampling the pins every 0.1 ms sees no contact |
 | Speaker, microphone | Works | `extras/selftest/sound.c`: the microphone hears the tone while it plays, and 100 Hz comes back 40,000 times weaker than 1 kHz, as from a small speaker |
 | Vibration | Works | The motion sensor's readings spread 60 times wider while the motor runs |
 | Headphones | Runs | The detection driver runs; nobody has plugged any in |

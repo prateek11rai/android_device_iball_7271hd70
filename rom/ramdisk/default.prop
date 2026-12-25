@@ -1,4 +1,1 @@
-persist.sys.usb.config=adb
 sys.usb.configfs=0
-# While the port is being tested: adb is root from the start
-service.adb.root=1

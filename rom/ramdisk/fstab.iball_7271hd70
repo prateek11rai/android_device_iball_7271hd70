@@ -1,3 +1,6 @@
-# System and data are mounted by init.iball_7271hd70.rc; this one is for vold.
-/devices/platform/mtk-msdc.1/mmc_host*  auto  auto  defaults  voldmanaged=sdcard1:auto,noemulatedsd
-/devices/platform/mt_usb*  auto  auto  defaults  voldmanaged=usb:auto
+/dev/block/mmcblk0p5  /system  ext4  ro,noatime                                      wait
+/dev/block/mmcblk0p7  /data    ext4  noatime,nosuid,nodev,noauto_da_alloc            wait,check
+/dev/block/mmcblk0p6  /cache   ext4  noatime,nosuid,nodev                            wait,check
+/dev/block/zram0      none     swap  defaults                                        zramsize=419430400
+/devices/platform/mtk-msdc.1/mmc_host*  auto  auto  defaults  voldmanaged=sdcard1:auto
+/devices/platform/mt_usb*               auto  auto  defaults  voldmanaged=usb:auto

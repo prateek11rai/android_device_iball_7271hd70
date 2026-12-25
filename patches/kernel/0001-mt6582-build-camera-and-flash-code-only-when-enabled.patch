@@ -1,7 +1,7 @@
 From d354e9a5d59009cad11a8186d7b242d5088aa636 Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 16:19:39 +0530
-Subject: [PATCH 01/18] mt6582: build camera and flash code only when enabled
+Subject: [PATCH 01/20] mt6582: build camera and flash code only when enabled
 
 The sensor list, sensor power control, lens and flash drivers were built and registered whatever the config said. Their power pins belong to one phone; on another board they can land on unrelated lines.
 

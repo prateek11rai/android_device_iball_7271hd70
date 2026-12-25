@@ -1,7 +1,7 @@
 From d9db5edb6376df978e307446f786c4f90e587f07 Mon Sep 17 00:00:00 2001
 From: prateek11rai <165780365+prateek11rai@users.noreply.github.com>
 Date: Fri, 25 Dec 2026 19:46:40 +0530
-Subject: [PATCH 10/18] mtkfb: make the first framebuffer layer opaque
+Subject: [PATCH 10/20] mtkfb: make the first framebuffer layer opaque
 
 mtkfb_set_par() left the layer's alpha at 0 while the 32 bit format turns blending on, so the picture stayed black until something set the layer up again.
 

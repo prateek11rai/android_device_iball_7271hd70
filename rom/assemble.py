@@ -5,7 +5,13 @@ Run as root on Linux. It copies the other phone's system, removes that phone's
 own drivers, and adds this chip's compiled files plus the settings in rom/.
 
   assemble.py --base MOUNTED_SYSTEM --base-ramdisk DIR --chip CHIP_FILES
-              --ion LIBION --suspend LIBSUSPEND --sensors LIBSENSORS --out DIR [--adb-key KEY.pub] [--busybox FILE]
+              --ion LIBION --suspend LIBSUSPEND --sensors LIBSENSORS --curl LIBCURL
+              --recovery RECOVERY_FILES --restart PROGRAM --busybox FILE --out DIR [--adb-key KEY.pub]
+
+It leaves system.img, ramdisk/ for the boot slot and rescue/ for the recovery
+slot in DIR. With --adb-key that computer may connect from the first start, as
+root; without it Android asks on the screen, and the rescue system lets any
+computer in.
 """
 import argparse
 import os
@@ -57,6 +63,10 @@ vendor/etc/permissions/android.hardware.audio.low_latency.xml vendor/etc/permiss
 vendor/etc/permissions/qcnvitems.xml vendor/etc/permissions/qcrilhook.xml vendor/etc/permissions/com.dsi.ant.antradio_library.xml
 """.split()
 REMOVE_GLOBS = ("vendor/lib/hw/*.msm8974.so", "vendor/lib/hw/nfc_nci.*", "lib/hw/camera.msm8974.so")
+BUSYBOX_NAMES = """[ ash awk base64 basename blockdev cat chmod chown cmp cp cut date dd df dirname dmesg du echo env expr
+false find free grep gunzip gzip head hexdump id kill ln ls md5sum mkdir mknod mkswap mount mv od pidof printf ps pwd
+readlink reboot rm rmdir sed seq sh sha256sum sleep sort stat sync tail tar tee test touch tr true umount uname uniq
+uptime usleep vi wc which xargs zcat""".split()
 MANIFEST_DROP = ("camera.provider", "nfc", "power", "radio", "radio.deprecated")
 
 # Settings that belong to the other phone.
@@ -213,6 +223,11 @@ def assemble(args: argparse.Namespace) -> None:
     subprocess.run(["e2fsck", "-fn", image], check=True, stdout=subprocess.DEVNULL)
 
 
+def copy(source: Path, target: Path, mode: int) -> None:
+    shutil.copyfile(source, target)
+    target.chmod(mode)
+
+
 def ramdisk(args: argparse.Namespace) -> None:
     out = args.out / "ramdisk"
     shutil.rmtree(out, ignore_errors=True)
@@ -225,29 +240,55 @@ def ramdisk(args: argparse.Namespace) -> None:
         if source.name == "default.prop":
             keep = [line for line in (out / "default.prop").read_text().splitlines()
                     if not line.startswith(("persist.sys.usb.config", "ro.bootimage", "ro.com.google"))]
-            (out / "default.prop").write_text("\n".join(keep) + "\n" + source.read_text())
+            mine = "persist.sys.usb.config=adb\npersist.sys.root_access=2\n" if args.adb_key else "persist.sys.usb.config=none\n"
+            (out / "default.prop").write_text("\n".join(keep) + "\n" + source.read_text() + mine)
         else:
-            target = out / ("sbin" if source.suffix == ".sh" else "") / source.name
-            shutil.copyfile(source, target)
-            target.chmod(0o644 if source.name.startswith(("ueventd", "fstab")) else 0o750)
-    if args.busybox:
-        shutil.copyfile(args.busybox, out / "sbin/busybox")
-        (out / "sbin/busybox").chmod(0o750)
-        (out / "init").rename(out / "init.android")
-        (out / "sbin/first.sh").rename(out / "init")
+            copy(source, out / ("sbin" if source.suffix == ".sh" else "") / source.name,
+                 0o644 if source.name.startswith(("ueventd", "fstab")) else 0o750)
+    copy(args.busybox, out / "sbin/busybox", 0o750)
+    copy(args.restart, out / "sbin/restart", 0o750)
+    (out / "init").rename(out / "init.android")
+    (out / "sbin/first.sh").rename(out / "init")
     if args.adb_key:
-        shutil.copyfile(args.adb_key, out / "adb_keys")
-        (out / "adb_keys").chmod(0o644)
+        copy(args.adb_key, out / "adb_keys", 0o644)
+
+
+def rescue(args: argparse.Namespace) -> None:
+    out, base = args.out / "rescue", args.recovery
+    shutil.rmtree(out, ignore_errors=True)
+    for name in ("sbin", "etc", "system/bin", "tmp", "proc", "sys", "dev", "mnt", "data", "cache"):
+        (out / name).mkdir(parents=True)
+    copy(base / "init", out / "init", 0o750)
+    copy(base / "sbin/adbd", out / "sbin/adbd", 0o750)
+    copy(base / "sbin/mke2fs_static", out / "sbin/mke2fs", 0o750)
+    copy(base / "etc/mke2fs.conf", out / "etc/mke2fs.conf", 0o644)
+    copy(base / "ueventd.rc", out / "ueventd.rc", 0o644)
+    for path in [base / "sepolicy", *base.glob("*_contexts")]:
+        copy(path, out / path.name, 0o644)
+    copy(HERE / "rescue/init.rc", out / "init.rc", 0o750)
+    copy(HERE / "rescue/rescue.sh", out / "sbin/rescue.sh", 0o750)
+    copy(args.restart, out / "sbin/restart", 0o750)
+    copy(args.busybox, out / "sbin/busybox", 0o750)
+    for name in BUSYBOX_NAMES:
+        (out / "sbin" / name).symlink_to("busybox")
+    (out / "system/bin/sh").symlink_to("/sbin/busybox")
+    (out / "sbin/ueventd").symlink_to("../init")
+    if args.adb_key:
+        copy(args.adb_key, out / "adb_keys", 0o644)
+    (out / "default.prop").write_text(
+        "ro.debuggable=1\nro.secure=0\nro.build.type=userdebug\nservice.adb.root=1\npersist.sys.root_access=3\n"
+        f"ro.adb.secure={1 if args.adb_key else 0}\n")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl", "--out"):
+    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl",
+                 "--recovery", "--restart", "--busybox", "--out"):
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")
-    parser.add_argument("--busybox", type=Path, help="static ARM busybox, for the rescue shell")
     args = parser.parse_args()
     ramdisk(args)
+    rescue(args)
     assemble(args)
     return 0
 
