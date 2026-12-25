@@ -41,23 +41,51 @@ The chip has no storage of its own, so the driver sends it 4,917 register writes
 | Camera flash | GPIO 65 |
 | USB host: cable detection, power | GPIO 17, GPIO 116 |
 
+The stock panel driver says that it has a serial control link (DBI), and never uses it. The new one says none, because this kernel would set the link up before the display registers are mapped, and stop.
+
 The base phone uses GPIO 9 for camera power and GPIO 118 for its speaker amplifier. Both do something else here, which is why the first kernel patch lets camera code be left out.
 
 ## Storage
 
-MBR layout, no GPT. The first bootloader is in the eMMC's own `boot0` area.
+MBR layout, no GPT. The first bootloader is in the eMMC's own `boot0` area; `boot1` is empty.
 
-| Area | Offset | Android 4.2 | Android 4.4 |
+| Area | Offset on 4.2 | Size on 4.2 | Android 4.4 |
 |---|---|---|---|
-| `pro_info` | 0x100000 | same | same |
-| `nvram` (IMEI, calibration) | 0x400000 | same | same |
-| `protect_f` | 0x900000 | same | same |
-| `boot`, `recovery` | 0x1d80000 on 4.2 | 6 MB each | 16 MB each |
+| `pro_info` | 0x100000 | 3 MB | same |
+| `nvram` (IMEI, calibration) | 0x400000 | 5 MB | same |
+| `protect_f`, `protect_s` | 0x900000, 0x1300000 | 10 MB each | same |
+| `uboot` | 0x1d20000 | 384 KB | |
+| `boot`, `recovery` | 0x1d80000, 0x2380000 | 6 MB each | 16 MB each |
+| `misc` | 0x2f80000 | 512 KB | |
+| Android's own partitions | from 0x3d80000 | | |
+
+MediaTek's tables count from another origin: there the user area starts at 0x1400000, on 4.2 and 4.4 alike. The kernel has to know that value (`MBR_START_ADDRESS_BYTE`), and the base phone's is different.
 
 Boot images are ordinary Android boot images, except that the kernel and the ramdisk each start with a 512-byte MediaTek header.
 
 ## Bootloader
 
-`adb reboot bootloader` opens fastboot (USB `0bb4:0c01`), version 0.5. It knows `getvar`, `download`, `flash`, `continue`, `reboot`, `reboot-bootloader`, `oem p2u` and `oem reboot-recovery`. There is no `boot` command, so an image can't be started without writing it.
+`adb reboot bootloader` opens fastboot (USB `0bb4:0c01`), version 0.5. It knows `getvar`, `download`, `flash`, `continue`, `reboot`, `reboot-bootloader`, `oem p2u` and `oem reboot-recovery`. There is no `boot` command, and `flash recovery` is refused ("partition 'recovery' not support flash"). The table inside the bootloader does allow `boot`; that was never tried.
+
+`adb reboot recovery` starts the recovery slot once. The next restart goes back to Android.
+
+The bootloader starts a 10 second watchdog before it hands over to a kernel, and passes machine number 6582.
 
 The usual `fastboot` tool gets one answer and then hangs, because the bootloader drops the first command after the port is opened again. `tools/fastboot_mtk.py` works around that.
+
+## Writing without root
+
+iBall signed Android 4.2 with the public test keys from Google's Android source. An app signed with those keys may run as Android's `system` user, and that user may read and write `/dev/block/mmcblk0`. `tools/storage_app` uses this. It answers only adb and root, and writes only inside the recovery slot.
+
+It also means that any app could do the same, so don't install apps you don't trust on the stock Android 4.2.
+
+## Log of a failed start
+
+The 4.2 kernel keeps its log in on-chip memory at 0x0010dc00, which survives a restart, and shows the previous one as `/proc/last_kmsg`. Kernel patch 9 writes the new kernel's log there in the same format.
+
+| Offset | Content |
+|---|---|
+| 0x00 | Signature 0x43474244 |
+| 0x04, 0x08 | Start, bytes used |
+| 0x14 | Entries in a second, binary log; must be 0 |
+| 0xe4 | Text, 0x1b18 bytes, used as a ring |

@@ -1,7 +1,7 @@
-![A 7 inch tablet showing a comic page. iBall Slide 3G 7271-HD70: Android 8.1 for a 2014 tablet, so it can be a reader.](docs/img/banner.svg)
+![A 7 inch tablet showing a comic page, and the iBall logo. iBall Slide 3G 7271-HD70: Android 8.1 for a 2014 tablet, so it can be a reader.](docs/img/banner.svg)
 
 <p align="center">
-  <img alt="Status: early, not booted yet" src="https://img.shields.io/badge/status-early%2C%20not%20booted%20yet-e4572e">
+  <img alt="Status: early, the kernel starts" src="https://img.shields.io/badge/status-early%2C%20kernel%20starts-e4a02e">
   <img alt="Android 8.1" src="https://img.shields.io/badge/Android-8.1-34a853?logo=android&logoColor=white">
   <img alt="LineageOS 15.1" src="https://img.shields.io/badge/LineageOS-15.1-167c80?logo=lineageos&logoColor=white">
   <img alt="Linux 3.10" src="https://img.shields.io/badge/Linux-3.10-333333?logo=linux&logoColor=white">
@@ -16,22 +16,23 @@
 The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Android 4.4. This project ports LineageOS 15.1 (Android 8.1) to it, so it can run current manga and book apps and be used as a reader, with the volume keys turning the pages.
 
 > [!WARNING]
-> Nothing here is ready to install. The kernel builds, but it has not started on a real tablet yet.
+> Nothing here is ready to install. The new kernel starts on a real tablet, but there is no Android 8.1 system to go with it yet.
 
 ## Status
 
 | Part | State |
 |---|---|
-| Kernel 3.10 for this board | Builds |
-| Screen | Driver written; does the same as the stock driver, step for step |
-| Touch | Driver written; same check. Adds a restart for when the touch chip hangs |
-| Volume and power keys, backlight | Same wiring as the base phone; not tried yet |
-| Backup and test image | Tested on a computer only |
+| Kernel 3.10 for this board | **Starts on the tablet** and reaches the small test system, with a shell over USB |
+| Storage, USB, battery level, charging | Work on the tablet |
+| Screen | The display hardware runs at about 57 frames a second; nobody has looked at the picture yet |
+| Touch | The chip answers and takes its firmware; real touches not tried yet |
+| Volume and power keys, backlight | Drivers load; not tried yet |
+| Backup, and writing the recovery slot | Work from the stock Android 4.2, over USB |
 | Wi-Fi, Bluetooth, sound | Expected from the base phone's port; not tried yet |
 | Motion sensor, cameras, USB host, 3G | Not started |
 | LineageOS 15.1 build | Not started |
 
-"Step for step" means that [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter, and compares every pin change, register write and delay: 9 checks, about 5,400 steps, no differences. It can't tell whether the whole kernel starts.
+The screen and touch drivers are new. [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter and compares every pin change, register write and delay: 9 checks, about 5,400 steps. The one difference left is on purpose: a control link that the stock driver names but never uses.
 
 ## The tablet
 
@@ -42,7 +43,7 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Androi
 | Screen | 7 inch, 1024 x 600 |
 | Touch | Silead GSLx680 |
 | Stock software | Android 4.2.2, with an official update to 4.4.2 |
-| Bootloader | Open: it accepts unsigned images |
+| Bootloader | Starts unsigned images, but refuses to flash `recovery` |
 
 Pins, addresses and timings are in [docs/hardware.md](docs/hardware.md).
 
@@ -54,7 +55,7 @@ The port starts from the LineageOS 15.1 trees for the [Highscreen Zera F](https:
 |---|---|
 | [`patches/kernel/`](patches/kernel) | The changes to the kernel, to apply on top of [`android_kernel_mediatek_giraffe`](https://github.com/DeVviL/android_kernel_mediatek_giraffe) |
 | [`testboot/`](testboot) | A tiny system for the first start: colour bars, a report and a shell over USB, then back to Android by itself |
-| [`tools/`](tools) | Python scripts to read the stock kernel, build images, check drivers, talk to the bootloader and back up the tablet |
+| [`tools/`](tools) | Python scripts to read the stock kernel, build images, check drivers, back up the tablet and write its recovery slot |
 | [`docs/`](docs) | What is known about the hardware |
 
 ## Build the kernel
@@ -75,6 +76,26 @@ export ARCH=arm CROSS_COMPILE=arm-none-eabi-
 make iball_7271hd70_defconfig
 make -j"$(nproc)" zImage
 ```
+
+Patch 9 is a debugging aid: it keeps the kernel log where the stock Android can show it after a failed start. Leave it out of a finished build.
+
+## Try it on the tablet
+
+This was done on the stock Android 4.2.2, with USB debugging on. It replaces the recovery slot and leaves Android itself alone.
+
+```sh
+# 1. Build and install the storage app. It needs Android 4.2, see docs/hardware.md.
+python3 tools/storage_app/build.py --help
+
+# 2. Copy the whole storage to your computer, before anything is written.
+python3 tools/backup.py ~/iball-backup
+
+# 3. Write a test image to the recovery slot and start it once.
+python3 tools/recovery.py testboot.img --backup ~/iball-backup
+adb reboot recovery
+```
+
+The test system draws colour bars, sends a report over USB serial and offers a shell there. Three minutes after the computer goes quiet it restarts into Android. If a kernel stops earlier, the watchdog restarts the tablet after about 30 seconds, and `adb shell cat /proc/last_kmsg` shows how far it got.
 
 ## Contributing
 
