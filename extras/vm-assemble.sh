@@ -1,0 +1,9 @@
+#!/bin/sh
+# runs in the VM: assemble the ROM and leave system.img and the ramdisk where the Mac can see them
+set -e
+R=$(cd "$(dirname "$0")/.." && pwd -P); D=$R/local
+sudo mkdir -p /work/out; mountpoint -q /mnt/b || sudo mount -o loop,ro,noload /work/base.img /mnt/b
+sudo python3 -I $R/rom/assemble.py --base /mnt/b --base-ramdisk $D/base-bacon/rd \
+  --chip $D/port81/vendor/proprietary --ion $D/port81/build/ion/libion.so --out /work/out --adb-key $D/adbkey.pub --busybox $D/mtk-work/ramdisk/bin/busybox
+sudo rm -rf $D/port81/build/ramdisk; sudo cp -r --preserve=mode,links /work/out/ramdisk $D/port81/build/ramdisk
+sudo cp /work/out/system.img $D/port81/build/system.img

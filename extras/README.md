@@ -1,0 +1,16 @@
+# Extras
+
+Working scripts from the bring-up, kept together while the port is in progress. They are rougher than [`tools/`](../tools) and expect the working files in `local/`, which git ignores: backups, firmware, ROM images and logs.
+
+| Script | What it does |
+|---|---|
+| `kernel-build/check.sh` | Builds the kernel in a Linux VM and compares its drivers with the stock ones |
+| `parget.sh`, `ota_sig.py`, `sdat.py` | Download a LineageOS zip in parts, verify its signature, unpack its system image |
+| `vm-unpack.sh`, `vm-link.sh`, `vm-assemble.sh` | Mount that system in the VM, link `libion`, run [`rom/assemble.py`](../rom/assemble.py) |
+| `elfneed.py` | Lists libraries and functions that compiled files need and the ROM doesn't have |
+| `vm-overlay.sh`, `push81.sh` | Pack only the files that changed since the last full copy and send them, with a new recovery image |
+| `try81.sh` | Starts LineageOS from the recovery slot and follows it over USB |
+| `try.sh`, `boot_test.py`, `lastlog.sh`, `sh.py`, `serial_cmd.py` | The same for the small test system: start, log, run a command |
+| `regs.py`, `blink.py`, `blpower.py` | Read display registers and test the backlight |
+| `logo.py` | Draws the start-up pictures stored in a backup |
+| `kernel_info.py`, `mtk_serial.py`, `fastboot_probe.sh` | Look at stock images and the bootloader |
