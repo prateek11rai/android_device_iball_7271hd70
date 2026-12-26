@@ -244,6 +244,8 @@ def patch_libraries(system: Path) -> None:
     patch_code(system / "lib/libMtkOmxVenc.so", ENCODER_CODE)
     # The zygote refuses to fork with an unknown file open, and the GPU files open /proc/ged.
     patch_text(system / "lib/libandroid_runtime.so", b"/dev/dri/renderD129", b"/proc/ged", 1)
+    # The base phone's name is what others see over Bluetooth. The new one must not be longer.
+    patch_text(system / "lib/hw/bluetooth.default.so", b"OnePlus One", b"iBall Slide", 1)
     # Android turns Wi-Fi on by naming a firmware; this chip has a device file that takes "1".
     wifi = system / "vendor/lib/libwifi-hal.so"
     patch_text(wifi, b"/sys/module/wlan/parameters/fwpath", b"/dev/wmtWifi", 2)
