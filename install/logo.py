@@ -146,15 +146,16 @@ def adb(*args: str) -> bytes:
 
 def write(area: bytes) -> None:
     """The storage is only touched after the whole file has arrived."""
-    folder = "/data/local/tmp" if adb("shell", "getprop sys.boot_completed").strip() == b"1" else "/tmp"
+    folder = "/tmp" if b"rescue" in adb("shell", "[ -e /sbin/rescue.sh ] && echo rescue; true") else "/data/local/tmp"
     want, there = hashlib.md5(area, usedforsecurity=False).hexdigest(), f"{folder}/logo.bin"
+    dd = "dd" if folder == "/tmp" else "/sbin/busybox dd"
     blocks = f"bs={SECTOR} count={SIZE // SECTOR}"
     with tempfile.NamedTemporaryFile() as file:
         file.write(area)
         file.flush()
         adb("push", file.name, there)
     got = adb("shell", f"[ \"$(md5sum < {there} | cut -c1-32)\" = {want} ] && "
-              f"/sbin/busybox dd if={there} of={DISK} {blocks} seek={START // SECTOR} conv=notrunc,fsync 2>/dev/null; "
+              f"{dd} if={there} of={DISK} {blocks} seek={START // SECTOR} conv=notrunc,fsync 2>/dev/null; "
               f"rm {there}; echo 3 > /proc/sys/vm/drop_caches; "
               f"dd if={DISK} {blocks} skip={START // SECTOR} 2>/dev/null | md5sum")
     if got[:32].decode() != want:
