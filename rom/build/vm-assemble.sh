@@ -10,3 +10,4 @@ sudo python3 -I $R/rom/assemble.py --base /mnt/b --base-ramdisk $D/base-bacon/rd
   --recovery $D/base-bacon/recovery/rd --restart $D/port81/build/restart/restart --busybox $D/mtk-work/ramdisk/bin/busybox $KEY
 for r in ramdisk rescue; do sudo rm -rf $D/port81/build/$r; sudo cp -r --preserve=mode,links /work/out/$r $D/port81/build/$r; done
 sudo cp /work/out/system.img $D/port81/build/system.img
+sudo cp /work/out/files.txt $D/port81/build/files.txt

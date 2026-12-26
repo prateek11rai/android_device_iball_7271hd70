@@ -7,6 +7,7 @@ These run on your computer with the tablet connected over USB. [docs/installing.
 | `backup.py` | Android 4.2 | Copies the whole storage to your computer |
 | `recovery.py` | Android 4.2 | Writes the rescue system into the recovery slot |
 | `install.py` | Rescue system or LineageOS | Installs or updates LineageOS |
+| `update.py` | LineageOS | Sends only what changed since the last build, for working on the port |
 | `restore.py` | Rescue system | Puts Android 4.2 back from the backup |
 | `storage_app/` | Android 4.2 | The app that the first two need, because Android 4.2 gives no root access |
 | `usbreset.c` | Any | Makes a Mac find the tablet again after a restart |

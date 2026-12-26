@@ -25,7 +25,7 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 | `kernel/build/`, `kernel/tools/` | Compile in the Linux VM; read the stock kernel and compare drivers with it |
 | `rom/build.sh` | One command for all images. `rom/inputs/prepare.sh` gets the inputs first, once |
 | `rom/assemble.py` | Turns a finished LineageOS 15.1 for another 32-bit phone into one for this tablet. `rom/ramdisk/`, `rom/rescue/` and `rom/system/` hold the files it adds, `rom/lib*/` the small libraries written for it |
-| `install/` | Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
+| `install/` | `update.py` is the fast way to try a build. Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
 | `debug/` | Hardware tests, and `testboot/`, the tiny system used before Android started. Not needed to build or install |
 | `local/` | Ignored by git: downloads, build results, logs, backups. **It can hold a backup with the tablet's IMEI: never delete or publish it** |
 
@@ -45,6 +45,7 @@ Move the old `zImage` away before a build. Otherwise a failed build leaves the c
 - **Hands-free.** The owner can't be asked to hold buttons. Every step on the tablet has to start over USB, and a failed one has to end in the rescue system by itself.
 - **Backup first.** Write nothing to `boot`, `nvram`, `protect_f`, `protect_s`, `pro_info`, `uboot` or the preloader before a checked copy of the whole storage exists. The storage app only writes inside the recovery slot; keep it so.
 - **Ask before erasing** apps and files or replacing the start-up pictures. A new system without `--wipe` keeps apps and files.
+- **Nobody in the picture.** Camera tests use the back camera and numbers. Delete what a test took, and only that.
 - **Keep the way back.** The original Android 4.2 can be restored with `install/restore.py`. Never touch the backup.
 - **Raw offsets.** Nothing in the kernel may write to a raw eMMC address before the partition table in its log matches `docs/hardware.md`. A wrong start value once moved every access by 8 MB.
 - **Never commit** backups or anything from a tablet's own storage: IMEI, calibration, serial numbers, `/data/nvram`. Closed files are allowed only in `vendor/`; note there where they come from.

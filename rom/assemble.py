@@ -15,6 +15,7 @@ root; without it Android asks on the screen, and the rescue system lets any
 computer in.
 """
 import argparse
+import hashlib
 import os
 import re
 import shutil
@@ -35,6 +36,7 @@ CHIP_ROOTS = (
     "lib/hw/audio.primary.mt6582.so", "lib/libbt-vendor.so", "lib/hw/gps.default.so", "xbin/mnld",
     "lib/hw/camera.mt6582.so", "lib/libcam_platform.so", "lib/libcam.device1.so",
 )
+LIST = "etc/port-files.txt"  # what is installed, see list_files()
 OLDER = "lineage-14.1"  # files in here go before those with the same name, see vendor/README.md
 # Radio start-up: the kernel reads the firmware from /etc/firmware.
 RADIO_FILES = (
@@ -202,6 +204,20 @@ def patch_camera_app(path: Path) -> None:
         file.truncate()
 
 
+def list_files(system: Path) -> str:
+    """One line per file, for install/update.py: rights, owner, group, label, sum or link target, name."""
+    lines: list[str] = []
+    for path in sorted(system.rglob("*")):
+        name = path.relative_to(system)
+        if path.is_dir() and not path.is_symlink() or str(name) == LIST:
+            continue
+        stat = path.lstat()
+        label = os.getxattr(path, "security.selinux", follow_symlinks=False).decode().rstrip("\0")
+        what = "->" + os.readlink(path) if path.is_symlink() else hashlib.md5(path.read_bytes(), usedforsecurity=False).hexdigest()
+        lines.append(f"{stat.st_mode & 0o7777:o} {stat.st_uid} {stat.st_gid} {label} {what} {name}\n")
+    return "".join(lines)
+
+
 def build_props(system: Path) -> None:
     path = system / "build.prop"
     kept = [line for line in path.read_text().splitlines() if not PROP_DROP.match(line)]
@@ -258,6 +274,8 @@ def assemble(args: argparse.Namespace) -> None:
             if source.is_file() and str(name) != "build.prop" and not source.name.startswith("."):
                 install(source, system / name, "system_file", 0o755 if source.suffix == ".sh" else 0o644)
         patch_camera_app(system / "priv-app/Snap/Snap.apk")
+        (args.out / "files.txt").write_text(list_files(system))
+        install(args.out / "files.txt", system / LIST, "system_file")
         usage = os.statvfs(system)
         print("system uses", (usage.f_blocks - usage.f_bfree) * usage.f_bsize >> 20, "of", usage.f_blocks * usage.f_bsize >> 20, "MB")
     finally:
