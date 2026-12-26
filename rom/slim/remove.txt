@@ -1,0 +1,71 @@
+# What the small build leaves out of the full one, one path in system.img a line. "sh rom/build.sh --slim" fails when a
+# path isn't there. Kept on purpose: Wi-Fi, Bluetooth, sound, video, files, browser, keyboard, reading aloud (PicoTts),
+# and all fonts, because comics and book titles come in every script.
+
+# Phone, SMS and contacts. 3G itself stays off, see build.prop here. The phone service stays: Android expects it.
+app/CarrierDefaultApp
+app/Stk
+app/WAPPushManager
+app/messaging
+priv-app/CallLogBackup
+priv-app/CellBroadcastReceiver
+priv-app/Contacts
+priv-app/Dialer
+priv-app/EmergencyInfo
+priv-app/MmsService
+
+# Cameras, pictures, music, radio
+etc/init/cameraserver.rc
+priv-app/AudioFX
+priv-app/Eleven
+priv-app/FMRadio
+priv-app/Gallery2
+priv-app/Recorder
+priv-app/Snap
+vendor/etc/media_profiles_V1_0.xml
+
+# GPS
+vendor/etc/permissions/android.hardware.location.gps.xml
+vendor/lib/hw/gps.default.so
+xbin/mnld
+
+# Printing
+app/BuiltInPrintService
+app/PrintRecommendationService
+app/PrintSpooler
+
+# Calendar, clock, weather, calculator
+app/Calendar
+app/DeskClock
+app/ExactCalculator
+app/LockClock
+priv-app/CalendarProvider
+priv-app/WeatherProvider
+
+# Moving pictures behind the home screen, and as screen savers
+app/BasicDreams
+app/LiveWallpapersPicker
+app/PhotoTable
+app/WallpaperPicker
+etc/permissions/android.software.live_wallpaper.xml
+
+# Work profiles, companion devices, MIDI, ANT, files from a camera on USB
+app/AntHalService
+app/BluetoothMidiService
+app/CompanionDeviceManager
+priv-app/ManagedProvisioning
+priv-app/MtpDocumentsProvider
+vendor/etc/permissions/android.software.midi.xml
+
+# For developers and Google's compatibility tests
+app/BookmarkProvider
+app/CtsShimPrebuilt
+app/Development
+app/EasterEgg
+app/Terminal
+priv-app/CtsShimPrivPrebuilt
+
+# Work in the background that a reader doesn't need: profiling, storage statistics, cleaning up by itself
+etc/init/perfprofd.rc
+etc/init/storaged.rc
+priv-app/StorageManager

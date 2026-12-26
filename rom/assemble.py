@@ -259,6 +259,28 @@ def patch_libraries(system: Path) -> None:
     patch_text(wifi, b"sta", b"1", 1)
 
 
+def make_slim(system: Path) -> None:
+    """The small build: the full one without what rom/slim/remove.txt lists, with the files and settings next to it."""
+    for line in (HERE / "slim/remove.txt").read_text().splitlines():
+        name = line.partition("#")[0].strip()
+        if not name:
+            continue
+        path = system / name
+        if not path.exists():
+            raise SystemExit(f"rom/slim/remove.txt: {name} is not in the full build")
+        shutil.rmtree(path) if path.is_dir() else path.unlink()
+    add_files(system, HERE / "slim/system")
+    props = system / "build.prop"
+    rewrite(props, props.read_text() + "\n" + (HERE / "slim/build.prop").read_text())
+
+
+def add_files(system: Path, folder: Path) -> None:
+    for source in sorted(folder.rglob("*")):
+        name = source.relative_to(folder)
+        if source.is_file() and str(name) != "build.prop" and not source.name.startswith("."):
+            install(source, system / name, "system_file", 0o755 if source.suffix == ".sh" else 0o644)
+
+
 def patch_camera_app(path: Path) -> None:
     data = camera_app.fit(path)
     with path.open("r+b") as file:
@@ -333,11 +355,10 @@ def assemble(args: argparse.Namespace) -> None:
         manifest(system)
         # With this capability the loader ignores its settings for the chip files.
         os.removexattr(system / "bin/surfaceflinger", "security.capability")
-        for source in sorted((HERE / "system").rglob("*")):
-            name = source.relative_to(HERE / "system")
-            if source.is_file() and str(name) != "build.prop" and not source.name.startswith("."):
-                install(source, system / name, "system_file", 0o755 if source.suffix == ".sh" else 0o644)
+        add_files(system, HERE / "system")
         patch_camera_app(system / "priv-app/Snap/Snap.apk")
+        if args.slim:
+            make_slim(system)
         (args.out / "files.txt").write_text(list_files(system))
         install(args.out / "files.txt", system / LIST, "system_file")
         usage = os.statvfs(system)
@@ -410,6 +431,7 @@ def main() -> int:
                  "--recovery", "--restart", "--busybox", "--out"):
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")
+    parser.add_argument("--slim", action="store_true", help="the small system, see rom/slim/")
     args = parser.parse_args()
     ramdisk(args)
     rescue(args)

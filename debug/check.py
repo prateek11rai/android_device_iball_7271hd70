@@ -77,6 +77,11 @@ def shell(command: str, seconds: int = 20) -> str:
     return done.stdout.decode(errors="replace").replace("\r", "")
 
 
+def full_build_only() -> None:
+    if shell("getprop ro.iball.build").strip() == "slim":
+        raise Skip("not in the small build")
+
+
 def number(pattern: str, text: str) -> float:
     found = re.search(pattern, text, re.M)
     assert found, f"no answer to read: {text.strip()[-120:] or 'nothing'}"
@@ -150,6 +155,7 @@ def screen_recording() -> str:
 @check("cameras: chips", "tablet", "picture")
 def camera_chips() -> str:
     """Restarts the camera service. It asks every camera chip for its number, and the kernel logs the answers."""
+    full_build_only()
     old = shell("pidof cameraserver").strip()
     since = float(shell("cat /proc/uptime").split()[0])
     shell("stop cameraserver; start cameraserver")
@@ -173,6 +179,7 @@ def camera_chips() -> str:
 @check("cameras: back camera video", "tablet", "picture")
 def camera_video() -> str:
     """Records 4 seconds in the camera app, decodes the file with the chip and deletes it."""
+    full_build_only()
     app = "org.lineageos.snap"
     before = set(shell(f"ls {CAMERA} 2>/dev/null").split())
     shell(f"am force-stop {app}; am start -a android.media.action.VIDEO_CAMERA -p {app}")
@@ -312,6 +319,7 @@ def bluetooth() -> str:
 @check("radio: GPS receiver", "chip", "gps")
 def gps() -> str:
     """Starts the receiver and reads its reports. A position needs a view of the sky."""
+    full_build_only()
     out = shell("./gps 5", 20)
     lines = int(number(r"^(\d+) lines", out))
     assert lines >= 10, f"{lines} lines"
@@ -322,6 +330,7 @@ def gps() -> str:
 @check("radio: 3G modem and signal", "chip", "modem")
 def modem() -> str:
     """Asks Android what the modem reports. It sends nothing."""
+    full_build_only()
     if shell("getprop init.svc.ril-daemon").strip() != "running":
         raise Skip("3G is not set up, see docs/installing.md")
     sim = shell("getprop gsm.sim.state").strip().split(",")[0]

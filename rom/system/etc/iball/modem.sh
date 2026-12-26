@@ -16,7 +16,7 @@ prepare)
 		say "the tablet crashed twice while the modem was starting, so 3G is off now"
 		mv $D/starting $D/off
 	fi
-	if [ -e $D/off ] || [ ! -e $D/firmware/modem_1_wg_n.img ] || [ ! -d /data/nvram/md/NVRAM ]; then
+	if [ "$(getprop iball.modem)" = off ] || [ -e $D/off ] || [ ! -e $D/firmware/modem_1_wg_n.img ] || [ ! -d /data/nvram/md/NVRAM ]; then
 		setprop ro.radio.noril yes
 		exit
 	fi

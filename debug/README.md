@@ -31,6 +31,10 @@ A pass here is not everything. The last lines of the output name what needs a pe
 
 **Another device with this chip:** start with `--group chip`. The programs use MediaTek's usual names (`OMX.MTK.VIDEO…`, `/dev/fm`, `gps.default.so`), and need Android 8.1 with `adb root`. A new check is one small function in `check.py`: it returns what it measured, or raises `AssertionError`.
 
+## Speed test
+
+`python3 debug/speed.py --restart` measures the start, memory, how fast apps open and how smoothly the settings scroll. Compare two builds with it, not two tablets.
+
 ## The programs behind it (`tests/`)
 
 | Program | What it does |
