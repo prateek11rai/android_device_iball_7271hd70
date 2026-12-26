@@ -17,6 +17,11 @@ body:
       label: Original software
       description: What the tablet ran before, from Settings, About tablet, for example Android 4.2.2 V5.0
   - type: textarea
+    id: checks
+    attributes:
+      label: Test bed
+      description: The table from `python3 debug/check.py --report result.md`
+  - type: textarea
     id: works
     attributes:
       label: What works

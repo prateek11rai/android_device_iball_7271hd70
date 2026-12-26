@@ -4,7 +4,13 @@ Thanks for looking. This port was made and tested with a single tablet, so anyth
 
 ## Report how it runs on your tablet
 
-Open an issue with the **Tablet report** form. "Everything in the table worked" is a useful report too.
+Run the test bed. It takes about a minute, with the tablet on USB, and writes a table without private data:
+
+```sh
+python3 debug/check.py --report result.md
+```
+
+Then open an issue with the **Tablet report** form and paste the table. "Everything in the table worked" is a useful report too.
 
 To see which parts still need someone, look for "Runs", "Built" and "Open" in [docs/status.md](docs/status.md). Good ones to start with need no code: pair a Bluetooth device, wait for a GPS position outdoors, put in an SD card, plug in headphones, copy a file over USB.
 
