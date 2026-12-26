@@ -24,3 +24,7 @@ kernel (../kernel) ────────────────────�
 | `libion/`, `libsensors/`, `libsuspend/`, `libcurl/`, `libcamadapter/`, `libcodecs/` | Small libraries that connect the closed files to Android 8.1: graphics memory, motion sensor and compass, sleep, a stand-in for a library the GPS files ask for, the cameras, and video |
 | `libril/` | The 3G library: Google's reference library, fetched by `inputs/prepare.sh`, with this modem's differences |
 | `restart/` | A tiny program that restarts the tablet into Android or the rescue system |
+
+## The FM radio app
+
+`system/priv-app/FMRadio/FMRadio.apk` is LineageOS's own app ([source](https://github.com/LineageOS/android_packages_apps_FMRadio), Apache 2.0). LineageOS 15.1 for the OnePlus One doesn't have it, because that phone has no radio. This copy comes unchanged from the official LineageOS 15.1 for the Moto Z2 Play (`albus`, nightly of 25 November 2018). That file's LineageOS signature was checked, and the app is signed with the same key as the system here, which it needs. SHA-256: `a853b44e97db196584afaea88b4bba751dd24475a4b110d2a0098c9ecc261a3a`
