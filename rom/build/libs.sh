@@ -2,7 +2,7 @@
 # libs.sh: compile the small libraries in rom/ and the restart program, with clang here and the linker in the VM.
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd -P); B=$R/local/port81/build; cd "$R"
-CC="${CLANG:-/opt/homebrew/opt/llvm/bin/clang} --target=armv7a-linux-androideabi -ffreestanding -fno-builtin -Wall"
+CC="${CLANG:-/opt/homebrew/opt/llvm/bin/clang} --target=armv7a-linux-androideabi -ffreestanding -fno-builtin -Wall -ffile-prefix-map=$(pwd -P)/="
 LINK= # more libraries to link the next one against
 lib() { # lib SOURCE DIRECTORY RESULT FLAGS...
   s=$1; d=$B/$2; r=$3; shift 3; mkdir -p "$d"

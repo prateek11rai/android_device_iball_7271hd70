@@ -11,6 +11,9 @@ V=$1; WHAT=full; [ "$2" = --slim ] && WHAT=slim
 sh rom/build.sh --kernel --release $2
 I=local/images/$WHAT-release; O=local/release/$V; Z=$R/$O/iball-7271hd70-$WHAT-$V.zip; mkdir -p "$O"; rm -f "$Z"
 [ ! -e local/port81/build/ramdisk/adb_keys ] && [ ! -e local/port81/build/rescue/adb_keys ]
+for f in boot rescue system; do
+	! LC_ALL=C grep -aqF "$HOME" "$I/$f.img" || { echo "$I/$f.img names your home folder" >&2; exit 1; }
+done
 git rev-parse HEAD > "$I/COMMIT"
 (cd "$I" && zip -q "$Z" boot.img system.img rescue.img files.txt COMMIT)
 cp local/storage.apk "$O/"
