@@ -129,6 +129,8 @@ This repository holds the recipe, the small libraries and the closed chip files.
 
 **Why Android 8.1 and not newer?** The kernel and the closed chip files come from a port of 8.1 to a phone with nearly the same chip. Nobody has tried them with a newer one here.
 
+**Where are the browser's tabs?** Behind Android's square button, at the bottom right: each tab is a card of its own there, next to your open apps. Tap one to switch, ✕ closes it. A new one is in the browser's menu, the three dots.
+
 **Why does 3G need my backup?** The modem works only with the IMEI and radio calibration of its own tablet. They are in no image and no download.
 
 **Why does the build use one exact commit of the kernel?** So that everyone who builds the same version of this repository gets the same kernel. The commit is in [`kernel/COMMIT`](kernel/COMMIT).
