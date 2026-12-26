@@ -93,7 +93,8 @@ def make_ramdisk(root: Path) -> bytes:
             mode = 0o100755 if os.access(path, os.X_OK) else 0o100644
             out.append(cpio_entry(name, mode, path.read_bytes(), ino))
     out.append(cpio_entry("TRAILER!!!", 0, b"", 0))
-    return gzip.compress(b"".join(out), mtime=0)
+    packed = gzip.compress(b"".join(out), mtime=0)
+    return packed[:9] + b"\xff" + packed[10:]  # Python versions disagree on the system named here
 
 
 def verify(path: Path) -> bool:

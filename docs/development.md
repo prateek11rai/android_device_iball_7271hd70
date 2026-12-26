@@ -18,7 +18,7 @@ When Android hasn't finished starting after 10 minutes, the tablet restarts into
 | Step | Command | Time |
 |---|---|---|
 | Build | `sh rom/build.sh`, after a kernel change `sh rom/build.sh --kernel` | 20 to 40 s |
-| Send what changed | `python3 install/update.py local/port81/build`; `--check` only lists it | An app 5 s, other files 35 s, a new kernel 90 s |
+| Send what changed | `python3 install/update.py local/port81/build`; `--check` only lists it | An app 5 s, other files 35 s, a new kernel or start-up file 75 to 100 s |
 | Install everything | `python3 install/install.py local/port81/build`; apps and files stay. Only needed when Android doesn't start | 4 to 10 min |
 | Rescue system, when it changed | `python3 install/install.py local/port81/build --rescue-only` | 1 min |
 | Read | `adb shell dmesg`, `adb logcat` | |
@@ -51,6 +51,8 @@ Programs for the tablet are built without an NDK: compile with clang for `armv7a
 - **MediaTek's files come in sets.** The scaler library of the 15.1 set talks to a kernel interface that this kernel doesn't have, and four camera libraries need files that were never published. The set for LineageOS 14.1 fits, see `vendor/README.md`.
 - **The camera files expect Android 7's insides.** Buffers, callbacks and some functions differ in 8.1. `rom/libcamadapter/adapter.c` translates; a crash in `cameraserver` usually means that something is missing there.
 - **Don't keep `/system` writable longer than needed.** Android's own tools then leave compiled copies in `/system/framework/oat`. `update.py --thorough` finds and removes them.
+- **Android's own `dd` has no `conv=notrunc`** and stops with an error. Use `/sbin/busybox dd`, and never hide its messages.
+- **`adb` forgets that it was root** after a lost connection. `adb root` again before trusting an empty answer.
 - **Camera tests take pictures of people.** The front camera sees whoever sits at the tablet. Test with the back camera, look at numbers instead of pictures, and delete what was taken.
 - **MediaTek's log is cut short** by Android as "chatty". `adb logcat -G 8M; adb logcat -P ""` shows all of it.
 - **`libnvram` waits for `service.nvram_init=Ready`**, which MediaTek's settings service would set.

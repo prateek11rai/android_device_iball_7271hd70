@@ -117,8 +117,8 @@ def put_boot(boot: bytes) -> None:
         push(Path(file.name), "/data/local/tmp/boot.img")
     if shell("md5sum < /data/local/tmp/boot.img")[:32] != hashlib.md5(boot, usedforsecurity=False).hexdigest():
         raise SystemExit("the transfer to the tablet was damaged; run this again")
-    shell(f"dd if=/data/local/tmp/boot.img of={DISK} bs={SECTOR} seek={BOOT // SECTOR} conv=notrunc 2>/dev/null; sync; "
-          "echo 3 > /proc/sys/vm/drop_caches; rm /data/local/tmp/boot.img")
+    shell(f"/sbin/busybox dd if=/data/local/tmp/boot.img of={DISK} bs={SECTOR} seek={BOOT // SECTOR} conv=notrunc 2>&1 && sync && "
+          "echo 3 > /proc/sys/vm/drop_caches && rm /data/local/tmp/boot.img")
     if boot_differs(boot):
         raise SystemExit("FAIL  the boot slot differs after writing. Don't restart the tablet; run this again")
     print("PASS  boot slot written and read back", flush=True)
@@ -150,7 +150,7 @@ def main() -> int:
         return 0
 
     reboot = kernel or any(name.startswith(NEEDS_REBOOT) for name in changed + gone)
-    android = not reboot and not all(name.startswith(APP_DIRS) for name in changed + gone)
+    android = not reboot and not all(name.startswith(APP_DIRS) and name in old and name in new for name in changed + gone)
     if changed or gone:
         put_files(build, new, changed, gone, android or reboot)
     if kernel:
