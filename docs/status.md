@@ -38,8 +38,8 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 | Video | Works in software | The chip's own decoder needs 14 functions from MediaTek's changed Android (`libgui_ext`, `libmmprofile`, `libmhalImageCodec`) |
 | FM radio | Open | Driver and library are there; LineageOS 15.1 for this base has no FM app |
 | Compass | Open | S62x. The base kernel has a driver, but it needs a closed helper program (`s62xd`) that exists only for Android 4.2 |
-| Cameras | Open | OV5648, SP2529 and GC0329 or GC2035. Sensor drivers, lens, power pins and MediaTek's camera library are all missing |
-| 3G, calls | Open | Needs this tablet's modem firmware and MediaTek's radio library. Android is told that there is no phone |
+| Cameras | Open | OV5648, SP2529, and GC0329 or GC2035. The kernel already has source for all but the SP2529, which another MT6582 kernel publishes. Missing: this tablet's power pins, and connecting MediaTek's camera library to Android |
+| 3G, calls | Open | Tried by hand, not in the build yet: the modem starts, reads the SIM, finds the networks and joins one on 3G. Missing: starting it with Android, and the library that connects it to Android's phone service. See [hardware.md](hardware.md#modem) |
 | SELinux enforcing | Open | Runs permissive. The added services have no policy of their own |
 | Encryption | Open | Not tried |
 

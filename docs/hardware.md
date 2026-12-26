@@ -75,6 +75,19 @@ The bootloader starts a 10 second watchdog before it hands over to a kernel, and
 
 The usual `fastboot` tool gets one answer and then hangs, because the bootloader drops the first command after the port is opened again. `install/fastboot_mtk.py` works around that.
 
+## Modem
+
+It is inside the main chip and runs its own system. The kernel loads it from `/etc/firmware/modem_1_wg_n.img` and has 22 MB of memory reserved for it. Four things have to fit, or it stops itself with an `ASSERT` in the kernel log:
+
+| What | Why |
+|---|---|
+| The firmware of the Android version the tablet came with | Settings made by 4.2 don't fit the firmware of 4.4: `nvram_io.c` line 1760 |
+| The tablet's own settings in `/data/nvram/md` | IMEI and radio calibration. They exist only on the tablet and in its backup |
+| `/protect_f` and `/protect_s` | SIM lock data. Without them it stops when the radio is turned on: `nvram_io.c` line 1192. A copy is enough; the original areas need not be opened |
+| `ccci_fsd` running | Reads and writes those files for the modem |
+
+`ccci_mdinit` does the start handshake. Two minutes later it maps chip registers through `/dev/Vcodec`, and the tablet resets at that moment. Stopped right after the handshake, the modem kept running and the tablet stayed up. `/sys/kernel/ccci/boot` says 2 when the modem is ready, and `/dev/ttyC0` then takes AT commands.
+
 ## Writing without root
 
 iBall signed Android 4.2 with the public test keys from Google's Android source. An app signed with those keys may run as Android's `system` user, and that user may read and write `/dev/block/mmcblk0`. `install/storage_app` uses this. It answers only adb and root, and writes only inside the recovery slot.
