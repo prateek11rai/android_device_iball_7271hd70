@@ -21,7 +21,7 @@ The goal is that every row says "Works", for the full build.
 | Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand |
 | Power key | Works | By hand |
 | Volume keys | Works in software | Pulling either key's pin low arrives as the right key, 3 of 3 times each. On the test tablet the buttons themselves are worn out: 0 of 10 presses arrive in stock Android 4.2 too, and sampling the pins every 0.1 ms sees no contact |
-| Speaker, microphone | Works | `debug/tests/sound.c`: the microphone hears the tone while it plays, and 100 Hz comes back 40,000 times weaker than 1 kHz, as from a small speaker |
+| Speaker, microphone | Works | `debug/check.py sound`: the microphone hears the tone while it plays, and 100 Hz comes back 40,000 times weaker than 1 kHz, as from a small speaker |
 | Vibration | Works | The motion sensor's readings spread 60 times wider while the motor runs |
 | Headphones | Runs | The detection driver runs; nobody has plugged any in |
 | Battery level, charging | Works | Level, voltage and temperature are plausible |
@@ -32,12 +32,12 @@ The goal is that every row says "Works", for the full build.
 | USB: files (MTP) | Runs | The computer sees the interface; no file was copied |
 | USB host (OTG) | Built | The driver sees the cable's ID pin. Needs an OTG cable and a USB stick |
 | Wi-Fi | Works | Joined a WPA network on 2.4 GHz: 65 Mbit/s link, 20 to 28 Mbit/s downloads, no lost packets. Not seen on 5 GHz |
-| Bluetooth | Runs | Turns off and on; pairing was not tried |
-| GPS | Runs | `debug/tests/gps.c`: the receiver answers every second. A position needs a view of the sky |
+| Bluetooth | Runs | Turns off and on in 2 to 9 seconds, as "iBall Slide"; pairing was not tried |
+| GPS | Runs | `debug/check.py gps`: the receiver answers every second. A position needs a view of the sky |
 | Sleep | Runs | The screen goes off and on with the power key's event. Power use in deep sleep was not measured |
 | Video playback | Works | The chip decodes H.264, MPEG-4 and H.263. Eight clips from 352x288 to 1920x1080 in the gallery: right picture in the overlay's and the GPU's path, no picture dropped up to 1280x720, 8 % dropped at 1920x1080 with 30 a second. `debug/tests/video.c`: 1280x720 at 78 pictures a second (software: 32), brightness equal to the software decoder's. Other formats, such as VP8, run in software |
 | Video recording, screen recording | Works | The chip encodes H.264: 1280x720 at 40 pictures a second. The files decode without an error. It only takes widths that are multiples of 16 and refuses others; `screenrecord` then uses 720x1280 |
-| FM radio | Runs | `debug/tests/fm.c`: the chip tunes to all 206 channels, and Android records the noise of an empty one. LineageOS's FM app opens and asks for headphones, which are the antenna. No station was heard yet: nobody has plugged any in |
+| FM radio | Runs | `debug/check.py fm`: the chip tunes to all 206 channels, and Android records the noise of an empty one. LineageOS's FM app opens and asks for headphones, which are the antenna. No station was heard yet: nobody has plugged any in |
 | Compass | Runs | S62x, two axes. Android gets its readings and works out a direction; hard-iron offsets are learned while the tablet turns (`rom/libsensors/compass.h`, checked with simulated turns only). Whether north is north needs one real turn next to another compass |
 | Cameras: preview, photos | Works | GC2035 at the back (1600x1200), GC0329 at the front (640x480). Seen in lamplight: upright, sharp, true colours, saved the way up they were taken. Tried with the tablet upright; wide and lying flat only with a simulated motion sensor |
 | Camera app | Works | It was made for phones: here its shutter button lay under the navigation bar and the picture had stripes at the sides. [`rom/camera_app.py`](../rom/camera_app.py) fits it to this screen while building. The picture now has the full width, photos and video |

@@ -1,16 +1,51 @@
-# Debug
+# Test bed and debug tools
 
-Tools from getting Android to start, and tests for the hardware. You don't need them to build or install. They are rougher than the rest and expect the working files in `local/`.
+You don't need anything here to build or install.
 
-## Hardware tests (`tests/`)
+## Test bed
 
-| Script | What it does |
+One command checks the hardware of a tablet that runs this port, over USB, in about a minute:
+
+```sh
+python3 debug/check.py
+```
+
+It needs Python 3.10 or newer and `adb`, nothing else: the test programs in `bin/` are ready to run. Checks that share a piece of hardware run one after the other, the others at the same time. Each one measures something and has a time limit, so a hanging driver shows up as a failure instead of stopping the run.
+
+| Belongs to | Checks |
 |---|---|
-| `sound.c`, `gps.c`, `cameras.c` | Test speaker, microphone and GPS, and ask which camera chips are there, without anyone at the tablet |
-| `vm-program.sh` | Links such a program, in the Linux VM |
+| **The chip** (MT6582, MT8312): should also pass on other devices with it | H.264, MPEG-4 and H.263 decoder, compared with the software decoder picture by picture; H.264 encoder; screen recording; speaker and microphone; FM, Wi-Fi, Bluetooth, GPS and 3G; processor, graphics, storage, memory, clock, battery; no crash and no kernel error during the run |
+| **This tablet** | Camera chips, video from the back camera, motion sensor and vibration, compass, input drivers, memory card, headphone socket, screen and backlight |
+
+| Command | What it does |
+|---|---|
+| `check.py video radio` | Only checks with these words in their name |
+| `check.py --group chip` | Only the chip's |
+| `check.py --one-at-a-time` | Nothing in parallel. Slower, for exact speeds |
+| `check.py --report result.md` | Also writes the table, for an issue or a pull request. `.json` for programs |
+| `check.py --list` | Every check and what it does |
+
+✅ `PASS` was measured, ❌ `FAIL` was not as expected, ⚪ `SKIP` says what is missing, for example a memory card. It sends no SMS, makes no calls and uses no mobile data. It records four seconds with the **back camera** and deletes the file. Reports hold no network names, numbers or addresses.
+
+A pass here is not everything. The last lines of the output name what needs a person: a finger on the screen, a station on the radio, a satellite in the sky.
+
+**Another device with this chip:** start with `--group chip`. The programs use MediaTek's usual names (`OMX.MTK.VIDEO…`, `/dev/fm`, `gps.default.so`), and need Android 8.1 with `adb root`. A new check is one small function in `check.py`: it returns what it measured, or raises `AssertionError`.
+
+## The programs behind it (`tests/`)
+
+| Program | What it does |
+|---|---|
+| `video.c` | Decodes a clip or encodes made-up pictures as fast as the chip can; prints speed and brightness |
+| `sound.c` | Plays a tone and records it at the same time |
+| `fm.c` | Tunes to every channel, or records one |
+| `gps.c`, `sensors.c` | Open the chip's libraries the way Android does and print what comes |
+| `i2c_scan.c` | Lists what answers on the chip's I2C buses. Needs a kernel with `CONFIG_I2C_CHARDEV=y` |
+| `compass_sim.c` | Runs on the computer: the compass's learning with made-up turns |
 | `turn_test.sh` | Runs on the tablet: simulates turning it and checks picture, taps and scrolling |
 | `tap.py` | Taps things on the screen by their text and lists what is shown |
 | `strokes.py` | Lists finger strokes and key presses from a recording |
+
+`build.sh` compiles them into `bin/` (clang here, linker in the VM of [building.md](../docs/building.md)). The clips in `clips/` are test patterns made with ffmpeg.
 
 ## First-start test system (`testboot/`)
 

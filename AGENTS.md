@@ -26,7 +26,7 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 | `rom/build.sh` | One command for all images. `rom/inputs/prepare.sh` gets the inputs first, once |
 | `rom/assemble.py` | Turns a finished LineageOS 15.1 for another 32-bit phone into one for this tablet. `rom/ramdisk/`, `rom/rescue/` and `rom/system/` hold the files it adds, `rom/lib*/` the small libraries written for it |
 | `install/` | `update.py` is the fast way to try a build. Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
-| `debug/` | Hardware tests, and `testboot/`, the tiny system used before Android started. Not needed to build or install |
+| `debug/` | `check.py`, the test bed: all hardware in about a minute. Its programs are in `tests/`, compiled in `bin/`. And `testboot/`, the tiny system used before Android started. Not needed to build or install |
 | `local/` | Ignored by git: downloads, build results, logs, backups. **It can hold a backup with the tablet's IMEI: never delete or publish it** |
 
 ## Checks
@@ -36,7 +36,7 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 | A kernel driver | `sh kernel/build/check.sh`, or `python3 kernel/tools/compare_drivers.py STOCK.elf vmlinux` with `llvm-objdump` on `PATH` | Every line says PASS. The panel's unused control link is left out on purpose, see `docs/hardware.md` |
 | Pins | `python3 kernel/tools/pins.py vmlinux` | Every pin listed matches `docs/hardware.md`; the base phone's wiring differs |
 | Image tools | `python3 rom/make_bootimg.py verify STOCK_IMAGE` | Rebuilds it byte for byte |
-| Anything on the tablet | The loop in `docs/development.md` | `sys.boot_completed` is 1 and `system_server` keeps its process number for two minutes |
+| Anything on the tablet | The loop in `docs/development.md`, then `python3 debug/check.py` | No FAIL; `sys.boot_completed` is 1 and `system_server` keeps its process number for two minutes |
 
 Move the old `zImage` away before a build. Otherwise a failed build leaves the checks running on the previous kernel.
 

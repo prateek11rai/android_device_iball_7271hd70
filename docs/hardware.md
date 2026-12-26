@@ -63,7 +63,7 @@ The stock kernel knows four chips and asks for them in this order. The test tabl
 | Reset | GPIO 80 | GPIO 82 |
 | Power-down | GPIO 83 | GPIO 81 |
 
-All are on I2C bus 1. Supplies of the power chip: `VCAM_IO`, `VCAMA`, `VCAMD`, and `VCAM_AF` for the lens. `debug/tests/cameras.c` asks which chips are there.
+All are on I2C bus 1. Supplies of the power chip: `VCAM_IO`, `VCAMA`, `VCAMD`, and `VCAM_AF` for the lens. `python3 debug/check.py cameras` says which chips are there.
 
 The pictures come out along the wide tablet. iBall's files say 90 and 270 degrees, because their Android counts the upright tablet as normal; LineageOS counts the wide one, so `rom/assemble.py` sets both to 0.
 

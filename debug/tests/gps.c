@@ -31,7 +31,7 @@ int printf(const char *format, ...);
 int fflush(void *file);
 int atoi(const char *text);
 u32 sleep(u32 seconds);
-void exit(int code);
+void _exit(int code);
 int pthread_create(long *thread, const void *attributes, void *(*run)(void *), void *data);
 void __libc_init(void *args, void (*unused)(void), int (*main)(int, char **, char **), void *const *structors);
 
@@ -52,7 +52,7 @@ static long thread(const char *name, void (*start)(void *), void *data)
 {
 	long id = 0;
 
-	pthread_create(&id, 0, (void *(*)(void *))start, data);
+	pthread_create(&id, 0, (void *(*)(void *))(void *)start, data);
 	return id;
 }
 static void system_info(const void *info) { }
@@ -71,7 +71,7 @@ static int run(int argc, char **argv, char **env)
 
 	if (!module) {
 		printf("%s\n", dlerror());
-		exit(1);
+		_exit(1);
 	}
 	fflush(0);
 	printf("open: %d\n", module->methods->open(module, "gps", &device));
@@ -81,9 +81,8 @@ static int run(int argc, char **argv, char **env)
 	printf("start: %d\n", gps->start());
 	sleep(argc > 1 ? atoi(argv[1]) : 20);
 	printf("%d lines, stop: %d\n", lines, gps->stop());
-	gps->cleanup();
 	fflush(0);
-	exit(0);
+	_exit(0); /* the library's cleanup() can wait forever */
 	return 0;
 }
 

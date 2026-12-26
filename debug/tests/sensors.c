@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /*
  * sensors [SECONDS [LIBRARY]]: opens the sensor library the way Android does and prints what comes from
- * each sensor, ten lines a second at most. Android itself has to be stopped or not use the compass meanwhile.
+ * each sensor, two lines a second at most. Works while Android runs: the motion sensor stays on for it.
  */
 typedef unsigned int u32;
 typedef long long s64;
@@ -72,7 +72,7 @@ static int run(int argc, char **argv, char **env)
 			break;
 	}
 	for (i = 0; i < count; i++) {
-		printf("%d: %d values, off: %d\n", i, seen[i], dev->activate(dev, i, 0));
+		printf("%d: %d values, off: %d\n", i, seen[i], list[i].type == 1 ? 0 : dev->activate(dev, i, 0));
 	}
 	fflush(0);
 	exit(0);

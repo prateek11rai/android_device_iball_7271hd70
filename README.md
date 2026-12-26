@@ -86,7 +86,7 @@ This repository holds the recipe, the small libraries and the closed chip files.
 | [`vendor/`](vendor) | MediaTek's closed files for this chip |
 | [`install/`](install) | Runs on your computer with the tablet on USB: backup, install, update, 3G, restore |
 | [`firmware/`](firmware) | About iBall's official firmware |
-| [`debug/`](debug) | Hardware tests, and the tiny test system from the time before Android started |
+| [`debug/`](debug) | **Test bed:** one command checks all hardware in a minute. Also the tiny test system from the time before Android started |
 | [`docs/`](docs) | [Installing](docs/installing.md), [building](docs/building.md), [what works](docs/status.md), [the hardware](docs/hardware.md), [working on the port](docs/development.md), [what other projects could use](docs/upstream.md) |
 
 ## Know before you install

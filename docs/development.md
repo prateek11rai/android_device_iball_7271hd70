@@ -31,21 +31,18 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 
 ## Tests that need nobody at the tablet
 
+`python3 debug/check.py` checks the whole tablet in about a minute; see [debug/README.md](../debug/README.md). Run it after every change that reaches the tablet. These go deeper:
+
 | Test | What it proves |
 |---|---|
-| `debug/tests/sound.c` | Speaker and microphone |
-| `debug/tests/gps.c` | The GPS receiver answers |
-| `debug/tests/video.c` | The chip's video decoder and encoder: speed, and the brightness of 64 fields to compare with the software codec |
 | `screenrecord /sdcard/x.mp4`, then `ffmpeg -v error -i x.mp4 -f null -` on the computer | The encoder's file has no damage |
-| `debug/tests/sensors.c`, `compass_sim.c` | Raw sensor values; the compass's learning with made-up turns |
-| `debug/tests/fm.c` | The FM radio tunes, and its sound reaches Android |
-| `debug/tests/cameras.c` | Which camera chips are there. Stop `cameraserver` first |
+| `debug/tests/compass_sim.c` | The compass's learning, with made-up turns |
+| `dmesg \| grep kd_sensorlist` after `stop cameraserver; start cameraserver` | Which camera chips answer, by number |
 | `echo -wdout 65 1 > /sys/devices/virtual/misc/mtgpio/pin` with the back camera's preview open | The back camera, also when the tablet lies on it: the light shines into the picture. Write 0 afterwards |
-| `echo 1000 > /sys/class/timed_output/vibrator/enable` while reading the motion sensor | Vibration |
 | `debug/tests/turn_test.sh` | Android turns the picture and injected taps. It does **not** prove the drivers' own directions |
 | `cat /dev/input/eventN > FILE`, then `debug/tests/strokes.py FILE` | Lists what a real finger did. This is the proof for touch. It also shows what was typed, **passwords too**: record only for a test, and delete the file |
 
-Programs for the tablet are built without an NDK: compile with clang for `armv7a-linux-androideabi`, then link in the VM with `debug/tests/vm-program.sh`.
+Programs for the tablet are built without an NDK: `debug/build.sh` compiles them with clang and links them in the VM.
 
 ## Traps that cost time
 
@@ -57,8 +54,9 @@ Programs for the tablet are built without an NDK: compile with clang for `armv7a
 - **The video files are of two ages.** The decoder is from the Android 5 set, the driver below it from the Android 6 set, and every MT6582 port has this pair. That is why they decode in software. `rom/libcodecs/codecs.c` answers what the driver gets wrong, and `DECODER_CODE` in `rom/assemble.py` lists the changed instructions.
 - **The kernel can't map an ION buffer by its normal address** for the picture converter (`M4U ... Bad address`). Give it the hardware address.
 - **Compiled files live in `/system/lib`**, not `/system/vendor/lib`, even most of MediaTek's. A test copy in the wrong place is never loaded: check `/proc/PID/maps`.
+- **Android switches the camera's clock pins off** when it closes a camera. A test program that asks the chips afterwards gets no answer, although the cameras work.
 - **Don't keep `/system` writable longer than needed.** Android's own tools then leave compiled copies in `/system/framework/oat`. `update.py --thorough` finds and removes them.
-- **Android's own `dd` has no `conv=notrunc`** and stops with an error. Use `/sbin/busybox dd`, and never hide its messages.
+- **Android's own `dd` has no `conv=notrunc` or `conv=fsync`** and stops with an error. Use `/sbin/busybox dd`, and never hide its messages.
 - **`adb` forgets that it was root** after a lost connection. `adb root` again before trusting an empty answer.
 - **Camera tests take pictures of people.** The front camera sees whoever sits at the tablet. Test with the back camera, look at numbers instead of pictures, and delete what was taken.
 - **MediaTek's log is cut short** by Android as "chatty". `adb logcat -G 8M; adb logcat -P ""` shows all of it.

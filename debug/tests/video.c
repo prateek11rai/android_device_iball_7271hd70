@@ -150,7 +150,12 @@ static int run(int argc, char **argv, char **env)
 	process_threads(process);
 	if (argc == 6 && !strcmp(argv[1], "encode"))
 		encode(argc, argv);
-	fd = open(argv[1], 0);
+	fd = argc > 1 ? open(argv[1], 0) : -1;
+	if (fd < 0) {
+		printf("cannot open the file\n");
+		fflush(0);
+		exit(1);
+	}
 	AMediaExtractor_setDataSourceFd(e, fd, 0, lseek64(fd, 0, 2));
 	for (track = 0; track < AMediaExtractor_getTrackCount(e); track++) {
 		f = AMediaExtractor_getTrackFormat(e, track);
