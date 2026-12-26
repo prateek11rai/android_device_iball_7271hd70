@@ -33,6 +33,8 @@ python3 install/install.py local/port81/build --backup ~/iball-backup --check
 python3 install/install.py local/port81/build --backup ~/iball-backup --replace-android
 ```
 
+The backup also gives the 3G modem its firmware settings, IMEI and calibration; they exist nowhere else. With `--signal-only` 3G shows networks and signal, but refuses calls, SMS and mobile data.
+
 The first command only checks. The second one erases Android 4.2, apps and files. Every part is read back after writing. The first start takes about two and a half minutes, later ones about one.
 
 ## Updating

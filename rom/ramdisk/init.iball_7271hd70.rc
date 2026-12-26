@@ -1,6 +1,15 @@
 on early-init
     mount debugfs debugfs /sys/kernel/debug
     chmod 0755 /sys/kernel/debug
+    # The modem's files, see /system/etc/iball/modem.sh. The kernel looks in /custom first.
+    mkdir /custom 0755
+    mkdir /custom/etc 0755
+    symlink /data/modem/firmware /custom/etc/firmware
+    symlink /data/modem/protect_f /protect_f
+    symlink /data/modem/protect_s /protect_s
+    mkdir /odm 0755
+    mkdir /odm/etc 0755
+    symlink /data/modem/permissions /odm/etc/permissions
 
 on fs
     mount_all /fstab.iball_7271hd70
@@ -34,8 +43,13 @@ on post-fs-data
     # libnvram waits for MediaTek's settings service, which is not used here.
     mkdir /data/nvram 0771 system system
     setprop service.nvram_init Ready
+    exec u:r:su:s0 root root -- /system/bin/sh /system/etc/iball/modem.sh prepare
     # Before Android: its GPS library hangs the main process when mnld is not there.
     start mnld
+
+on shutdown
+    # A proper restart, not a crash, see modem.sh.
+    rm /data/modem/starting
 
 on property:sys.boot_completed=1
     # Tells first.sh that no rescue is needed.
@@ -49,6 +63,21 @@ service iball_defaults /system/bin/sh /system/etc/iball/defaults.sh
     oneshot
     disabled
     seclabel u:r:su:s0
+
+service iball_modem /system/bin/sh /system/etc/iball/modem.sh run
+    class iball
+    user root
+    group root radio system
+    oneshot
+    disabled
+    seclabel u:r:su:s0
+
+service ril-daemon /vendor/bin/hw/rild -l /vendor/lib/libmodem-ril.so -- -d /dev/ttyC0
+    class iball
+    user radio
+    group radio cache inet misc audio log readproc wakelock
+    capabilities BLOCK_SUSPEND NET_ADMIN NET_RAW
+    disabled
 
 service wmt_loader /system/bin/wmt_loader
     class core

@@ -43,9 +43,13 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 | Cameras: video | Works | With sound, from both cameras, encoded in software. Slow: 5 to 6 pictures a second in lamplight |
 | Camera light, flash | Works | Forced and automatic flash light up the photo; the back camera sees the light. Automatic: fires while the chip is at its gain limits, stays off below them (checked by lowering its brightness target, the room was too dark for a bright scene) |
 | Cameras: other chips | Built | Some tablets of this model have an OV5648 or SP2529. Pins and supplies equal the stock kernel's; the OV5648 has another chip's picture tuning |
-| 3G, calls | Open | Tried by hand, not in the build yet: the modem starts, reads the SIM, finds the networks, joins one on 3G, and ran for 13 minutes with 24 of 24 signal readings answered. Missing: starting it with Android, and the library that connects it to Android's phone service. See [hardware.md](hardware.md#modem) |
+| 3G: modem, SIM, signal | Works | Starts with Android. The SIM is read, the signal level follows, Settings finds three networks in 18 seconds, airplane mode turns the radio off and on. Joining was not seen: the operator refuses the test SIM as unknown (cause 2), so it is no longer active, and Android shows "emergency calls only" |
+| 3G: calls, SMS | Built | The library passes them on; nobody has tried. The voice path to speaker and microphone is not set up |
+| 3G: mobile data | Open | Not written yet; refused by `rom/libril` |
 | SELinux enforcing | Open | Runs permissive. The added services have no policy of their own |
 | Encryption | Open | Not tried |
+
+LineageOS's own apps are all in, except: Updater (it would offer the other phone's system), the setup assistant, NFC, and Email, whose tablet screen crashes in this build because a picture is missing.
 
 Android only claims features that are at least at "Runs", so apps don't offer a compass that isn't there (`rom/system/vendor/etc/permissions/tablet_core_hardware.xml`).
 

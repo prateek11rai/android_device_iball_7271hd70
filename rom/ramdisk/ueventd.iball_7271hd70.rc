@@ -24,3 +24,5 @@
 /dev/kd_camera_flashlight 0660   system     camera
 /dev/FM50AF               0660   system     camera
 /dev/mtk_jpeg             0660   system     camera
+/dev/ttyC*                0660   radio      radio
+/dev/ccci*                0660   radio      radio

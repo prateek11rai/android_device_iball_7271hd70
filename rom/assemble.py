@@ -6,8 +6,8 @@ own drivers, and adds this chip's compiled files plus the settings in rom/.
 
   assemble.py --base MOUNTED_SYSTEM --base-ramdisk DIR --chip CHIP_FILES
               --ion LIBION --suspend LIBSUSPEND --sensors LIBSENSORS --curl LIBCURL
-              --camadapter LIBCAMADAPTER --recovery RECOVERY_FILES --restart PROGRAM
-              --busybox FILE --out DIR [--adb-key KEY.pub]
+              --camadapter LIBCAMADAPTER --ril LIBMODEM_RIL --recovery RECOVERY_FILES
+              --restart PROGRAM --busybox FILE --out DIR [--adb-key KEY.pub]
 
 It leaves system.img, ramdisk/ for the boot slot and rescue/ for the recovery
 slot in DIR. With --adb-key that computer may connect from the first start, as
@@ -42,6 +42,7 @@ OLDER = "lineage-14.1"  # files in here go before those with the same name, see 
 RADIO_FILES = (
     "bin/wmt_loader", "bin/6620_launcher", "etc/firmware/ROMv1_patch_1_0_hdr.bin",
     "etc/firmware/ROMv1_patch_1_1_hdr.bin", "etc/firmware/WIFI_RAM_CODE_SOC", "etc/firmware/WMT_SOC.cfg",
+    "bin/ccci_fsd", "bin/ccci_mdinit",  # 3G: the modem's files and its start
 )
 VENDOR_DIRS = ("lib/hw/",)  # libMali opens /system/lib/egl by its full path
 
@@ -52,14 +53,11 @@ vendor/bin/adsprpcd vendor/bin/hci_qcomm_init vendor/bin/init.qcom.bt.sh vendor/
 vendor/bin/loc_launcher vendor/bin/mm-qcamera-daemon vendor/bin/mpdecision vendor/bin/netmgrd
 vendor/bin/qmuxd vendor/bin/qseecomd vendor/bin/radish vendor/bin/rfs_access vendor/bin/rmt_storage
 vendor/bin/sensors.qcom vendor/bin/thermal-engine vendor/bin/time_daemon vendor/bin/wcnss_service
-vendor/lib/libbt-vendor.so vendor/bin/hw/rild vendor/etc/init/rild.rc
+vendor/lib/libbt-vendor.so vendor/etc/init/rild.rc
 vendor/bin/hw/android.hardware.power@1.0-service-qti
 vendor/etc/init/android.hardware.power@1.0-service-qti.rc
 vendor/etc/media_codecs.xml vendor/etc/media_codecs_performance.xml
-app/NfcNci app/messaging app/Email app/LockClock app/LiveWallpapersPicker app/Calendar
-priv-app/qcrilmsgtunnel priv-app/CellBroadcastReceiver priv-app/Dialer
-priv-app/Contacts priv-app/Eleven priv-app/Recorder priv-app/AudioFX priv-app/WeatherProvider
-priv-app/ConfigPanel priv-app/Updater priv-app/LineageSetupWizard priv-app/Tag priv-app/EmergencyInfo
+app/NfcNci priv-app/Tag priv-app/qcrilmsgtunnel priv-app/ConfigPanel priv-app/Updater priv-app/LineageSetupWizard app/Email
 vendor/etc/permissions/android.hardware.sensor.gyroscope.xml vendor/etc/permissions/android.hardware.sensor.light.xml
 vendor/etc/permissions/android.hardware.sensor.proximity.xml vendor/etc/permissions/android.hardware.sensor.stepcounter.xml
 vendor/etc/permissions/android.hardware.sensor.stepdetector.xml vendor/etc/permissions/android.hardware.compass.xml
@@ -74,7 +72,7 @@ BUSYBOX_NAMES = """[ ash awk base64 basename blockdev cat chmod chown cmp cp cut
 false find free grep gunzip gzip head hexdump id kill ln ls md5sum mkdir mknod mkswap mount mv od pidof printf ps pwd
 readlink reboot rm rmdir sed seq sh sha256sum sleep sort stat sync tail tar tee test touch tr true umount uname uniq
 uptime usleep vi wc which xargs zcat""".split()
-MANIFEST_DROP = ("nfc", "power", "radio", "radio.deprecated")
+MANIFEST_DROP = ("nfc", "power")
 
 # Settings that belong to the other phone.
 PROP_DROP = re.compile(
@@ -263,6 +261,7 @@ def assemble(args: argparse.Namespace) -> None:
         install(args.sensors, system / "vendor/lib/hw/sensors.mt6582.so", "vendor_file")
         install(args.curl, system / "lib/libcurl.so", "system_file")
         install(args.camadapter, system / "lib/libcamadapter.so", "system_file")
+        install(args.ril, system / "vendor/lib/libmodem-ril.so", "vendor_file")
         add_chip_files(system, args.chip)
         patch_libraries(system)
         build_props(system)
@@ -342,7 +341,7 @@ def rescue(args: argparse.Namespace) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl", "--camadapter",
+    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl", "--camadapter", "--ril",
                  "--recovery", "--restart", "--busybox", "--out"):
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")

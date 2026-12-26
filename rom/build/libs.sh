@@ -15,6 +15,12 @@ lib libsensors/sensors.c sensors sensors.mt6582.so -mcpu=cortex-a7 -mthumb -mflo
 lib libcurl/curl.c curl libcurl.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -Os -fvisibility=hidden
 LINK="lib/libdl.so lib/libui.so"
 lib libcamadapter/adapter.c camadapter libcamadapter.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -O2 -Wextra -Werror
+A=$R/local/android-src; H=$A/bionic/libc # Google's sources and headers, see rom/inputs/prepare.sh
+LINK="vendor/lib/libril.so vendor/lib/librilutils.so lib/libcutils.so"
+lib libril/modem.c ril libmodem-ril.so --target=armv7a-linux-androideabi27 -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -Os \
+  -fhosted -fbuiltin -nostdlibinc -D_GNU_SOURCE -DRIL_SHLIB -fvisibility=hidden -w \
+  -isystem $H/include -isystem $H/kernel/uapi -isystem $H/kernel/uapi/asm-arm -isystem $H/kernel/android/uapi \
+  -I$A/ril/include -I$A/ril/reference-ril -I$A/core/liblog/include -I$A/core/libcutils/include -I$A/core/libutils/include -Irom/libril
 mkdir -p "$B/restart"
 $CC -mcpu=cortex-a7 -marm -Os -fno-pic -c rom/restart/restart.c -o "$B/restart/restart.o"
 # above 64 KB: the kernel refuses to load programs lower than that

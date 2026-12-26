@@ -35,6 +35,7 @@ It checks both files, starts the Linux machine, unpacks LineageOS, and fetches t
 |---|---|
 | [Our kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70), at the commit in [`kernel/COMMIT`](../kernel/COMMIT) | GitHub |
 | Compiler | Ubuntu 16.04 with `gcc-arm-none-eabi`, see [`kernel/build/Dockerfile`](../kernel/build/Dockerfile) |
+| Google's reference phone library and Android's C headers, for `rom/libril` | [LineageOS on GitHub](https://github.com/LineageOS/android_hardware_ril), fixed commits in `rom/inputs/prepare.sh` |
 | busybox for the rescue system | Docker's official image `busybox:1.36-musl` for 32-bit ARM |
 
 Start it again if it stops half way; finished steps are skipped. After the downloads it took two and a half minutes here, with the Linux machine already installed.

@@ -108,6 +108,18 @@ It is inside the main chip and runs its own system. The kernel loads it from `/e
 
 `ccci_mdinit` does the start handshake. Two minutes later it maps chip registers through `/dev/Vcodec`, and the tablet resets at that moment. Stopped right after the handshake, the modem kept running and the tablet stayed up: 13 minutes, 24 of 24 signal readings answered. Only one `ccci_fsd` may run, a second one crashes the modem. `/sys/kernel/ccci/boot` says 2 when the modem is ready, and `/dev/ttyC0` then takes AT commands.
 
+All of this happens by itself:
+
+| Part | What it does |
+|---|---|
+| `install/modem.py` | Copies firmware, settings and SIM lock data from the tablet's own backup to `/data/modem` and `/data/nvram/md`. `install.py --backup` does the same during an installation |
+| `rom/system/etc/iball/modem.sh` | Starts the modem before Android, stops `ccci_mdinit`, then starts Android's phone service. After two crashes during the start it leaves 3G off; `modem.py --on` turns it on again |
+| `rom/libril` | Connects Android's own `rild` to the modem: Google's reference library, with this modem's differences and a gate for `--signal-only` |
+
+The kernel looks for the firmware in `/custom/etc/firmware` first, which leads to `/data/modem/firmware`. Without the files Android starts like on a tablet without 3G.
+
+Some answers of this modem: `+CREG: 3, area, cell, kind, cause` is a refusal, and cause 2 means that the operator doesn't know the SIM. It says so once and then reports state 0. `+EIND: 16` names the network it listens to. `AT+COPS=?` takes 18 seconds. MediaTek's own phone library (`vendor/lib/mtk-ril.so`) can't be used, because it speaks to Android 7; its text shows which commands the modem knows.
+
 ## Writing without root
 
 iBall signed Android 4.2 with the public test keys from Google's Android source. An app signed with those keys may run as Android's `system` user, and that user may read and write `/dev/block/mmcblk0`. `install/storage_app` uses this. It answers only adb and root, and writes only inside the recovery slot.

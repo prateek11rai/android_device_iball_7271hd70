@@ -4,6 +4,8 @@
   install.py BUILD_DIR --backup BACKUP_DIR --replace-android   first time: replaces Android 4.2 and erases all files
   install.py BUILD_DIR                                         again: new system, apps and files stay
   install.py BUILD_DIR --wipe                                  again: and erase apps and files
+  install.py BUILD_DIR --backup BACKUP_DIR                     again: and give the 3G modem its files, see modem.py
+  install.py ... --backup BACKUP_DIR --signal-only             3G without calls, SMS and mobile data
   install.py BUILD_DIR --check                                 only the checks, nothing is written
   install.py BUILD_DIR --kernel-only                           again: only the boot slot (kernel and first start-up files)
   install.py BUILD_DIR --rescue-only                           only a new rescue system
@@ -175,11 +177,34 @@ def write_system(image: Path) -> None:
     print(f"PASS  system: {len(todo)} of {count} parts written and read back", flush=True)
 
 
+def modem_files(backup: Path, signal_only: bool) -> None:
+    """3G needs this tablet's own firmware settings, see modem.py. Android is not running now, so nothing uses them."""
+    from modem import collect, pack
+
+    folder = next(p for p in (backup, backup / "full") if (p / "mmcblk0.img").exists())
+    files = collect(folder / "mmcblk0.img") | {"modem/mode": b"signal\n" if signal_only else b"all\n"}
+    with tempfile.NamedTemporaryFile() as file:
+        file.write(pack(files))
+        file.flush()
+        adb("push", file.name, "/tmp/modem.tar", timeout=120)
+    shell(f"mkdir -p /mnt/data && {{ grep -q ' /mnt/data ' /proc/mounts || mount -t ext4 {DISK}p7 /mnt/data; }}")
+    # the folder itself belongs to Android's system user
+    shell("mkdir -p /mnt/data/nvram && chown 1000:1000 /mnt/data/nvram && chmod 771 /mnt/data/nvram && "
+          "rm -rf /mnt/data/modem /mnt/data/nvram/md && tar xf /tmp/modem.tar -C /mnt/data && rm /tmp/modem.tar && sync")
+    there = dict(reversed(line.split(maxsplit=1)) for line in
+                 shell("cd /mnt/data && find modem nvram/md -type f -print0 | xargs -0 md5sum").splitlines())
+    if any(there.get(name) != md5(content) for name, content in files.items()):
+        raise SystemExit("the modem's files arrived damaged; run this again")
+    shell("umount /mnt/data")
+    print(f"PASS  {len(files)} files for the 3G modem copied from the backup")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("build", type=Path)
     parser.add_argument("--backup", type=Path)
     parser.add_argument("--replace-android", action="store_true")
+    parser.add_argument("--signal-only", action="store_true")
     parser.add_argument("--wipe", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--kernel-only", action="store_true")
@@ -246,6 +271,8 @@ def main() -> int:
     if not done or args.wipe:
         shell(f"{MKE2FS} -L cache {DISK}p6 && {MKE2FS} -L data {DISK}p7 && sync", timeout=300)
         print("PASS  apps and files start empty")
+    if args.backup and not args.kernel_only:
+        modem_files(args.backup, args.signal_only)
     shell("sync")
     subprocess.run(["adb", "shell", "restart"], check=False, capture_output=True)
     time.sleep(8)
