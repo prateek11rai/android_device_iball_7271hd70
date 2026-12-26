@@ -1,8 +1,9 @@
 #!/bin/sh
-# build.sh [--kernel] [--slim] [--release]: make boot.img, rescue.img and system.img in local/images/full.
+# build.sh [--kernel] [--slim] [--release] [--try]: make boot.img, rescue.img and system.img in local/images/full.
 #   --kernel    build the kernel first and compare its drivers with the stock ones
 #   --slim      the small system instead, in local/images/slim; rom/slim/ says what it leaves out
 #   --release   images for other people: without your adb key, in a folder that ends in -release
+#   --try       then send what changed to the tablet, and check only what belongs to it
 set -e
 R=$(cd "$(dirname "$0")/.." && pwd -P); B=$R/local/port81/build; export PYTHONDONTWRITEBYTECODE=1; cd "$R"
 WHAT=full; KEY=$R/local/adbkey.pub; END=
@@ -11,7 +12,8 @@ for option in "$@"; do
     --kernel) KERNEL_TOO=1 ;;
     --slim) WHAT=slim ;;
     --release) KEY=; END=-release ;;
-    *) sed -n 2,5p "$0" >&2; exit 2 ;;
+    --try) TRY=1 ;;
+    *) sed -n 2,6p "$0" >&2; exit 2 ;;
   esac
 done
 [ -f "$KEY" ] || KEY=
@@ -32,3 +34,4 @@ for r in ramdisk rescue; do python3 rom/make_bootimg.py ramdisk "$B/$r" "$B/$r.g
 python3 rom/make_bootimg.py pack local/mtk-work/zImage "$B/ramdisk.gz" "$OUT/boot.img"
 python3 rom/make_bootimg.py pack local/mtk-work/zImage "$B/rescue.gz" "$OUT/rescue.img" --recovery
 echo "ready: ${OUT#"$R/"}"
+[ -z "$TRY" ] || exec python3 install/update.py "$OUT" --test

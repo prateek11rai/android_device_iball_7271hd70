@@ -17,6 +17,7 @@ When Android hasn't finished starting after 10 minutes, the tablet restarts into
 
 | Step | Command | Time |
 |---|---|---|
+| **All in one** | `sh rom/build.sh --try`, with `--slim` for the small build: builds, sends what changed, and runs only the checks that belong to it | 1 to 1½ min; 3 with new start-up files |
 | Build | `sh rom/build.sh`, after a kernel change `sh rom/build.sh --kernel` | 20 to 40 s |
 | Send what changed | `python3 install/update.py local/images/full`; `--check` only lists it | An app 5 s, other files 35 s, a new kernel or start-up file 75 to 100 s |
 | Install everything | `python3 install/install.py local/images/full`; apps and files stay. Only needed when Android doesn't start | 4 to 10 min |
@@ -32,11 +33,12 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 
 ## Tests that need nobody at the tablet
 
-`python3 debug/check.py` checks the whole tablet in about a minute; see [debug/README.md](../debug/README.md). Run it after every change that reaches the tablet. These go deeper:
+`python3 debug/check.py` checks the whole tablet in about a minute; see [debug/README.md](../debug/README.md). `python3 debug/check.py video 3g` runs only what has these words in its name. The whole of it is for a new kernel and before a release, like `debug/speed.py`; for anything else `--try` picks the right ones. These go deeper:
 
 | Test | What it proves |
 |---|---|
 | `screenrecord /sdcard/x.mp4`, then `ffmpeg -v error -i x.mp4 -f null -` on the computer | The encoder's file has no damage |
+| `debug/tests/ril_data.c`, part of `check.py` | Mobile data from Android's request to the network interface, with a modem played by the program. It does **not** prove that a network accepts it |
 | `debug/tests/compass_sim.c` | The compass's learning, with made-up turns |
 | `dmesg \| grep kd_sensorlist` after `stop cameraserver; start cameraserver` | Which camera chips answer, by number |
 | `echo -wdout 65 1 > /sys/devices/virtual/misc/mtgpio/pin` with the back camera's preview open | The back camera, also when the tablet lies on it: the light shines into the picture. Write 0 afterwards |
@@ -57,6 +59,7 @@ Programs for the tablet are built without an NDK: `debug/build.sh` compiles them
 - **The kernel can't map an ION buffer by its normal address** for the picture converter (`M4U ... Bad address`). Give it the hardware address.
 - **Compiled files live in `/system/lib`**, not `/system/vendor/lib`, even most of MediaTek's. A test copy in the wrong place is never loaded: check `/proc/PID/maps`.
 - **The start-up program passes a refresh rate of 1,000,000.** Android believed it and drew without any timing, so nearly every picture came late. The kernel now ignores it; `dumpsys SurfaceFlinger | grep refresh-rate` has to say 60.
+- **The parts of Android 8.1 rely on each other without checking.** Taking away Wi-Fi Direct alone made the display service crash at every start, because Cast was still on. Watch `adb logcat -b crash` after removing something.
 - **`adb` is off while the tablet charges switched off**, and only the power key starts Android then. To test it hands-free, let `rom/ramdisk/first.sh` save what you want to see to `p6` after 40 seconds and call `/sbin/restart`.
 - **Android switches the camera's clock pins off** when it closes a camera. A test program that asks the chips afterwards gets no answer, although the cameras work.
 - **Don't keep `/system` writable longer than needed.** Android's own tools then leave compiled copies in `/system/framework/oat`. `update.py --thorough` finds and removes them.

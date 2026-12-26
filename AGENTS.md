@@ -36,7 +36,7 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 | A kernel driver | `sh kernel/build/check.sh`, or `python3 kernel/tools/compare_drivers.py STOCK.elf vmlinux` with `llvm-objdump` on `PATH` | Every line says PASS. The panel's unused control link is left out on purpose, see `docs/hardware.md` |
 | Pins | `python3 kernel/tools/pins.py vmlinux` | Every pin listed matches `docs/hardware.md`; the base phone's wiring differs |
 | Image tools | `python3 rom/make_bootimg.py verify STOCK_IMAGE` | Rebuilds it byte for byte |
-| Anything on the tablet | The loop in `docs/development.md`, then `python3 debug/check.py` | No FAIL; `sys.boot_completed` is 1 and `system_server` keeps its process number for two minutes |
+| Anything on the tablet | `sh rom/build.sh --try` (with `--slim` for the small build): sends what changed and runs the checks that belong to it. All of `python3 debug/check.py`, and `debug/speed.py`, only once before a release or after a new kernel | No FAIL; `sys.boot_completed` is 1 and `system_server` keeps its process number for two minutes |
 
 Move the old `zImage` away before a build. Otherwise a failed build leaves the checks running on the previous kernel.
 

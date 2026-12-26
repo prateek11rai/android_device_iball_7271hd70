@@ -3,6 +3,7 @@
 
   update.py BUILD_DIR              files that differ from the last install, and the kernel if it differs
   update.py BUILD_DIR --check      only list them
+  update.py BUILD_DIR --test       then run the checks of debug/check.py that belong to what changed
   update.py BUILD_DIR --thorough   compare with the files themselves, not with the list on the tablet
 
 It works while Android runs. Android restarts by itself when files changed (half a
@@ -12,7 +13,9 @@ out of system.img in the build VM.
 import argparse
 import hashlib
 import shlex
+import struct
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -25,6 +28,13 @@ STAGE = "/data/local/tmp/update"
 NEEDS_REBOOT = ("build.prop", "etc/init/", "vendor/etc/init/", "vendor/build.prop", "etc/selinux/", "vendor/etc/selinux/",
                 "vendor/manifest.xml", "etc/firmware/", "bin/6620_launcher", "bin/wmt_loader")
 APP_DIRS = ("app/", "priv-app/")
+# Part of a file's name, and the checks to run after it changed. A new kernel gets all of them.
+TESTS = {
+    "modem": "3g", "ril": "3g", "ccci": "3g", "phone": "3g", "camera": "cameras", "libcam": "cameras", "Snap": "cameras",
+    "codec": "video", "Omx": "video", "media_": "video", "sensors": "motion", "audio": "sound", "wifi": "wi-fi", "wpa": "wi-fi",
+    "6620": "radio", "wmt": "radio", "bluetooth": "bluetooth", "libbt": "bluetooth", "FMRadio": "fm", "gps": "gps", "mnld": "gps",
+    "gralloc": "graphics", "hwcomposer": "graphics", "egl/": "graphics", "lights": "backlight", "suspend": "backlight",
+}
 
 
 def shell(command: str, timeout: float = 120) -> str:
@@ -108,9 +118,15 @@ def put_files(build: Path, new: dict[str, str], changed: list[str], gone: list[s
     print(f"PASS  {len(changed)} files written and checked, {len(gone)} removed", flush=True)
 
 
-def boot_differs(boot: bytes) -> bool:
-    there = shell(f"dd if={DISK} bs={SECTOR} skip={BOOT // SECTOR} count={SLOT // SECTOR} 2>/dev/null | md5sum")[:32]
-    return there != hashlib.md5(boot, usedforsecurity=False).hexdigest()
+def boot_differs(boot: bytes, start: int = 0, size: int = SLOT) -> bool:
+    """Compare the boot slot, or a part of it, with a build."""
+    there = shell(f"dd if={DISK} bs={SECTOR} skip={(BOOT + start) // SECTOR} count={size // SECTOR} 2>/dev/null | md5sum")[:32]
+    return there != hashlib.md5(boot[start:start + size], usedforsecurity=False).hexdigest()
+
+
+def kernel_differs(boot: bytes) -> bool:
+    size, page = struct.unpack_from("<I", boot, 8)[0], struct.unpack_from("<I", boot, 36)[0]
+    return boot_differs(boot, page, size // SECTOR * SECTOR)
 
 
 def put_boot(boot: bytes) -> None:
@@ -127,11 +143,18 @@ def put_boot(boot: bytes) -> None:
     print("PASS  boot slot written and read back", flush=True)
 
 
+def test(changed: list[str], kernel: bool) -> int:
+    words = [] if kernel else sorted({check for part, check in TESTS.items() if any(part in name for name in changed)} | {"stays up"})
+    print("checks:", ", ".join(words) or "all", flush=True)
+    return subprocess.run([sys.executable, Path(__file__).parents[1] / "debug/check.py", *words], check=False).returncode
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("build", type=Path)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--thorough", action="store_true")
+    parser.add_argument("--test", action="store_true")
     args = parser.parse_args()
     build, began = args.build.resolve(), time.monotonic()
 
@@ -145,18 +168,19 @@ def main() -> int:
     old = parse(known) or really_there()
     changed = [name for name in new if old.get(name) != new[name]]
     gone = [name for name in old if name not in new]
-    kernel = boot_differs(boot)
-    for name in changed + [f"{name} (removed)" for name in gone] + ["boot slot"] * kernel:
+    slot = boot_differs(boot)
+    kernel = slot and kernel_differs(boot)
+    for name in changed + [f"{name} (removed)" for name in gone] + ["the kernel"] * kernel + ["the start-up files"] * (slot and not kernel):
         print("  ", name)
-    if args.check or not (changed or gone or kernel):
-        print("nothing to do" if not (changed or gone or kernel) else "nothing written")
+    if args.check or not (changed or gone or slot):
+        print("nothing to do" if not (changed or gone or slot) else "nothing written")
         return 0
 
-    reboot = kernel or any(name.startswith(NEEDS_REBOOT) for name in changed + gone)
+    reboot = slot or any(name.startswith(NEEDS_REBOOT) for name in changed + gone)
     android = not reboot and not all(name.startswith(APP_DIRS) and name in old and name in new for name in changed + gone)
     if changed or gone:
         put_files(build, new, changed, gone, android or reboot)
-    if kernel:
+    if slot:
         put_boot(boot)
     if reboot:
         subprocess.run(["adb", "reboot"], check=False, timeout=30)
@@ -170,8 +194,8 @@ def main() -> int:
         # A running app keeps its old files; ending it is enough.
         shell("for a in $(pm list packages -f | sed -n 's|^package:/system/\\(.*\\)/[^/]*=\\(.*\\)|\\1=\\2|p'); do "
               + "".join(f"[ ${{a%%=*}} = {shlex.quote(str(Path(name).parent))} ] && am force-stop ${{a#*=}}; " for name in changed) + "done; true")
-    print(f"done after {time.monotonic() - began:.0f} s")
-    return 0
+    print(f"done after {time.monotonic() - began:.0f} s", flush=True)
+    return test(changed + gone, kernel) if args.test else 0
 
 
 if __name__ == "__main__":
