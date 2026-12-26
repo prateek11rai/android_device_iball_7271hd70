@@ -326,10 +326,6 @@ def gps() -> str:
     return f"{lines} lines in 5 seconds, {seen} satellites"
 
 
-def fly(on: bool) -> None:
-    shell(f"settings put global airplane_mode_on {on:d}; am broadcast -a android.intent.action.AIRPLANE_MODE --ez state {str(on).lower()}")
-
-
 @check("radio: 3G mobile data, played", "chip", "modem")
 def mobile_data() -> str:
     """Connects, is refused and is cut off, with a program that plays the modem. Nothing reaches the SIM or the network."""
@@ -354,18 +350,13 @@ def modem() -> str:
     sim = shell("getprop gsm.sim.state").strip().split(",")[0]
     if sim in ("", "ABSENT", "UNKNOWN"):
         raise Skip(f"SIM card: {sim.lower() or 'no answer'}")
-    airplane = shell("settings get global airplane_mode_on").strip() == "1"
-    if airplane:
-        fly(False)
-    try:
-        for _ in range(45 if airplane else 20):  # with a SIM that the operator refuses, the search takes a minute
-            level = int(number(r"mSignalStrength=SignalStrength: (\d+)", shell("dumpsys telephony.registry")))
-            if level != 99:
-                break
-            time.sleep(2)
-    finally:
-        if airplane:
-            fly(True)
+    if shell("settings get global airplane_mode_on").strip() == "1":
+        raise Skip("airplane mode is on")
+    for _ in range(20):  # after a restart the modem needs a while
+        level = int(number(r"mSignalStrength=SignalStrength: (\d+)", shell("dumpsys telephony.registry")))
+        if level != 99:
+            break
+        time.sleep(2)
     assert level != 99, f"SIM {sim.lower()}, but no signal"
     return f"SIM {sim.lower()}, signal {2 * level - 113} dBm"
 
