@@ -1,4 +1,6 @@
 on early-init
+    # SELinux: block, not only report. The kernel's command line says permissive, which the rescue system needs.
+    write /sys/fs/selinux/enforce 1
     mount debugfs debugfs /sys/kernel/debug
     chmod 0755 /sys/kernel/debug
 

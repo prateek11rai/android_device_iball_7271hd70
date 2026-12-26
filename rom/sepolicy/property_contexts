@@ -2,3 +2,12 @@
 iball.                  u:object_r:iball_prop:s0
 ctl.iball_modem         u:object_r:iball_prop:s0
 ro.radio.noril          u:object_r:iball_prop:s0
+
+# What MediaTek's programs write: modem, radio chip, GPS, sound, picture mixer
+ccci.                   u:object_r:mtk_prop:s0
+mediatek.debug.md.      u:object_r:mtk_prop:s0
+persist.mtk.            u:object_r:mtk_prop:s0
+gps.                    u:object_r:mtk_prop:s0
+af.                     u:object_r:mtk_prop:s0
+persist.af.             u:object_r:mtk_prop:s0
+debug.hwc.              u:object_r:mtk_prop:s0

@@ -5,6 +5,7 @@ type wmt_device, dev_type;
 type mnld_device, dev_type;
 type devmap_device, dev_type;
 type iball_prop, property_type, core_property_type;
+type mtk_prop, property_type, core_property_type;
 data mnld_data_file;
 data modem_data_file;
 data modem_permission_file;
@@ -59,6 +60,15 @@ allow modem ctl_rildaemon_prop:property_service { set };
 allow modem self:capability { chown dac_override fowner kill };
 allow modem self:capability2 { block_suspend };
 
+# The settings MediaTek's programs write. The modem doesn't start without ccci.decrypt.state.
+allow wmt mtk_prop:property_service { set };
+allow mnld mtk_prop:property_service { set };
+allow mnld init:unix_stream_socket { connectto };
+allow mnld property_socket:sock_file { write };
+allow modem mtk_prop:property_service { set };
+allow audioserver mtk_prop:property_service { set };
+allow surfaceflinger mtk_prop:property_service { set };
+
 # Which apps may use the phone parts, see modem.sh.
 allow system_server modem_data_file:dir { search };
 allow system_server modem_permission_file:dir { getattr open read search };
@@ -68,6 +78,8 @@ allow radio modem_permission_file:dir { getattr open read search };
 allow radio modem_permission_file:file { getattr open read };
 
 # MediaTek's settings for sound, cameras and radio, and the modem's version, which the sound files ask for.
+allow kernel nvram_data_file:dir { search };
+allow kernel nvram_data_file:file { getattr open read };
 allow bluetooth nvram_data_file:dir { search };
 allow bluetooth nvram_data_file:file { getattr open read };
 allow cameraserver nvram_data_file:dir { search };
@@ -75,6 +87,9 @@ allow cameraserver nvram_data_file:file { getattr open read };
 allow audioserver nvram_data_file:dir { search };
 allow audioserver nvram_data_file:file { getattr open read };
 allow audioserver sysfs:file { open read };
+
+# The camera files need the library in cameraserver.rc's LD_PRELOAD; without this the linker ignores it.
+allow init cameraserver:process { noatsecure };
 
 # The picture converter, /proc/mtk_mdp_cmdq, and the kind of memory, which the video files ask for.
 allow surfaceflinger proc:file { getattr open read ioctl };
@@ -84,6 +99,7 @@ allow mediacodec sysfs:file { getattr open read };
 
 # Memory: zram.
 allow toolbox system_file:file { entrypoint };
+allow toolbox self:capability { sys_admin };
 
 # The compass, and what it has learned; the first start's settings, see defaults.sh.
 allow system_server sensors_device:chr_file { getattr open read write ioctl };

@@ -62,6 +62,8 @@ Programs for the tablet are built without an NDK: `debug/build.sh` compiles them
 - **The video encoder relied on empty memory** and failed now and then. `setprop libc.debug.malloc.options fill_on_alloc` with `libc.debug.malloc.program omx@1.0-service`, then a restart of the `mediacodec` service, fills new memory with junk and makes such faults show every time. Set both to `""` afterwards.
 - **SELinux: `setenforce 1` said yes and did nothing.** The base kernel sets the wanted value to 0 before using it. Always read `getenforce` back.
 - **A folder without a label is closed to everyone** once SELinux enforces. `rom/assemble.py` stops when a file or folder has none.
+- **"No refusals in the log" doesn't mean that nothing broke.** With SELinux blocking, the modem never started because it couldn't write the setting `ccci.decrypt.state`, and the line about it had already left the kernel's short log. Run the whole test bed with blocking on, and `debug/denials.py` right after a start.
+- **SELinux makes the linker ignore `LD_PRELOAD`** when init starts a service in its own domain. The cameras were gone until `init` got `noatsecure` for `cameraserver`.
 - **The kernel can't map an ION buffer by its normal address** for the picture converter (`M4U ... Bad address`). Give it the hardware address.
 - **Compiled files live in `/system/lib`**, not `/system/vendor/lib`, even most of MediaTek's. A test copy in the wrong place is never loaded: check `/proc/PID/maps`.
 - **The start-up program passes a refresh rate of 1,000,000.** Android believed it and drew without any timing, so nearly every picture came late. The kernel now ignores it; `dumpsys SurfaceFlinger | grep refresh-rate` has to say 60.

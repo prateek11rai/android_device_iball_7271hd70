@@ -4,7 +4,8 @@
   denials.py [--clear]     --clear also empties the logs, so the next run shows only what is new
 
 The lines look like rules for rom/sepolicy/iball.te. Don't copy them without a thought: mostly a file has
-the wrong label, which belongs in rom/sepolicy/file_contexts.
+the wrong label, which belongs in rom/sepolicy/file_contexts. The kernel's log is short: run this right after a
+start too. Some refusals are never logged; debug/check.py finds what they break.
 """
 import re
 import subprocess
@@ -24,7 +25,10 @@ def main() -> int:
         examples.add(" ".join(part[1].strip('"') for part in (program, what) if part) + ("" if "permissive=1" in end else " REFUSED"))
     for (source, target, kind), (permissions, examples) in sorted(found.items()):
         print(f"allow {source} {target}:{kind} {{ {' '.join(sorted(permissions))} }};  # {', '.join(sorted(examples)[:4])}")
-    print(len(found), "kinds of refusal")
+    settings = sorted(set(re.findall(r'Unable to set property "([^"]*)" to .*error code: 0x18', log)))
+    for name in settings:
+        print(f"setting {name} REFUSED: it may need a line in rom/sepolicy/property_contexts")
+    print(len(found) + len(settings), "kinds of refusal")
     if "--clear" in sys.argv:
         subprocess.run(["adb", "shell", "dmesg -c > /dev/null; logcat -b all -c"], check=True)
     return 0

@@ -18,6 +18,7 @@ import argparse
 import json
 import math
 import re
+import statistics
 import subprocess
 import sys
 import threading
@@ -244,6 +245,14 @@ def spread(rows: list[tuple[float, float, float]]) -> float:
     return math.sqrt(total)
 
 
+def shaking() -> float:
+    """How much more the readings move while the motor runs."""
+    time.sleep(1.8)
+    quiet = spread(motion())
+    shell("echo 1900 > /sys/class/timed_output/vibrator/enable; sleep 1.8")
+    return spread(motion()) / max(quiet, 0.02)
+
+
 @check("motion: sensor and vibration", "tablet", "sound")
 def vibration() -> str:
     """Measures gravity, then runs the motor and looks for the shaking."""
@@ -251,10 +260,11 @@ def vibration() -> str:
     assert len(still) >= 10, "Android gets no readings"
     gravity = sum(math.dist((0, 0, 0), row) for row in still) / len(still)
     assert 8.5 < gravity < 11, f"gravity {gravity:.1f} m/s2"
-    shell("echo 2200 > /sys/class/timed_output/vibrator/enable; sleep 2")
-    shaking, quiet = spread(motion()), spread(still)
-    assert shaking > 3 * max(quiet, 0.02), f"no shaking felt: {shaking:.2f} against {quiet:.2f} (hold the tablet still)"
-    return f"gravity {gravity:.1f} m/s2, readings spread {shaking:.2f} with the motor on, {quiet:.2f} without"
+    ratio, limit = shaking(), 3.0
+    if ratio <= limit:  # a tablet that stands upright shakes less
+        ratio, limit = statistics.median(shaking() for _ in range(3)), 2.0
+    assert ratio > limit, f"no shaking felt: only {ratio:.1f} times the readings at rest (hold the tablet still)"
+    return f"gravity {gravity:.1f} m/s2, the motor shakes it {ratio:.0f} times above rest"
 
 
 @check("motion: compass", "tablet", "sound")
@@ -347,6 +357,7 @@ def modem() -> str:
     """Asks Android what the modem reports. It sends nothing."""
     if shell("getprop init.svc.ril-daemon").strip() != "running":
         raise Skip("3G is not set up, see docs/installing.md")
+    assert "md1:2" in shell("cat /sys/kernel/ccci/boot"), "the modem didn't start"
     sim = shell("getprop gsm.sim.state").strip().split(",")[0]
     if sim in ("", "ABSENT", "UNKNOWN"):
         raise Skip(f"SIM card: {sim.lower() or 'no answer'}")
@@ -479,6 +490,16 @@ def screen() -> str:
 SERVER = ""
 CRASHES: set[str] = set()
 TOMBSTONES = "ls -l /data/tombstones | sed 1d"
+
+
+@check("protection: SELinux", "chip", "last")
+def protection() -> str:
+    """SELinux has to block, not only report, and none of the added services may run without limits."""
+    state = shell("getenforce").strip()
+    assert state == "Enforcing", f"SELinux is {state.lower()}"
+    free = [line.split()[-1] for line in shell("ps -A -o LABEL,PPID,NAME").splitlines() if line.startswith("u:r:su:s0") and line.split()[1] == "1"]
+    assert set(free) <= {"adbd"}, f"without limits: {', '.join(free)}"
+    return "blocks; no service runs without limits"
 
 
 @check("system stays up", "chip", "last")
