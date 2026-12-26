@@ -50,7 +50,9 @@ int strncmp(const char *a, const char *b, u32 n);
 int atoi(const char *text);
 struct timespec { long s, ns; };
 int clock_gettime(int clock, struct timespec *t);
-void exit(int code);
+void _exit(int code);
+/* Not exit(): a sound or video thread may still run while that takes the libraries apart. */
+#define END(code) do { fflush(0); _exit(code); } while (0)
 void __libc_init(void *args, void (*unused)(void), int (*main)(int, char **, char **), void *const *structors);
 
 /* The codec's answers arrive on threads that a plain program has to start itself. */
@@ -97,7 +99,7 @@ static void encode(int argc, char **argv)
 	AMediaFormat_setInt32(f, "color-format", 0x7f420888 /* any planar 4:2:0 */);
 	if (!c || (error = AMediaCodec_configure(c, f, 0, 0, 1)) || (error = AMediaCodec_start(c))) {
 		printf("cannot start %s: %d\n", argv[4], c ? error : 0);
-		exit(1);
+		END(1);
 	}
 	start = now();
 	for (;;) {
@@ -130,7 +132,7 @@ static void encode(int argc, char **argv)
 	AMediaCodec_stop(c);
 	AMediaCodec_delete(c);
 	fflush(0);
-	exit(0);
+	END(0);
 }
 
 static int run(int argc, char **argv, char **env)
@@ -154,7 +156,7 @@ static int run(int argc, char **argv, char **env)
 	if (fd < 0) {
 		printf("cannot open the file\n");
 		fflush(0);
-		exit(1);
+		END(1);
 	}
 	AMediaExtractor_setDataSourceFd(e, fd, 0, lseek64(fd, 0, 2));
 	for (track = 0; track < AMediaExtractor_getTrackCount(e); track++) {
@@ -167,7 +169,7 @@ static int run(int argc, char **argv, char **env)
 	if (!c || (error = AMediaCodec_configure(c, f, 0, 0, 0)) || (error = AMediaCodec_start(c))) {
 		printf("cannot start the decoder for %s: %d\n", type, error);
 		fflush(0);
-		exit(1);
+		END(1);
 	}
 	AMediaFormat_getInt32(f, "width", &width);
 	AMediaFormat_getInt32(f, "height", &height);
@@ -208,10 +210,10 @@ static int run(int argc, char **argv, char **env)
 	printf("%s %s: %d pictures, %.1f a second, color 0x%x\n", argc > 2 ? argv[2] : "default codec", type, pictures, pictures * 1e6 / (double)(now() - start), color);
 	fflush(0);
 	if (now() - start > 15000000)
-		exit(1); /* a stuck codec can't be stopped either */
+		END(1); /* a stuck codec can't be stopped either */
 	AMediaCodec_stop(c);
 	AMediaCodec_delete(c);
-	exit(0);
+	END(0);
 	return 0;
 }
 

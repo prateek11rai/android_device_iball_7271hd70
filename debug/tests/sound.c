@@ -29,18 +29,21 @@ struct queue { u32 (*enqueue)(Queue self, const void *data, u32 size); };
 extern const void *SL_IID_ENGINE, *SL_IID_PLAY, *SL_IID_RECORD, *SL_IID_ANDROIDSIMPLEBUFFERQUEUE;
 u32 slCreateEngine(Object *out, u32 options, const void *o, u32 n, const void **ids, const u32 *required);
 int printf(const char *format, ...);
+int fflush(void *file);
 int usleep(u32 us);
 int atoi(const char *text);
 double sin(double x);
 double cos(double x);
-void exit(int code);
+void _exit(int code);
+/* Not exit(): a sound or video thread may still run while that takes the libraries apart. */
+#define END(code) do { fflush(0); _exit(code); } while (0)
 void __libc_init(void *args, void (*unused)(void), int (*main)(int, char **, char **), void *const *structors);
 
 enum { RATE = 44100, SECOND = RATE, SKIP = RATE / 4 };
 static short tone[SECOND], heard[3 * SECOND];
 static double step;				/* of the tone, in radians per sample */
 
-#define TRY(call) do { u32 r = (call); if (r) { printf("%s: error %u\n", #call, r); exit(1); } } while (0)
+#define TRY(call) do { u32 r = (call); if (r) { printf("%s: error %u\n", #call, r); END(1); } } while (0)
 
 /* power at the tone's pitch and in total, as mean squares (Goertzel) */
 static void level(const char *when, const short *s, int n)
@@ -102,7 +105,7 @@ static int run(int argc, char **argv, char **env)
 						    "1.50 s", "1.75 s", "2.00 s", "2.25 s", "2.50 s", "2.75 s" };
 		level(when[i], heard + i * SKIP, SKIP);
 	}
-	exit(0);
+	END(0);
 	return 0;
 }
 

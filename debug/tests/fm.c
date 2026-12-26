@@ -19,8 +19,11 @@ int open(const char *name, int flags);
 int close(int file);
 int ioctl(int file, u32 command, void *data);
 int atoi(const char *text);
-void exit(int code);
+void _exit(int code);
+/* Not exit(): a sound or video thread may still run while that takes the libraries apart. */
+#define END(code) do { fflush(0); _exit(code); } while (0)
 int printf(const char *format, ...);
+int fflush(void *file);
 void __libc_init(void *args, void (*unused)(void), int (*main)(int, char **, char **), void *const *structors);
 
 /* android::AudioRecord and String16, declared here by hand. Large enough for both. */
@@ -84,7 +87,7 @@ static int test(int channel)
 	if (channel) {
 		failed = listen(file, channel);
 		ioctl(file, POWER_DOWN, &off);
-		exit(failed);
+		END(failed);
 	}
 	for (at = 875; at <= 1080; at++) {
 		tune.channel = at;

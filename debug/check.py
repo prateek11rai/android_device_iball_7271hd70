@@ -459,8 +459,10 @@ def stays_up() -> str:
     assert shell("getprop sys.boot_completed").strip() == "1", "Android has not finished starting"
     assert shell("pidof system_server").strip() == SERVER, "Android restarted during the checks"
     new = set(shell(TOMBSTONES).splitlines()) - CRASHES
-    names = {re.sub(r".*>>> (.*) <<<.*", r"\1", shell(f"grep -m1 '>>>' /data/tombstones/{line.split()[-1]}").strip()) for line in new}
-    assert not new, f"crashed: {', '.join(sorted(names))}"
+    names = [re.sub(r".*>>> (.*) <<<.*", r"\1", shell(f"grep -m1 -E '>>>|failed to dump' /data/tombstones/{line.split()[-1]}").strip())
+             for line in new]
+    names += re.findall(r"Fatal signal .*, pid \d+ \((.*)\)", shell("logcat -d -b crash -t 5")) if new else []
+    assert not new, f"crashed: {', '.join(sorted(set(names)))}"
     errors = int(shell("dmesg | grep -cE 'Oops|BUG:|Unable to handle|Internal error|Call trace'"))
     assert not errors, f"{errors} errors in the kernel's log"
     return f"no crash, no kernel error, up {float(shell('cat /proc/uptime').split()[0]) / 60:.0f} minutes"
