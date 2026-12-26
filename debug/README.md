@@ -52,6 +52,10 @@ A pass here is not everything. The last lines of the output name what needs a pe
 
 `build.sh` compiles them into `bin/` (clang here, linker in the VM of [building.md](../docs/building.md)). The clips in `clips/` are test patterns made with ffmpeg.
 
+## Pictures for a release (`screenshots.py`)
+
+`python3 debug/screenshots.py full` or `slim` takes the pictures of the running build into `docs/img/screens/`, with made-up values in the status bar. It takes a minute, needs Wi-Fi for the browser, and puts the settings back.
+
 ## Refusals (`denials.py`)
 
 `python3 debug/denials.py` lists what SELinux refused since the start, each as a rule with an example. See [docs/development.md](../docs/development.md#selinux).

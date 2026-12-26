@@ -7,6 +7,7 @@ F=/data/misc/iball/defaults
 [ -f $F ] && exit
 settings put system accelerometer_rotation 1
 settings put system accelerometer_rotation_angles 15    # all four ways up
+content insert --uri content://lineagesettings/system --bind name:s:lockscreen_rotation --bind value:i:1 # the lock screen too
 settings put system screen_brightness_mode 0             # there is no light sensor
 # LineageOS's setup assistant is not included; without these two Android blocks Home and notifications.
 settings put global device_provisioned 1

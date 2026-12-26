@@ -3,6 +3,14 @@
 
 -
 
+## What it looks like
+
+<!-- VERSION is the release's tag. New pictures for every release: debug/screenshots.py -->
+| | Home screen | Apps | Browser |
+|---|---|---|---|
+| **Full** | ![Full build: home screen](https://github.com/prateek11rai/android_device_iball_7271hd70/raw/VERSION/docs/img/screens/full-home.png) | ![Full build: apps](https://github.com/prateek11rai/android_device_iball_7271hd70/raw/VERSION/docs/img/screens/full-apps.png) | ![Full build: browser](https://github.com/prateek11rai/android_device_iball_7271hd70/raw/VERSION/docs/img/screens/full-browser.png) |
+| **Small** | ![Small build: home screen](https://github.com/prateek11rai/android_device_iball_7271hd70/raw/VERSION/docs/img/screens/slim-home.png) | ![Small build: apps](https://github.com/prateek11rai/android_device_iball_7271hd70/raw/VERSION/docs/img/screens/slim-apps.png) | ![Small build: browser](https://github.com/prateek11rai/android_device_iball_7271hd70/raw/VERSION/docs/img/screens/slim-browser.png) |
+
 ## Which file
 
 | File | What it is |

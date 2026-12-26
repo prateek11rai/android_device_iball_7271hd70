@@ -17,10 +17,10 @@ The goal is that every row says "Works", for the full build.
 | Installing, updating | Works | `install/install.py`: first installation, and an update that kept a file |
 | Rescue system | Works | Reached from LineageOS over USB. The fallback after 10 minutes without a start was not forced with this version |
 | Back to Android 4.2 | Works | `install/restore.py`, twice. Apps and settings have to start empty, and USB debugging has to be turned on by hand afterwards |
-| Screen, backlight | Works | Colours checked by eye; registers and delays equal the stock driver's |
+| Screen, backlight | Works | Colours checked by eye; registers and delays equal the stock driver's. There is no light sensor, so brightness is set by hand. At the highest setting the driver lights the panel all the time (1023 of 1023), and power use rises with the level |
 | Graphics | Works | Mali-400 draws Android's screens at 60 pictures a second. While scrolling in the settings, about 2 in 100 come late (`debug/speed.py`) |
 | Touch | Works | Recorded swipes of a real finger in all four directions, tablet upright; typing and menus work |
-| Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand |
+| Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand. The lock screen turns too: LineageOS has that off for phones, `defaults.sh` turns it on. The start-up pictures and the first moments of a start are always wide, because the screen is built in that way and nothing reads the sensor yet |
 | Power key | Works | By hand |
 | Volume keys | Works in software | Pulling either key's pin low arrives as the right key, 3 of 3 times each. On the test tablet the buttons themselves are worn out: 0 of 10 presses arrive in stock Android 4.2 too, and sampling the pins every 0.1 ms sees no contact |
 | Speaker, microphone | Works | `debug/check.py sound`: the microphone hears the tone while it plays, and 100 Hz comes back 40,000 times weaker than 1 kHz, as from a small speaker |
