@@ -47,6 +47,7 @@ Move the old `zImage` away before a build. Otherwise a failed build leaves the c
 - **Ask before erasing** apps and files or replacing the start-up pictures. A new system without `--wipe` keeps apps and files.
 - **No calls, SMS or mobile data** on the owner's SIM. Their tablet runs with `--signal-only`; test with signal, network search and airplane mode, and hide long numbers when reading `logcat -b radio`: it shows the IMEI and SIM numbers.
 - **Nobody in the picture.** Camera tests use the back camera and numbers. Delete what a test took, and only that.
+- **Releases** start from `.github/release_notes.md` and always link to `firmware/README.md`. Uploading one needs the owner's yes.
 - **Keep the way back.** The original Android 4.2 can be restored with `install/restore.py`. Never touch the backup.
 - **Raw offsets.** Nothing in the kernel may write to a raw eMMC address before the partition table in its log matches `docs/hardware.md`. A wrong start value once moved every access by 8 MB.
 - **Never commit** backups or anything from a tablet's own storage: IMEI, calibration, serial numbers, `/data/nvram`. Closed files are allowed only in `vendor/`; note there where they come from.

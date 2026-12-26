@@ -17,7 +17,7 @@ brew install colima docker llvm brotli android-platform-tools
 | File | Where | SHA-256 |
 |---|---|---|
 | LineageOS 15.1 for the OnePlus One, 15 October 2018 (366 MB) | [archive.org](https://archive.org/details/lineage-15.1-20181015-nightly-bacon-signed) | `636cd3a9f227b676695b77ebdc9cf048c5ef6da8b848dd2d802aa759ab486123` |
-| The tablet's official Android 4.4 firmware, `iBall_Slide_3G_7271_HD70_KK_V07_MT6582_V2.11_20140904.zip` (733 MB) | [MediaFire](https://www.mediafire.com/file/tpur4jiahp7h5ji/iBall_Slide_3G_7271_HD70_KK_V07_MT6582_V2.11_20140904.zip/file), an unofficial copy | `0293624dc332f190954d73bfb134a832a8b42fa3f6270b9873983a61695cb326` |
+| The tablet's official Android 4.4 firmware (657 MB) | [Our releases page](https://github.com/prateek11rai/android_device_iball_7271hd70/releases/tag/official-firmware-kk-v07). The [MediaFire copy](../firmware/README.md) works too | `0c24496639cda5ec3b9a14754dea80accabfca89e6d70deea8c0dab9319e1c54` |
 
 LineageOS no longer hosts builds this old. The copy was checked with [LineageOS's own public key](https://github.com/LineageOS/update_verifier), and `rom/inputs/ota_sig.py` repeats that check.
 

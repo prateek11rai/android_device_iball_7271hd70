@@ -27,7 +27,11 @@ unpack() { mkdir -p "$2"; python3 rom/make_bootimg.py unpack "$1" "$2.gz"; gzip 
 
 say "Check the downloads"
 sha 256 "$ZIP" 636cd3a9f227b676695b77ebdc9cf048c5ef6da8b848dd2d802aa759ab486123
-sha 256 "$FW" 0293624dc332f190954d73bfb134a832a8b42fa3f6270b9873983a61695cb326
+case $(shasum -a 256 "$FW" | cut -d' ' -f1) in
+  0c24496639cda5ec3b9a14754dea80accabfca89e6d70deea8c0dab9319e1c54) ;; # from our releases page
+  0293624dc332f190954d73bfb134a832a8b42fa3f6270b9873983a61695cb326) ;; # from MediaFire
+  *) echo "$FW is not the expected file" >&2; exit 1 ;;
+esac
 mkdir -p $B/x $B/recovery $I $W/ramdisk/bin local/port81/build
 
 say "Linux VM and compiler"
@@ -53,7 +57,7 @@ if [ ! -f $B/recovery/rd/init ]; then
 fi
 
 say "Stock kernel, to compare drivers"
-[ -f $I/kk-boot.img ] || { unzip -p "$FW" '*/Firmware/boot.img' > $I/kk-boot.part; mv $I/kk-boot.part $I/kk-boot.img; }
+[ -f $I/kk-boot.img ] || { unzip -p "$FW" '*Firmware/boot.img' > $I/kk-boot.part; mv $I/kk-boot.part $I/kk-boot.img; }
 [ -f $I/kk.elf ] || python3 kernel/tools/make_elf.py $I/kk-boot.img $I/kk.elf
 
 say "Sources for the 3G library: Google's reference library and Android's C headers"

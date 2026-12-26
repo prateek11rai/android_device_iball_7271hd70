@@ -19,7 +19,7 @@ Everything goes over the USB cable. No buttons to hold, a full backup first, and
 
 ## Download
 
-There is no release yet. The first one comes when the open points below are done; until then, [build it](docs/building.md) on a Mac. Releases will hold the finished images, so nobody has to build anything.
+There is no release of the port yet; the releases page only has [iBall's original firmware](firmware/README.md). The first one comes when the open points below are done; until then, [build it](docs/building.md) on a Mac. Releases will hold the finished images, so nobody has to build anything.
 
 > [!WARNING]
 > Installing erases the tablet, and it has been done on one tablet so far. Make the full backup first: it is your way back, and the 3G modem needs its settings from it.

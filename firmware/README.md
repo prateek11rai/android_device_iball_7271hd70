@@ -7,7 +7,7 @@ What iBall published for this tablet, kept so that it doesn't disappear. You don
 | What it is | iBall's Android 4.4 for the Slide 3G 7271-HD70, version KK V07 of 4 September 2014 |
 | The download we use | `iBall_Slide_3G_7271_HD70_KK_V07_MT6582_V2.11_20140904.zip`, 733 MB, SHA-256 `0293624dc332f190954d73bfb134a832a8b42fa3f6270b9873983a61695cb326` |
 | Where from | [MediaFire](https://www.mediafire.com/file/tpur4jiahp7h5ji/iBall_Slide_3G_7271_HD70_KK_V07_MT6582_V2.11_20140904.zip/file), packed by the site androidmtk.com. No copy from iBall itself was found, so it can't be compared with the original |
-| Archive here | Planned, not uploaded yet: one entry on the releases page, "Official iBall firmware (archive)". It will hold only the `Firmware` folder. The Windows programs and drivers that the site added come from somewhere else and stay out |
+| Archive here | [Official iBall firmware (archive)](https://github.com/prateek11rai/android_device_iball_7271hd70/releases/tag/official-firmware-kk-v07), 657 MB, SHA-256 `0c24496639cda5ec3b9a14754dea80accabfca89e6d70deea8c0dab9319e1c54`. Only iBall's 15 firmware files, unchanged. The Windows programs and drivers that the site added come from somewhere else and are left out |
 
 Every release of this port will link to this page.
 
