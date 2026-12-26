@@ -29,12 +29,17 @@ Everything goes over the USB cable. No buttons to hold, a full backup first, and
 
 ## Two builds
 
-Every release will have both, made from the same commit. They use the same kernel and are installed the same way.
+Every release has both, made from the same commit. They use the same kernel and are installed the same way.
+
+| | Home screen | Apps | Browser |
+|---|---|---|---|
+| **Full** | ![Full build: home screen](docs/img/screens/full-home.png) | ![Full build: apps](docs/img/screens/full-apps.png) | ![Full build: browser](docs/img/screens/full-browser.png) |
+| **Small** | ![Small build: home screen](docs/img/screens/slim-home.png) | ![Small build: apps](docs/img/screens/slim-apps.png) | ![Small build: browser](docs/img/screens/slim-browser.png) |
 
 | | For | Command | State |
 |---|---|---|---|
 | **Full** | Everyone: LineageOS with its apps and every part of the tablet | `sh rom/build.sh` | Ready to use |
-| **Small** | Reading, videos, music and the web, on a tablet with 1 GB of memory. Browser, files, music, gallery, camera, clock, calculator and SMS, and you add the apps you want. Dark, vibrates instead of ringing, no FM radio, location, compass, Cast, hotspot or backup; the screen stays on for 5 minutes. It starts in airplane mode to save battery, with Wi-Fi and Bluetooth on: switch that off for 3G | `sh rom/build.sh --slim` | Runs on the tablet, still being worked on. [`rom/slim/`](rom/slim) lists what it leaves out and changes |
+| **Small** | Reading, videos, music and the web, on a tablet with 1 GB of memory. Browser, files, music, gallery, camera, clock, calculator and SMS, and you add the apps you want. Dark, vibrates instead of ringing, no FM radio, location, compass, Cast, hotspot or backup; the screen stays on for 5 minutes. It starts in airplane mode to save battery, with Wi-Fi and Bluetooth on: switch that off for 3G | `sh rom/build.sh --slim` | Ready to use. [`rom/slim/`](rom/slim) lists what it leaves out and changes |
 
 ## Install it
 
@@ -46,11 +51,11 @@ Every release will have both, made from the same commit. They use the same kerne
 - the tablet with its original Android 4.2.2, charged, and a USB cable;
 - a computer with `adb` and Python 3.10 or newer. On a Mac: `brew install android-platform-tools python`;
 - 10 GB of free space for the backup;
-- the images. **There is no release of the port yet**, so for now you [build them](#build-it-yourself). The [releases page](https://github.com/prateek11rai/android_device_iball_7271hd70/releases) only has [iBall's original firmware](firmware/README.md).
+- the images, from the [releases page](https://github.com/prateek11rai/android_device_iball_7271hd70/releases) or [your own build](#build-it-yourself). **The releases so far are pre-releases**: tested on one tablet, by one person. The entry called "archive" is [iBall's original firmware](firmware/README.md), not this port.
 
 **Then**
 
-| Step | From a release (once there is one) | From your own build |
+| Step | From a release | From your own build |
 |---|---|---|
 | Get this repository | `git clone --branch VERSION https://github.com/prateek11rai/android_device_iball_7271hd70` | You have it |
 | Get the images | Download the `full` or `slim` zip, `storage.apk` and `SHA256SUMS`; check with `shasum -a 256 -c SHA256SUMS --ignore-missing`; unpack the zip into `images/` | They are in `local/images/full/` |
@@ -119,7 +124,6 @@ This repository holds the recipe, the small libraries and the closed chip files.
 ## Know before you install
 
 - **It is old software.** The last Android security fixes in it are from October 2018. Don't use it for banking or anything else that matters.
-- **SELinux only reports, it doesn't block.** One of Android's protection layers is missing.
 - **USB gives full control.** Anyone who can plug the tablet into a computer can start the rescue system. Built with your key it accepts only your computer; without one, any computer.
 - **It is not an official LineageOS**, and can't become one: [docs/upstream.md](docs/upstream.md) says why.
 

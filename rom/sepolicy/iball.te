@@ -28,6 +28,11 @@ allow mnld mnld_data_file:file { getattr setattr open read write append create u
 allow mnld mnld_data_file:sock_file { getattr setattr create write unlink };
 allow mnld sysfs:file { getattr open read write };
 allow mnld proc:file { getattr open read };
+allow mnld nvram_data_file:dir { search };
+allow mnld nvram_data_file:file { getattr open read };
+allow mnld self:capability { sys_nice };
+# Without this Android waits for GPS forever and doesn't start. The TCP port that mnld also wants stays closed.
+allow mnld self:unix_dgram_socket { bind };
 allow mnld system_server:unix_dgram_socket { sendto };
 allow system_server mnld:unix_dgram_socket { sendto };
 allow system_server mnld_device:chr_file { getattr open read write ioctl };
@@ -103,7 +108,7 @@ allow toolbox self:capability { sys_admin };
 
 # The compass, and what it has learned; the first start's settings, see defaults.sh.
 allow system_server sensors_device:chr_file { getattr open read write ioctl };
-allow shell iball_data_file:dir { getattr search write add_name };
-allow shell iball_data_file:file { getattr open read write create setattr };
+allow shell iball_data_file:dir { getattr search write add_name remove_name };
+allow shell iball_data_file:file { getattr open read write create setattr unlink };
 allow system_server iball_data_file:dir { getattr open read search write add_name remove_name };
 allow system_server iball_data_file:file { getattr open read write create setattr unlink rename };

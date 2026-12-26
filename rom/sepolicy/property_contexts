@@ -11,3 +11,4 @@ gps.                    u:object_r:mtk_prop:s0
 af.                     u:object_r:mtk_prop:s0
 persist.af.             u:object_r:mtk_prop:s0
 debug.hwc.              u:object_r:mtk_prop:s0
+debug.st.               u:object_r:mtk_prop:s0

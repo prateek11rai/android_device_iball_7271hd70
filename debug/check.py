@@ -330,7 +330,8 @@ def gps() -> str:
     """Starts the receiver and reads its reports. A position needs a view of the sky."""
     full_build_only()
     out = shell("./gps 5", 20)
-    lines = int(number(r"^(\d+) lines", out))
+    # SELinux lets the receiver's program answer only Android, so this one never hears that it stopped.
+    lines = len(re.findall(r"^\$", out, re.M))
     assert lines >= 10, f"{lines} lines"
     seen = max([int(count) for count in re.findall(r"^\$G.GSV,\d+,\d+,(\d+)", out, re.M)] or [0])
     return f"{lines} lines in 5 seconds, {seen} satellites"

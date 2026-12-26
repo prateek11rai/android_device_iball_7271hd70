@@ -63,6 +63,7 @@ Programs for the tablet are built without an NDK: `debug/build.sh` compiles them
 - **SELinux: `setenforce 1` said yes and did nothing.** The base kernel sets the wanted value to 0 before using it. Always read `getenforce` back.
 - **A folder without a label is closed to everyone** once SELinux enforces. `rom/assemble.py` stops when a file or folder has none.
 - **"No refusals in the log" doesn't mean that nothing broke.** With SELinux blocking, the modem never started because it couldn't write the setting `ccci.decrypt.state`, and the line about it had already left the kernel's short log. Run the whole test bed with blocking on, and `debug/denials.py` right after a start.
+- **The small build doesn't stand for the full one.** It passed everything with SELinux blocking, while the full one didn't start: `mnld` wasn't allowed to bind its socket, and Android's main process waits for it. After a change to the rules, start both. If one hangs: `adb root`, `setenforce 0`, `stop; start`, then `debug/denials.py` shows everything at once.
 - **SELinux makes the linker ignore `LD_PRELOAD`** when init starts a service in its own domain. The cameras were gone until `init` got `noatsecure` for `cameraserver`.
 - **The kernel can't map an ION buffer by its normal address** for the picture converter (`M4U ... Bad address`). Give it the hardware address.
 - **Compiled files live in `/system/lib`**, not `/system/vendor/lib`, even most of MediaTek's. A test copy in the wrong place is never loaded: check `/proc/PID/maps`.

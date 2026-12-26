@@ -3,6 +3,8 @@
 export PATH=/system/bin:/system/xbin
 S=/system/etc/iball/slim.sh # only in the small build
 [ -f $S ] && [ ! -f /data/misc/iball/slim ] && sh $S && touch /data/misc/iball/slim
+# From the small build to the full one: location was locked there, and this lock would stay.
+[ ! -f $S ] && [ -f /data/misc/iball/slim ] && pm set-user-restriction no_share_location 0 && rm /data/misc/iball/slim
 F=/data/misc/iball/defaults
 [ -f $F ] && exit
 settings put system accelerometer_rotation 1
