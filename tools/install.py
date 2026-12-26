@@ -5,6 +5,7 @@
   install.py BUILD_DIR                                         again: new system, apps and files stay
   install.py BUILD_DIR --wipe                                  again: and erase apps and files
   install.py BUILD_DIR --check                                 only the checks, nothing is written
+  install.py BUILD_DIR --rescue-only                           only a new rescue system
 
 BUILD_DIR holds boot.img and system.img. The rescue system has to be in the
 recovery slot (tools/recovery.py). The boot slot is written first: should the
@@ -16,49 +17,71 @@ import hashlib
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 DISK = "/dev/block/mmcblk0"
 SECTOR = 512
-BOOT, SLOT = 0x1D80000, 6 << 20
-SYSTEM, SYSTEM_SIZE = DISK + "p5", 870400 * 1024
+BOOT, RECOVERY, SLOT = 0x1D80000, 0x2380000, 6 << 20
+SYSTEM_START, SYSTEM_SIZE = 0x3D80000, 870400 * 1024
+PIECE = 32 << 20
 EBR1, EBR2 = 0x80000, 0x3300000
 DATA_ENTRY = 446 + 2 * 16  # third entry of EBR1
 # Sectors: Android 4.2 has 2.5 GB for apps, then 3.7 GB for files. One 6.2 GB area replaces both.
 APPS, FILES = 0x500000, 0x757400
+USB_RESET = Path(__file__).resolve().parent.parent / "local/usbreset"  # built from extras/usbreset.c
 MKE2FS = "mke2fs -q -F -t ext4 -b 4096 -m 0 -O ^64bit,^metadata_csum"
 
 
-def adb(*args: str, data: bytes | None = None, timeout: float = 60) -> bytes:
-    done = subprocess.run(["adb", *args], input=data, capture_output=True, timeout=timeout)
-    if done.returncode:
-        raise SystemExit(f"adb {args[0]} failed: {(done.stderr or done.stdout).decode(errors='replace').strip()}")
-    return done.stdout
+def adb(*args: str, timeout: float = 60) -> bytes:
+    """Every command here can safely run twice, so a lost USB connection is not the end."""
+    for _ in range(10):
+        try:
+            done = subprocess.run(["adb", *args], check=False, capture_output=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            done = None
+        if done and not done.returncode:
+            return done.stdout
+        if done and answers("true"):
+            break
+        print(f"  {time.strftime('%T')} USB connection lost during {args[0]} {args[-1][:50]!r}", flush=True)
+        find_again()
+        wait("test -e /sbin/rescue.sh", 180, "  connected again", pause=6)
+    raise SystemExit(f"adb {args[0]} failed: {(done.stderr or done.stdout).decode(errors='replace').strip() if done else 'no answer'}")
 
 
 def shell(command: str, timeout: float = 60) -> str:
+    """Run in the rescue system; stops when the command fails."""
     return adb("shell", command, timeout=timeout).decode().strip()
 
 
 def answers(command: str) -> bool:
+    # Android 4.2's adb reports success for everything, so the answer has to come as text.
     try:
-        return subprocess.run(["adb", "shell", command], capture_output=True, timeout=10).returncode == 0
+        done = subprocess.run(["adb", "shell", f"{command} && echo it-is-so"], check=False, capture_output=True, timeout=10)
+        return b"it-is-so" in done.stdout
     except subprocess.TimeoutExpired:
         return False
 
 
-def wait(command: str, seconds: int, what: str) -> None:
+def find_again() -> None:
+    """A Mac may miss the tablet coming back: look at the port and start its adb server again."""
+    subprocess.run(["adb", "kill-server"], check=False, capture_output=True)
+    if USB_RESET.exists():
+        subprocess.run([USB_RESET], check=False, capture_output=True, timeout=30)
+
+
+def wait(command: str, seconds: int, what: str, pause: int = 25) -> None:
     start = time.monotonic()
-    restarted = False
+    nudge = start + pause
     while time.monotonic() - start < seconds:
         if answers(command):
-            print(f"{what} after {time.monotonic() - start:.0f} s")
+            print(f"{what} after {time.monotonic() - start:.0f} s", flush=True)
             return
-        # The computer's adb server sometimes misses the tablet coming back.
-        if not restarted and time.monotonic() - start > 25:
-            subprocess.run(["adb", "kill-server"], capture_output=True)
-            restarted = True
+        if time.monotonic() > nudge and not answers("true"):
+            find_again()
+            nudge = time.monotonic() + pause
         time.sleep(2)
     raise SystemExit(f"{what}: not within {seconds} s")
 
@@ -70,14 +93,47 @@ def read(offset: int, size: int) -> bytes:
     return data
 
 
+def md5(data: bytes) -> str:
+    return hashlib.md5(data, usedforsecurity=False).hexdigest()
+
+
+def put(offset: int, data: bytes) -> None:
+    """Write whole sectors, at most 32 MB at once, and read them back from the storage."""
+    if len(data) % SECTOR or offset % SECTOR or len(data) > PIECE:
+        raise ValueError("whole sectors, at most 32 MB")
+    # adb push, not a pipe: this adbd treats piped data as typed text and cuts it short.
+    with tempfile.NamedTemporaryFile() as file:
+        file.write(gzip.compress(data, 1))
+        file.flush()
+        adb("push", file.name, "/tmp/piece.gz", timeout=120)
+    area = f"bs={SECTOR} count={len(data) // SECTOR}"
+    # a damaged transfer stops at gunzip, before the storage is touched
+    shell("rm -f /tmp/piece; gunzip -c /tmp/piece.gz > /tmp/piece", timeout=60)
+    if shell("md5sum /tmp/piece").split()[0] != md5(data):
+        raise SystemExit("the transfer to the tablet was damaged; run this again")
+    shell(f"dd if=/tmp/piece of={DISK} {area} seek={offset // SECTOR} conv=notrunc,fsync 2>/dev/null"
+          " && touch /tmp/alive && echo 3 > /proc/sys/vm/drop_caches", timeout=120)
+    got = shell(f"dd if={DISK} {area} skip={offset // SECTOR} 2>/dev/null | md5sum", timeout=120).split()[0]
+    if got != md5(data):
+        raise SystemExit(f"FAIL  {offset:#x} differs after writing; run this again")
+
+
 def write(offset: int, data: bytes, what: str) -> None:
-    if len(data) % SECTOR:
-        raise ValueError("whole sectors only")
-    adb("exec-in", f"dd of={DISK} bs={SECTOR} seek={offset // SECTOR} conv=notrunc 2>/dev/null; sync", data=data)
-    shell("sync; echo 3 > /proc/sys/vm/drop_caches")
-    if read(offset, len(data)) != data:
-        raise SystemExit(f"FAIL  {what} differs after writing")
-    print(f"PASS  {what} written and read back")
+    put(offset, data)
+    print(f"PASS  {what} written and read back", flush=True)
+
+
+def sums(offset: int, count: int) -> list[str]:
+    """MD5 of that many 32 MB pieces of the storage."""
+    script = f"""i=0; while [ $i -lt {count} ]; do dd if={DISK} bs=1M skip=$(({offset >> 20} + i * {PIECE >> 20})) count={PIECE >> 20} 2>/dev/null | md5sum
+touch /tmp/alive; i=$((i + 1)); done"""
+    if offset % (1 << 20):
+        script = script.replace(f"bs=1M skip=$(({offset >> 20} + i * {PIECE >> 20})) count={PIECE >> 20}",
+                                f"bs=512K skip=$(({offset >> 19} + i * {PIECE >> 19})) count={PIECE >> 19}")
+    found = [line.split()[0] for line in shell(script, timeout=1500).splitlines()]
+    if len(found) != count:
+        raise SystemExit(f"only {len(found)} of {count} parts could be read; run this again")
+    return found
 
 
 def merged(ebr1: bytes, ebr2: bytes) -> tuple[bytes, bytes, bool]:
@@ -95,7 +151,7 @@ def merged(ebr1: bytes, ebr2: bytes) -> tuple[bytes, bytes, bool]:
 
 def check_backup(folder: Path, live: dict[int, bytes]) -> None:
     image = next((p for p in (folder / "mmcblk0.img", folder / "full/mmcblk0.img") if p.exists()), None)
-    size = int(shell(f"cat /sys/block/mmcblk0/size")) * SECTOR
+    size = int(shell("cat /sys/block/mmcblk0/size")) * SECTOR
     if image is None or image.stat().st_size != size:
         raise SystemExit("no copy of the whole storage in the backup folder; make one with tools/backup.py")
     with image.open("rb") as file:
@@ -107,16 +163,15 @@ def check_backup(folder: Path, live: dict[int, bytes]) -> None:
 
 
 def write_system(image: Path) -> None:
-    raw = image.read_bytes()
-    want = hashlib.sha256(raw).hexdigest()
-    packed = gzip.compress(raw, 1)
-    del raw
-    adb("exec-in", f"gunzip -c | dd of={SYSTEM} bs=1M 2>/dev/null; sync", data=packed, timeout=600)
-    shell("echo 3 > /proc/sys/vm/drop_caches")
-    got = shell(f"sha256sum {SYSTEM}", timeout=300).split()[0]
-    if got != want:
-        raise SystemExit("FAIL  system differs after writing; run this again")
-    print("PASS  system written and read back")
+    count = SYSTEM_SIZE // PIECE + 1
+    live = sums(SYSTEM_START, count)
+    with image.open("rb") as file:
+        pieces = [(i, file.read(PIECE)) for i in range(count)]
+    # the last piece is shorter, and its sum on the tablet covers what follows: always write it
+    todo = [(i, data) for i, data in pieces if data and (len(data) < PIECE or md5(data) != live[i])]
+    for index, data in todo:
+        put(SYSTEM_START + index * PIECE, data)
+    print(f"PASS  system: {len(todo)} of {count} parts written and read back", flush=True)
 
 
 def main() -> int:
@@ -126,6 +181,7 @@ def main() -> int:
     parser.add_argument("--replace-android", action="store_true")
     parser.add_argument("--wipe", action="store_true")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--rescue-only", action="store_true")
     args = parser.parse_args()
 
     boot, system = (args.build / "boot.img").read_bytes(), args.build / "system.img"
@@ -137,6 +193,8 @@ def main() -> int:
         time.sleep(8)
         wait("test -e /sbin/rescue.sh", 90, "rescue system")
     shell("touch /tmp/alive")
+    if shell("id -u") != "0" or "tmpfs /tmp" not in shell("cat /proc/mounts"):
+        raise SystemExit("this is not the rescue system")
     battery = int(shell("cat /sys/class/power_supply/battery/capacity"))
     if battery < 30:
         raise SystemExit(f"battery at {battery} %, charge to 30 % first")
@@ -157,6 +215,16 @@ def main() -> int:
     if not done and not args.replace_android:
         raise SystemExit("this replaces Android 4.2 and erases every file on the tablet; say so with --replace-android")
 
+    if args.rescue_only:
+        image = (args.build / "rescue.img").read_bytes()
+        if not image.startswith(b"ANDROID!") or len(image) > SLOT:
+            raise SystemExit("rescue.img has the wrong size or type")
+        write(RECOVERY, image.ljust(SLOT, b"\0"), "rescue system")
+        subprocess.run(["adb", "shell", "restart", "recovery"], check=False, capture_output=True)
+        time.sleep(8)
+        wait("test -e /sbin/rescue.sh", 90, "new rescue system")
+        return 0
+
     write(BOOT, boot.ljust(SLOT, b"\0"), "boot slot")
     if not done:
         # EBR2 first: until EBR1 follows, the kernel only misses the last area.
@@ -170,9 +238,9 @@ def main() -> int:
         shell(f"{MKE2FS} -L cache {DISK}p6 && {MKE2FS} -L data {DISK}p7 && sync", timeout=300)
         print("PASS  apps and files start empty")
     shell("sync")
-    subprocess.run(["adb", "shell", "restart"], capture_output=True)
+    subprocess.run(["adb", "shell", "restart"], check=False, capture_output=True)
     time.sleep(8)
-    wait('[ "$(getprop sys.boot_completed)" = 1 ]', 480, "LineageOS started")
+    wait('[ "$(getprop sys.boot_completed)" = 1 ]', 480, "LineageOS started", pause=60)
     return 0
 
 

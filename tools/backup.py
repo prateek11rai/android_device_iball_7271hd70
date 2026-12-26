@@ -5,6 +5,9 @@ Needs the app from tools/storage_app installed. Nothing on the storage is
 changed. A stopped run continues where it was. The app's server keeps running
 until the tablet restarts, and only answers adb.
 
+Apps and settings keep changing during the copy, so that area is not a clean
+copy: tools/restore.py starts it empty. Copy important app data on its own.
+
   backup.py OUT_DIR              everything
   backup.py OUT_DIR --firmware   only the parts before Android's own partitions
 """
