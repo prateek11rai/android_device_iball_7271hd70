@@ -1,18 +1,30 @@
 # Building the images
 
-The result is three files in `local/port81/build/`: `boot.img`, `system.img` and `rescue.img`. Everything the build downloads or makes stays in `local/`, which git ignores.
+The result is three files in `local/images/full/`: `boot.img`, `system.img` and `rescue.img`. Everything the build downloads or makes stays in `local/`, which git ignores.
 
 ## What you need
 
 A Mac with Apple silicon, about 20 GB of free space, and these tools:
 
 ```sh
-brew install colima docker llvm brotli android-platform-tools
+xcode-select --install
+brew install colima docker llvm brotli python android-platform-tools
 ```
 
-`colima` runs a small Linux machine named `rom`. The kernel is compiled there with GCC 4.9, and the system image is put together there. Other computers were not tried. On Linux the scripts would need small changes, mostly to leave `colima ssh` out.
+| Tool | For |
+|---|---|
+| Xcode's command line tools | `git`, and a small helper for the USB connection |
+| `colima`, `docker` | A small Linux machine named `rom`. The kernel is compiled there with GCC 4.9, and the system image is put together there. Docker Desktop isn't needed |
+| `llvm` | Compiles the small libraries in `rom/`, and reads drivers when they are compared |
+| `brotli` | Unpacks LineageOS |
+| `python` | Version 3.10 or newer. macOS brings 3.9, which is too old |
+| `android-platform-tools` | `adb`, to talk to the tablet |
 
-## 1. Download two files
+No Python packages are needed. Other computers were not tried. On Linux the scripts would need small changes, mostly to leave `colima ssh` out.
+
+## 1. The two downloads
+
+The next step fetches them by itself. If that fails, get them by hand:
 
 | File | Where | SHA-256 |
 |---|---|---|
@@ -26,10 +38,11 @@ The firmware is only read, never installed. Its stock kernel is what our drivers
 ## 2. Prepare, once
 
 ```sh
-sh rom/inputs/prepare.sh LINEAGE.zip FIRMWARE.zip
+sh rom/inputs/prepare.sh                              # downloads both files
+sh rom/inputs/prepare.sh LINEAGE.zip FIRMWARE.zip     # or uses yours
 ```
 
-It checks both files, starts the Linux machine, unpacks LineageOS, and fetches the rest at fixed versions:
+It checks your tools and both files, starts the Linux machine, unpacks LineageOS, and fetches the rest at fixed versions:
 
 | What | From |
 |---|---|
@@ -52,9 +65,10 @@ Then copy your computer's public adb key: `cp ~/.android/adbkey.pub local/`. It 
 ```sh
 sh rom/build.sh --kernel   # the first time, and after a kernel change
 sh rom/build.sh            # after any other change
+sh rom/build.sh --slim     # the small system, in local/images/slim
 ```
 
-The first command takes a few minutes, the second about 20 seconds. With `--kernel` it also runs our screen and touch drivers and the stock ones in a small ARM interpreter and compares every pin change, register write and delay. Every line has to say `PASS`.
+The first command takes a few minutes, the others about 20 seconds. With `--kernel` it also runs our screen and touch drivers and the stock ones in a small ARM interpreter and compares every pin change, register write and delay. Every line has to say `PASS`.
 
 The same inputs give the same system files, start-up files and libraries every time. The kernel differs from build to build, because Linux writes the build time into it.
 
@@ -67,3 +81,12 @@ The first installation also needs a small app for Android 4.2, because that syst
 ```sh
 sh install/storage_app/build.sh KEY_FOLDER storage.apk
 ```
+
+## Images for a release
+
+```sh
+cp storage.apk local/
+sh rom/release.sh VERSION          # and again with --slim
+```
+
+This builds from the committed state, **without your adb key**, and leaves the zip, the storage app and `SHA256SUMS` in `local/release/VERSION/`. Such images accept every computer in the rescue system, and USB debugging in Android is off until it is turned on by hand. The release text starts from `.github/release_notes.md`; the tag has to be the commit that is named in the zip.

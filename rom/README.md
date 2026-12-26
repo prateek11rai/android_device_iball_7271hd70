@@ -13,7 +13,9 @@ kernel (../kernel) ────────────────────�
 | Path | What it is |
 |---|---|
 | `inputs/prepare.sh` | Gets and checks everything the build needs, once. The other files there are its helpers, plus `ota_sig.py` (checks LineageOS's signature), `parget.sh` (downloads in parts) and `elfneed.py` (lists what a closed file needs and the ROM lacks) |
-| `build.sh` | Builds all three images |
+| `build.sh` | Builds all three images: the full system, or the small one with `--slim` |
+| `slim/` | The small build: `remove.txt` lists what it leaves out, `build.prop` and `system/` hold its settings |
+| `release.sh` | Packs images for a release, without your adb key |
 | `build/` | Its steps: compile the small libraries, put the system together in the Linux VM |
 | `assemble.py` | Removes the phone's drivers, adds this chip's files and our settings |
 | `make_bootimg.py` | Packs a kernel and start-up files the way this tablet's bootloader wants them |

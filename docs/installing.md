@@ -1,6 +1,15 @@
 # Installing LineageOS
 
-You need the images from [building.md](building.md), the storage app, `adb`, and the tablet with its original **Android 4.2.2**. The official 4.4 has another storage layout and doesn't work as a starting point.
+You need:
+
+- **the images and the storage app**, from a [release](https://github.com/prateek11rai/android_device_iball_7271hd70/releases) or [your own build](building.md). There is no release of the port yet. The commands below use `local/images/full`, where a build leaves them; with a release, use the folder you unpacked it into;
+- **this repository**, for the scripts in `install/`. With a release, take the same version: `git clone --branch VERSION …`;
+- **`adb` and Python 3.10 or newer**. On a Mac: `brew install android-platform-tools python` (its own Python is 3.9, too old). Python packages aren't needed;
+- the tablet with its original **Android 4.2.2**.
+
+Only a Mac was tried. The scripts use nothing special to it, so Linux should work too; please tell us.
+
+ The official 4.4 has another storage layout and doesn't work as a starting point.
 
 Turn on USB debugging: Settings, About tablet, tap Build number 7 times, then Developer options. Keep the tablet charged and leave the cable alone while something is written.
 
@@ -20,7 +29,7 @@ Copy important photos and files separately too.
 ## 2. Install the rescue system
 
 ```sh
-python3 install/recovery.py local/port81/build/rescue.img --backup ~/iball-backup
+python3 install/recovery.py local/images/full/rescue.img --backup ~/iball-backup
 adb reboot recovery
 ```
 
@@ -29,8 +38,8 @@ It goes into the recovery slot; Android 4.2 stays as it is. `adb devices` then s
 ## 3. Install LineageOS
 
 ```sh
-python3 install/install.py local/port81/build --backup ~/iball-backup --check
-python3 install/install.py local/port81/build --backup ~/iball-backup --replace-android
+python3 install/install.py local/images/full --backup ~/iball-backup --check
+python3 install/install.py local/images/full --backup ~/iball-backup --replace-android
 ```
 
 The backup also gives the 3G modem its firmware settings, IMEI and calibration; they exist nowhere else. With `--signal-only` 3G shows networks and signal, but refuses calls, SMS and mobile data.
@@ -40,11 +49,13 @@ The first command only checks. The second one erases Android 4.2, apps and files
 ## Updating
 
 ```sh
-python3 install/install.py local/port81/build                 # apps and files stay
-python3 install/install.py local/port81/build --rescue-only   # only the rescue system
+python3 install/install.py local/images/full                 # apps and files stay
+python3 install/install.py local/images/full --rescue-only   # only the rescue system
 ```
 
-This needs USB debugging. It is on when the images were built with your adb key.
+This needs USB debugging. It is on when the images were built with your adb key; with a release, turn it on in Settings first.
+
+The small and the full system replace each other the same way, without `--wipe`.
 
 ## Back to Android 4.2
 

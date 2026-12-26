@@ -4,7 +4,7 @@ LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 Media
 
 **Goal:** a full port, so that anyone who owns one can use all of it. Everything the tablet has should work, and nothing LineageOS brings is left out without a reason in `docs/status.md`.
 
-**Two builds, nothing more:** the full one, which comes first and has everything on by default, and later a slim one that removes a lot so that LineageOS and a reading app run smoothly. App settings and extensions are set up on the tablet and don't belong here.
+**Two builds, nothing more, both in every release:** the full one, which has everything on by default, and the small one (`--slim`), which removes a lot so that LineageOS and a reading app run smoothly. It is only a list of what goes and a few settings in `rom/slim/`; whatever makes both better belongs in the full one. App settings and extensions are set up on the tablet and don't belong here.
 
 ## Start here
 
@@ -23,7 +23,7 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 | `kernel/COMMIT` | The commit of [our kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70) that the build uses. Change the kernel there (clone in `local/kernel`), push it, then put the new commit here |
 | `vendor/` | MediaTek's closed files, used by `rom/assemble.py`. From `DeVviL/android_vendor_highscreen_giraffe` at `df35c145`; don't edit them |
 | `kernel/build/`, `kernel/tools/` | Compile in the Linux VM; read the stock kernel and compare drivers with it |
-| `rom/build.sh` | One command for all images. `rom/inputs/prepare.sh` gets the inputs first, once |
+| `rom/build.sh` | One command for all images, in `local/images/full`; with `--slim` in `local/images/slim`. `rom/inputs/prepare.sh` gets the inputs first, once. `rom/release.sh` packs images for other people, without the owner's adb key |
 | `rom/assemble.py` | Turns a finished LineageOS 15.1 for another 32-bit phone into one for this tablet. `rom/ramdisk/`, `rom/rescue/` and `rom/system/` hold the files it adds, `rom/lib*/` the small libraries written for it |
 | `install/` | `update.py` is the fast way to try a build. Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
 | `debug/` | `check.py`, the test bed: all hardware in about a minute. Its programs are in `tests/`, compiled in `bin/`. And `testboot/`, the tiny system used before Android started. Not needed to build or install |

@@ -18,9 +18,10 @@ When Android hasn't finished starting after 10 minutes, the tablet restarts into
 | Step | Command | Time |
 |---|---|---|
 | Build | `sh rom/build.sh`, after a kernel change `sh rom/build.sh --kernel` | 20 to 40 s |
-| Send what changed | `python3 install/update.py local/port81/build`; `--check` only lists it | An app 5 s, other files 35 s, a new kernel or start-up file 75 to 100 s |
-| Install everything | `python3 install/install.py local/port81/build`; apps and files stay. Only needed when Android doesn't start | 4 to 10 min |
-| Rescue system, when it changed | `python3 install/install.py local/port81/build --rescue-only` | 1 min |
+| Send what changed | `python3 install/update.py local/images/full`; `--check` only lists it | An app 5 s, other files 35 s, a new kernel or start-up file 75 to 100 s |
+| Install everything | `python3 install/install.py local/images/full`; apps and files stay. Only needed when Android doesn't start | 4 to 10 min |
+| Rescue system, when it changed | `python3 install/install.py local/images/full --rescue-only` | 1 min |
+| Check | `python3 debug/check.py` for the hardware, `python3 debug/speed.py --restart` for speed and memory | 75 s, 2 to 3 min |
 | Read | `adb shell dmesg`, `adb logcat` | |
 
 The kernel is a git clone of [our kernel repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70) in `local/kernel`; set `KERNEL` to use another one. Commit changes there first. After pushing them, write the new commit into `kernel/COMMIT`.

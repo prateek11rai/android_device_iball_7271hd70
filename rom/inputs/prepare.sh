@@ -1,10 +1,12 @@
 #!/bin/sh
-# prepare.sh LINEAGE_ZIP FIRMWARE_ZIP: turn the two downloads from docs/building.md, and what it fetches
-# from GitHub and Docker Hub, into the files rom/build.sh needs. All of it lands in local/, which git
-# ignores. Steps that are already done are skipped.
+# prepare.sh [LINEAGE_ZIP FIRMWARE_ZIP]: get everything rom/build.sh needs, once: LineageOS, the tablet's official
+# firmware, sources from GitHub and a compiler from Docker Hub. With the two files from docs/building.md it doesn't
+# download those. All of it lands in local/, which git ignores. Steps that are already done are skipped.
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd -P)
-ZIP=$(realpath "$1"); FW=$(realpath "$2"); cd "$R"
+[ $# = 0 ] || [ $# = 2 ] || { sed -n 2,4p "$0" >&2; exit 2; }
+[ $# = 0 ] || { ZIP=$(realpath "$1"); FW=$(realpath "$2"); }
+cd "$R"
 B=local/base-bacon; I=local/kernel-info; W=local/mtk-work
 KERNEL=${KERNEL:-$R/local/kernel}; VOLUME=${VOLUME:-ksrc}
 export PYTHONDONTWRITEBYTECODE=1
@@ -25,7 +27,25 @@ folders() { # folders NAME REPOSITORY COMMIT FOLDER...: only these folders of a 
 }
 unpack() { mkdir -p "$2"; python3 rom/make_bootimg.py unpack "$1" "$2.gz"; gzip -dc "$2.gz" | (cd "$2" && cpio -idm --quiet 2>/dev/null) || [ -f "$2/init" ]; }
 
-say "Check the downloads"
+say "Check the tools"
+missing=
+for tool in git curl unzip cpio shasum clang colima docker brotli; do command -v $tool > /dev/null || missing="$missing $tool"; done
+[ -x "${CLANG:-/opt/homebrew/opt/llvm/bin/clang}" ] || missing="$missing llvm"
+[ -z "$missing" ] || { echo "missing:$missing. See 'What you need' in docs/building.md" >&2; exit 1; }
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' ||
+  { echo "python3 is $(python3 -V 2>&1), this needs 3.10 or newer. See docs/building.md" >&2; exit 1; }
+
+say "Get LineageOS and the firmware"
+download() { # download FILE URL: goes on where it stopped
+  [ -f "$1" ] || { curl -fL --retry 3 -C - -o "$1.part" "$2" && mv "$1.part" "$1"; } ||
+    { echo "Could not download $2. Get it by hand, see docs/building.md" >&2; exit 1; }
+}
+if [ $# = 0 ]; then
+  mkdir -p local/downloads; ZIP=$R/local/downloads/lineage.zip; FW=$R/local/downloads/firmware.zip
+  L=lineage-15.1-20181015-nightly-bacon-signed
+  download "$ZIP" "https://archive.org/download/$L/$L.zip"
+  download "$FW" "https://github.com/prateek11rai/android_device_iball_7271hd70/releases/download/official-firmware-kk-v07/iBall_Slide_3G_7271-HD70_KK_V07_firmware.zip"
+fi
 sha 256 "$ZIP" 636cd3a9f227b676695b77ebdc9cf048c5ef6da8b848dd2d802aa759ab486123
 case $(shasum -a 256 "$FW" | cut -d' ' -f1) in
   0c24496639cda5ec3b9a14754dea80accabfca89e6d70deea8c0dab9319e1c54) ;; # from our releases page

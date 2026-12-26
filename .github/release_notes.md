@@ -3,6 +3,17 @@
 
 -
 
+## Which file
+
+| File | What it is |
+|---|---|
+| `iball-7271hd70-full-VERSION.zip` | Everything the tablet can do |
+| `iball-7271hd70-slim-VERSION.zip` | A small, fast system for reading |
+| `storage.apk` | Needed once, for the backup and the first installation |
+| `SHA256SUMS` | To check the downloads |
+
+How to use them: [install it](https://github.com/prateek11rai/android_device_iball_7271hd70#install-it).
+
 ## Before you install
 
 - This erases the tablet. Make the full backup first: [installing](https://github.com/prateek11rai/android_device_iball_7271hd70/blob/lineage-15.1/docs/installing.md).

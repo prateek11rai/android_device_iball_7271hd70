@@ -1,4 +1,4 @@
-![A 7 inch tablet showing a comic page, and the iBall logo. iBall Slide 3G 7271-HD70: LineageOS 15.1, Android 8.1, for a 2014 tablet.](docs/img/banner.svg)
+![iBall Slide 3G 7271-HD70: LineageOS 15.1, Android 8.1. A technical drawing of the tablet with its chips named.](docs/img/banner.svg)
 
 <p align="center">
   <a href="docs/status.md"><img alt="Status: installed and running on one tablet" src="https://img.shields.io/badge/status-running%20on%20one%20tablet-34a853"></a>
@@ -15,14 +15,7 @@ A complete Android 8.1 for a 7 inch tablet from 2014 whose last official Android
 
 Everything goes over the USB cable. No buttons to hold, a full backup first, and a tested way back to the original Android.
 
-**[Download](#download)** · **[What works](#what-works)** · **[Install](docs/installing.md)** · **[Build](docs/building.md)** · **[The kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70)** · **[Help](CONTRIBUTING.md)**
-
-## Download
-
-There is no release of the port yet; the releases page only has [iBall's original firmware](firmware/README.md). The first one comes when the open points below are done; until then, [build it](docs/building.md) on a Mac. Releases will hold the finished images, so nobody has to build anything.
-
-> [!WARNING]
-> Installing erases the tablet, and it has been done on one tablet so far. Make the full backup first: it is your way back, and the 3G modem needs its settings from it.
+**[What works](#what-works)** · **[Install](#install-it)** · **[Build](#build-it-yourself)** · **[Change it](#build-on-top-of-it)** · **[The kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70)** · **[Help](CONTRIBUTING.md)**
 
 ## What works
 
@@ -37,31 +30,66 @@ There is no release of the port yet; the releases page only has [iBall's origina
 
 ## Two builds
 
-| | For | State |
+Every release will have both, made from the same commit. They use the same kernel and are installed the same way.
+
+| | For | Command | State |
+|---|---|---|---|
+| **Full** | Everyone: LineageOS with its apps and every part of the tablet | `sh rom/build.sh` | Ready to use |
+| **Small** | Speed: a light system for reading, on a tablet with 1 GB of memory. You add the apps you want | `sh rom/build.sh --slim` | A first draft. [`rom/slim/`](rom/slim) lists what it leaves out |
+
+## Install it
+
+> [!WARNING]
+> Installing erases the tablet, and it has been done on one tablet so far. Make the full backup first: it is your way back, and the 3G modem needs its settings from it.
+
+**You need**
+
+- the tablet with its original Android 4.2.2, charged, and a USB cable;
+- a computer with `adb` and Python 3.10 or newer. On a Mac: `brew install android-platform-tools python`;
+- 10 GB of free space for the backup;
+- the images. **There is no release of the port yet**, so for now you [build them](#build-it-yourself). The [releases page](https://github.com/prateek11rai/android_device_iball_7271hd70/releases) only has [iBall's original firmware](firmware/README.md).
+
+**Then**
+
+| Step | From a release (once there is one) | From your own build |
 |---|---|---|
-| **Full** | Everyone: LineageOS with its apps and every part of the tablet | This is what the repository builds today |
-| **Slim** | A light system for reading, on a tablet with 1 GB of memory | Planned, after the full one |
+| Get this repository | `git clone --branch VERSION https://github.com/prateek11rai/android_device_iball_7271hd70` | You have it |
+| Get the images | Download the `full` or `slim` zip, `storage.apk` and `SHA256SUMS`; check with `shasum -a 256 -c SHA256SUMS --ignore-missing`; unpack the zip into `images/` | They are in `local/images/full/` |
+| 1. Back up the whole tablet | `adb install storage.apk`<br>`python3 install/backup.py ~/iball-backup` | The same |
+| 2. Rescue system | `python3 install/recovery.py images/rescue.img --backup ~/iball-backup`<br>`adb reboot recovery` | The same with `local/images/full` |
+| 3. Install | `python3 install/install.py images --backup ~/iball-backup --replace-android` | The same with `local/images/full` |
+| Update later | `python3 install/install.py images`; apps and files stay | `python3 install/update.py local/images/full`, much faster |
 
-## Install
-
-You need the images, a computer with `adb`, and the tablet with its original Android 4.2. [docs/installing.md](docs/installing.md) has every step with what to do when something goes wrong.
-
-1. **Back up** the whole tablet: `python3 install/backup.py ~/iball-backup`
-2. **Put the rescue system** in the recovery slot: `python3 install/recovery.py …`
-3. **Install**: `python3 install/install.py … --backup ~/iball-backup --replace-android`
-
-To return to Android 4.2: [the way back](docs/installing.md#back-to-android-42). For a tablet without a backup there is [iBall's official firmware](firmware/README.md), as a last resort.
+[docs/installing.md](docs/installing.md) explains each step and what to do when something goes wrong. To return to Android 4.2: [the way back](docs/installing.md#back-to-android-42). For a tablet without a backup there is [iBall's official firmware](firmware/README.md), as a last resort.
 
 ## Build it yourself
 
-On a Mac with [Homebrew](https://brew.sh), after two downloads:
+This needs a **Mac with Apple silicon** and about 20 GB of free space. Android itself is not compiled, so it takes minutes, not hours.
 
 ```sh
-sh rom/inputs/prepare.sh LINEAGE.zip FIRMWARE.zip   # once
-sh rom/build.sh --kernel
+xcode-select --install                                                    # git and a compiler, if you don't have them
+brew install colima docker llvm brotli python android-platform-tools      # everything else
+git clone https://github.com/prateek11rai/android_device_iball_7271hd70
+cd android_device_iball_7271hd70
+sh rom/inputs/prepare.sh                                                  # once: downloads about 1 GB and checks it
+sh rom/build.sh --kernel                                                  # a few minutes
 ```
 
-[docs/building.md](docs/building.md) explains what is fetched, from where, and how it is checked.
+The images are then in `local/images/full/`. [docs/building.md](docs/building.md) explains what is fetched, from where, and how it is checked.
+
+## Build on top of it
+
+| You want to | Change | Then run |
+|---|---|---|
+| Add, remove or replace an app or a system file | `rom/system/` for new files, the list `REMOVE` in [`rom/assemble.py`](rom/assemble.py) for what goes | `sh rom/build.sh` |
+| Change a setting of the system | [`rom/system/build.prop`](rom/system/build.prop), `rom/ramdisk/` for the start-up | `sh rom/build.sh` |
+| Make the small build smaller, or yours | [`rom/slim/`](rom/slim) | `sh rom/build.sh --slim` |
+| Work on a driver | [The kernel's repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70), cloned in `local/kernel` | `sh rom/build.sh --kernel` |
+| Try it on the tablet | | `python3 install/update.py local/images/full` sends only what changed, in seconds to a minute |
+| Check that all hardware still works | | `python3 debug/check.py`, about a minute |
+| Pack images for other people | | `sh rom/release.sh VERSION` |
+
+[docs/development.md](docs/development.md) has the whole loop and the traps that already cost time. **For another tablet with this chip**, start with [`vendor/`](vendor), [the kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70) and `python3 debug/check.py --group chip`; the screen, touch and pins in [docs/hardware.md](docs/hardware.md) are this tablet's own.
 
 ## How it is made
 

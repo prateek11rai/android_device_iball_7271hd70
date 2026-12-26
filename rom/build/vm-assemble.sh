@@ -1,13 +1,14 @@
 #!/bin/sh
-# runs in the VM: assemble the ROM and leave system.img and the ramdisk where the Mac can see them
+# vm-assemble.sh full|slim OUT [ADB_KEY]: runs in the VM. Puts the system together, leaves system.img and files.txt
+# in OUT and the start-up files in local/port81/build. The rescue system accepts only the computer with ADB_KEY,
+# without one it accepts every computer.
 set -e
-# the rescue system accepts only the computer with this key; without the file it accepts every one
-R=$(cd "$(dirname "$0")/../.." && pwd -P); D=$R/local; KEY=; [ -f $D/adbkey.pub ] && KEY="--adb-key $D/adbkey.pub"
+R=$(cd "$(dirname "$0")/../.." && pwd -P); D=$R/local; B=$D/port81/build; WHAT=$1; OUT=$2; KEY=$3
 sudo mkdir -p /work/out; mountpoint -q /mnt/b || sudo mount -o loop,ro,noload /work/base.img /mnt/b
-sudo python3 -I $R/rom/assemble.py --base /mnt/b --base-ramdisk $D/base-bacon/rd \
-  --chip $R/vendor --ion $D/port81/build/ion/libion.so --suspend $D/port81/build/suspend/libsuspend.so \
-  --sensors $D/port81/build/sensors/sensors.mt6582.so --curl $D/port81/build/curl/libcurl.so --camadapter $D/port81/build/camadapter/libcamadapter.so --codecs $D/port81/build/codecs/libcodecs.so --ril $D/port81/build/ril/libmodem-ril.so --out /work/out \
-  --recovery $D/base-bacon/recovery/rd --restart $D/port81/build/restart/restart --busybox $D/mtk-work/ramdisk/bin/busybox $KEY
-for r in ramdisk rescue; do sudo rm -rf $D/port81/build/$r; sudo cp -r --preserve=mode,links /work/out/$r $D/port81/build/$r; done
-sudo cp /work/out/system.img $D/port81/build/system.img
-sudo cp /work/out/files.txt $D/port81/build/files.txt
+sudo python3 -I "$R/rom/assemble.py" --base /mnt/b --base-ramdisk "$D/base-bacon/rd" --chip "$R/vendor" \
+  --ion "$B/ion/libion.so" --suspend "$B/suspend/libsuspend.so" --sensors "$B/sensors/sensors.mt6582.so" \
+  --curl "$B/curl/libcurl.so" --camadapter "$B/camadapter/libcamadapter.so" --codecs "$B/codecs/libcodecs.so" \
+  --ril "$B/ril/libmodem-ril.so" --recovery "$D/base-bacon/recovery/rd" --restart "$B/restart/restart" \
+  --busybox "$D/mtk-work/ramdisk/bin/busybox" --out /work/out ${KEY:+--adb-key "$KEY"} $([ "$WHAT" = slim ] && echo --slim)
+for r in ramdisk rescue; do sudo rm -rf "$B/$r"; sudo cp -r --preserve=mode,links /work/out/$r "$B/$r"; done
+sudo cp /work/out/system.img /work/out/files.txt "$OUT/"
