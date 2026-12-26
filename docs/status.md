@@ -35,12 +35,13 @@ The goal is that every row says "Works", for the full build.
 | Bluetooth | Runs | Turns off and on; pairing was not tried |
 | GPS | Runs | `debug/tests/gps.c`: the receiver answers every second. A position needs a view of the sky |
 | Sleep | Runs | The screen goes off and on with the power key's event. Power use in deep sleep was not measured |
-| Video playback | Works in software | The chip's own decoder needs 14 functions from MediaTek's changed Android (`libgui_ext`, `libmmprofile`, `libmhalImageCodec`) |
+| Video playback | Works | The chip decodes H.264, MPEG-4 and H.263. Eight clips from 352x288 to 1920x1080 in the gallery: right picture in the overlay's and the GPU's path, no picture dropped up to 1280x720, 8 % dropped at 1920x1080 with 30 a second. `debug/tests/video.c`: 1280x720 at 78 pictures a second (software: 32), brightness equal to the software decoder's. Other formats, such as VP8, run in software |
+| Video recording, screen recording | Works | The chip encodes H.264: 1280x720 at 40 pictures a second. The files decode without an error. It only takes widths that are multiples of 16 and refuses others; `screenrecord` then uses 720x1280 |
 | FM radio | Open | Driver and library are there; LineageOS 15.1 for this base has no FM app |
-| Compass | Open | S62x. The base kernel has a driver, but it needs a closed helper program (`s62xd`) that exists only for Android 4.2 |
+| Compass | Runs | S62x, two axes. Android gets its readings and works out a direction; hard-iron offsets are learned while the tablet turns (`rom/libsensors/compass.h`, checked with simulated turns only). Whether north is north needs one real turn next to another compass |
 | Cameras: preview, photos | Works | GC2035 at the back (1600x1200), GC0329 at the front (640x480). Seen in lamplight: upright, sharp, true colours, saved the way up they were taken. Tried with the tablet upright; wide and lying flat only with a simulated motion sensor |
 | Camera app | Works | It was made for phones: here its shutter button lay under the navigation bar and the picture had stripes at the sides. [`rom/camera_app.py`](../rom/camera_app.py) fits it to this screen while building. The picture now has the full width, photos and video |
-| Cameras: video | Works | With sound, from both cameras, encoded in software. Slow: 5 to 6 pictures a second in lamplight |
+| Cameras: video | Works | With sound, from both cameras, encoded by the chip, at most 1280x720 at the back and 640x480 at the front. The back camera gives 8 pictures a second in lamplight, because it exposes that long; daylight was not tried |
 | Camera light, flash | Works | Forced and automatic flash light up the photo; the back camera sees the light. Automatic: fires while the chip is at its gain limits, stays off below them (checked by lowering its brightness target, the room was too dark for a bright scene) |
 | Cameras: other chips | Built | Some tablets of this model have an OV5648 or SP2529. Pins and supplies equal the stock kernel's; the OV5648 has another chip's picture tuning |
 | 3G: modem, SIM, signal | Works | Starts with Android. The SIM is read, the signal level follows, Settings finds three networks in 18 seconds, airplane mode turns the radio off and on. Joining was not seen: the operator refuses the test SIM as unknown (cause 2), so it is no longer active, and Android shows "emergency calls only" |
@@ -51,6 +52,6 @@ The goal is that every row says "Works", for the full build.
 
 LineageOS's own apps are all in, except: Updater (it would offer the other phone's system), the setup assistant, NFC, and Email, whose tablet screen crashes in this build because a picture is missing.
 
-Android only claims features that are at least at "Runs", so apps don't offer a compass that isn't there (`rom/system/vendor/etc/permissions/tablet_core_hardware.xml`).
+Android only claims features that are at least at "Runs", see (`rom/system/vendor/etc/permissions/tablet_core_hardware.xml`).
 
 Photo sizes are limited to what each chip really has (`rom/libcamadapter`). MediaTek's files offer up to 8 MP and enlarge the picture.

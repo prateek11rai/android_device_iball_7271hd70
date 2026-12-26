@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What this tablet has and the port supports: no compass, phone or NFC. -->
+<!-- What this tablet has and the port supports: no NFC; the phone is in etc/iball/phone.xml. -->
 <permissions>
     <feature name="android.hardware.audio.output" />
     <feature name="android.hardware.bluetooth" />
@@ -11,6 +11,7 @@
     <feature name="android.hardware.screen.landscape" />
     <feature name="android.hardware.screen.portrait" />
     <feature name="android.hardware.sensor.accelerometer" />
+    <feature name="android.hardware.sensor.compass" />
     <feature name="android.hardware.touchscreen" />
     <feature name="android.software.activities_on_secondary_displays" />
     <feature name="android.software.app_widgets" />

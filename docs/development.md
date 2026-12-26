@@ -35,6 +35,9 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 |---|---|
 | `debug/tests/sound.c` | Speaker and microphone |
 | `debug/tests/gps.c` | The GPS receiver answers |
+| `debug/tests/video.c` | The chip's video decoder and encoder: speed, and the brightness of 64 fields to compare with the software codec |
+| `screenrecord /sdcard/x.mp4`, then `ffmpeg -v error -i x.mp4 -f null -` on the computer | The encoder's file has no damage |
+| `debug/tests/sensors.c`, `compass_sim.c` | Raw sensor values; the compass's learning with made-up turns |
 | `debug/tests/cameras.c` | Which camera chips are there. Stop `cameraserver` first |
 | `echo -wdout 65 1 > /sys/devices/virtual/misc/mtgpio/pin` with the back camera's preview open | The back camera, also when the tablet lies on it: the light shines into the picture. Write 0 afterwards |
 | `echo 1000 > /sys/class/timed_output/vibrator/enable` while reading the motion sensor | Vibration |
@@ -50,6 +53,9 @@ Programs for the tablet are built without an NDK: compile with clang for `armv7a
 - **A library loaded by Android's main process can stop the whole system.** MediaTek's GPS library waits forever when `mnld` isn't running; an old sensor library makes the process abort. Try a new one in a separate program first, as `debug/tests/gps.c` does.
 - **MediaTek's files come in sets.** The scaler library of the 15.1 set talks to a kernel interface that this kernel doesn't have, and four camera libraries need files that were never published. The set for LineageOS 14.1 fits, see `vendor/README.md`.
 - **The camera files expect Android 7's insides.** Buffers, callbacks and some functions differ in 8.1. `rom/libcamadapter/adapter.c` translates; a crash in `cameraserver` usually means that something is missing there.
+- **The video files are of two ages.** The decoder is from the Android 5 set, the driver below it from the Android 6 set, and every MT6582 port has this pair. That is why they decode in software. `rom/libcodecs/codecs.c` answers what the driver gets wrong, and `DECODER_CODE` in `rom/assemble.py` lists the changed instructions.
+- **The kernel can't map an ION buffer by its normal address** for the picture converter (`M4U ... Bad address`). Give it the hardware address.
+- **Compiled files live in `/system/lib`**, not `/system/vendor/lib`, even most of MediaTek's. A test copy in the wrong place is never loaded: check `/proc/PID/maps`.
 - **Don't keep `/system` writable longer than needed.** Android's own tools then leave compiled copies in `/system/framework/oat`. `update.py --thorough` finds and removes them.
 - **Android's own `dd` has no `conv=notrunc`** and stops with an error. Use `/sbin/busybox dd`, and never hide its messages.
 - **`adb` forgets that it was root** after a lost connection. `adb root` again before trusting an empty answer.

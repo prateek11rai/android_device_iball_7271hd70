@@ -36,7 +36,7 @@ The 4.2 driver passes positions on unchanged, and so does the new one. The 4.4 d
 | Volume up, volume down | GPIO 75 and GPIO 167, pulled up, each key shorts its pin to ground (keypad codes 0 and 1). The power chip's reset line is Home in the stock 4.2 kernel and volume down in the 4.4 one; no button is known to use it |
 | Power key | Power chip (MT6323) |
 | Motion sensor | Bosch BMA222E (ID 0xF8), I2C bus 2, address 0x18, direction 6 in the stock kernel, no switched supply. Stock Android counts the upright tablet as its normal position (`ro.sf.hwrotation=270`); the port counts the wide one, so it needs direction 5. The stock driver accepts chip IDs 0x03, 0xF8 and 0xF9 |
-| Compass | S62x, I2C bus 2, address 0x0e |
+| Compass | S62x, I2C bus 2, address 0x0e, ID registers 0x00 = 0x21 and 0x01 = 0x10. Two axes only. Direction 6 in the stock kernel, 5 here, like the motion sensor |
 | Cameras | See [below](#cameras) |
 | Headphone detection | GPIO 15 |
 | GPS | In the MT6627 radio chip, reached through `/dev/stpgps`; amplifier on GPIO 8 |

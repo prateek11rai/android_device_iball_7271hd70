@@ -28,10 +28,10 @@ There is no release of the port yet; the releases page only has [iBall's origina
 
 | | |
 |---|---|
-| **Works** | Screen, touch, rotation, graphics, both cameras with flash and video, Wi-Fi, speaker, microphone, vibration, power key, battery and charging, 3G modem with SIM, signal and network search |
-| **Runs, not fully checked** | Bluetooth, GPS, headphones, sleep, file transfer over USB |
+| **Works** | Screen, touch, rotation, graphics, both cameras with flash and video, video playback and recording in hardware, Wi-Fi, speaker, microphone, vibration, power key, battery and charging, 3G modem with SIM, signal and network search |
+| **Runs, not fully checked** | Compass, Bluetooth, GPS, headphones, sleep, file transfer over USB |
 | **Built, not tried** | Calls, SMS, SD card, USB sticks |
-| **Doesn't work yet** | Mobile data, compass, FM radio, hardware video decoding |
+| **Doesn't work yet** | Mobile data, FM radio |
 
 [docs/status.md](docs/status.md) lists every part, how it was checked and what is known about it. The home screen is there about a minute after a restart.
 
