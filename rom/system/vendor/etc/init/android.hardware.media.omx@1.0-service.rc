@@ -1,0 +1,7 @@
+# LineageOS's own, plus the group "media", which may use the chip's video hardware.
+service mediacodec /vendor/bin/hw/android.hardware.media.omx@1.0-service
+    class main
+    user mediacodec
+    group camera drmrpc mediadrm media system
+    ioprio rt 4
+    writepid /dev/cpuset/foreground/tasks

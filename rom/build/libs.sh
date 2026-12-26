@@ -15,6 +15,8 @@ lib libsensors/sensors.c sensors sensors.mt6582.so -mcpu=cortex-a7 -mthumb -mflo
 lib libcurl/curl.c curl libcurl.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -Os -fvisibility=hidden
 LINK="lib/libdl.so lib/libui.so"
 lib libcamadapter/adapter.c camadapter libcamadapter.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -O2 -Wextra -Werror
+LINK="lib/libui.so vendor/lib/libvcodecdrv.so vendor/lib/libdpframework.so vendor/lib/libgralloc_extra.so vendor/lib/libion_mtk.so"
+lib libcodecs/codecs.c codecs libcodecs.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -O2 -Wextra -Werror -fvisibility=hidden
 A=$R/local/android-src; H=$A/bionic/libc # Google's sources and headers, see rom/inputs/prepare.sh
 LINK="vendor/lib/libril.so vendor/lib/librilutils.so lib/libcutils.so"
 lib libril/modem.c ril libmodem-ril.so --target=armv7a-linux-androideabi27 -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -Os \

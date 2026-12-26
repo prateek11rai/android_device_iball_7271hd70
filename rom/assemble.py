@@ -6,7 +6,7 @@ own drivers, and adds this chip's compiled files plus the settings in rom/.
 
   assemble.py --base MOUNTED_SYSTEM --base-ramdisk DIR --chip CHIP_FILES
               --ion LIBION --suspend LIBSUSPEND --sensors LIBSENSORS --curl LIBCURL
-              --camadapter LIBCAMADAPTER --ril LIBMODEM_RIL --recovery RECOVERY_FILES
+              --camadapter LIBCAMADAPTER --codecs LIBCODECS --ril LIBMODEM_RIL --recovery RECOVERY_FILES
               --restart PROGRAM --busybox FILE --out DIR [--adb-key KEY.pub]
 
 It leaves system.img, ramdisk/ for the boot slot and rescue/ for the recovery
@@ -35,6 +35,36 @@ CHIP_ROOTS = (
     "lib/hw/gralloc.mt6582.so", "lib/hw/hwcomposer.mt6582.so", "lib/hw/lights.default.so",
     "lib/hw/audio.primary.mt6582.so", "lib/libbt-vendor.so", "lib/hw/gps.default.so", "xbin/mnld",
     "lib/hw/camera.mt6582.so", "lib/libcam_platform.so", "lib/libcam.device1.so",
+    "lib/libstagefrighthw.so", "lib/libMtkOmxCore.so", "lib/libMtkOmxVdec.so", "lib/libMtkOmxVenc.so",
+)
+# Never published. rom/libcodecs has what the video decoder needs of them, under the first name.
+CODECS = "libcodecs.so"
+MISSING = ("libgui_ext.so", "libmmprofile.so", "libmhalImageCodec.so")
+# What the video decoder calls and rom/libcodecs answers first, under a name that starts with x.
+DECODER_CALLS = (
+    b"eVDecDrvGetParam", b"eVDecDrvQueryCapability", b"gralloc_extra_query", b"ion_mmap", b"ion_munmap",
+    b"_ZN12DpBlitStream12setDstBufferEPPvS1_Pjj",
+    b"_ZN12DpBlitStream12setDstConfigEiiii13DP_COLOR_ENUM15DP_PROFILE_ENUM17DpInterlaceFormatP6DpRect8DpSecureb",
+)
+# Its code for pictures that go to the screen: place, old and new bytes, why. See rom/libcodecs.
+DECODER_CODE = (
+    (0x80BA, "1c50", "1c20", "keep decoded pictures in own memory"),
+    (0x80A2, "2857", "2827", "convert them for the screen"),
+    (0x13882, "2323", "24e0", "tell Android that they are YV12"),
+    (0x14182, "cb69012b37d1", "d4f8fc2100bf", "own memory: as large as the decoder needs, not as the screen's buffer"),
+    (0x141C2, "f1f784e9", "aff30080", "don't clear the screen's buffer with that size"),
+    (0x141CC, "f1f77ee9", "aff30080", "the same for its brightness"),
+    (0xCD3A, "1dd1", "00bf", "converter: use the hardware's address, it can't map these buffers itself"),
+    (0xCDFC, "0fd1", "00bf", "the same, second format"),
+    (0xCE3E, "0fd1", "00bf", "the same, third format"),
+    (0xCF36, "012f", "bf42", "the same for the target"),
+    (0xCF5A, "2bd1", "00bf", "the same for the target"),
+)
+# The video encoder rounds a width that is no multiple of 16, then writes a damaged file. Refuse it instead.
+ENCODER_CODE = (
+    (0x703A, "0f37", "00bf", "don't round the width"),
+    (0x7044, "27f00f06", "3e0720d1", "leave with an error if it isn't a multiple of 16"),
+    (0x704C, "6e437008", "6f437808", "size of a picture from the width as it is"),
 )
 LIST = "etc/port-files.txt"  # what is installed, see list_files()
 OLDER = "lineage-14.1"  # files in here go before those with the same name, see vendor/README.md
@@ -42,6 +72,7 @@ OLDER = "lineage-14.1"  # files in here go before those with the same name, see 
 RADIO_FILES = (
     "bin/wmt_loader", "bin/6620_launcher", "etc/firmware/ROMv1_patch_1_0_hdr.bin",
     "etc/firmware/ROMv1_patch_1_1_hdr.bin", "etc/firmware/WIFI_RAM_CODE_SOC", "etc/firmware/WMT_SOC.cfg",
+    "etc/mtk_omx_core.cfg",  # which library has which video codec
     "bin/ccci_fsd", "bin/ccci_mdinit",  # 3G: the modem's files and its start
 )
 VENDOR_DIRS = ("lib/hw/",)  # libMali opens /system/lib/egl by its full path
@@ -140,7 +171,7 @@ def add_chip_files(system: Path, chip: Path) -> None:
             continue
         done.add(name)
         for need in undefined(chip_file(chip, name)):
-            if need not in here:
+            if need not in here and need not in MISSING:
                 if not chip_file(chip, f"lib/{need}").exists():
                     raise SystemExit(f"{name} needs {need}, which is in neither tree")
                 todo.append(f"lib/{need}")
@@ -155,7 +186,7 @@ def add_chip_files(system: Path, chip: Path) -> None:
 
 
 def patch_text(path: Path, old: bytes, new: bytes, times: int) -> None:
-    """Replace a whole string inside a compiled file by a shorter one."""
+    """Replace a whole string inside a compiled file by one that is not longer."""
     data = path.read_bytes()
     if data.count(b"\0" + old + b"\0") != times or len(new) > len(old):
         raise SystemExit(f"{path.name}: {old.decode()} not found {times} times")
@@ -185,8 +216,30 @@ def patch_cameras(path: Path) -> None:
         file.write(data.replace(turned + view, bytes(len(turned)) + view))
 
 
+def patch_decoder(path: Path) -> None:
+    """The video decoder: send some calls to rom/libcodecs and hand pictures to the screen in a format apps can use."""
+    for name in MISSING:
+        patch_text(path, name.encode(), CODECS.encode(), 1)
+    for call in DECODER_CALLS:
+        patch_text(path, call, b"x" + call[1:], 1)
+    patch_code(path, DECODER_CODE)
+
+
+def patch_code(path: Path, places: tuple[tuple[int, str, str, str], ...]) -> None:
+    """Change instructions, only where the expected ones are."""
+    data = bytearray(path.read_bytes())
+    for at, old, new, why in places:
+        before, after = bytes.fromhex(old), bytes.fromhex(new)
+        if data[at:at + len(before)] != before or len(after) != len(before):
+            raise SystemExit(f"{path.name}: other code at {at:#x} ({why})")
+        data[at:at + len(after)] = after
+    path.write_bytes(data)
+
+
 def patch_libraries(system: Path) -> None:
     patch_cameras(system / "lib/libcameracustom.so")
+    patch_decoder(system / "lib/libMtkOmxVdec.so")
+    patch_code(system / "lib/libMtkOmxVenc.so", ENCODER_CODE)
     # The zygote refuses to fork with an unknown file open, and the GPU files open /proc/ged.
     patch_text(system / "lib/libandroid_runtime.so", b"/dev/dri/renderD129", b"/proc/ged", 1)
     # Android turns Wi-Fi on by naming a firmware; this chip has a device file that takes "1".
@@ -261,6 +314,7 @@ def assemble(args: argparse.Namespace) -> None:
         install(args.sensors, system / "vendor/lib/hw/sensors.mt6582.so", "vendor_file")
         install(args.curl, system / "lib/libcurl.so", "system_file")
         install(args.camadapter, system / "lib/libcamadapter.so", "system_file")
+        install(args.codecs, system / "lib" / CODECS, "system_file")
         install(args.ril, system / "vendor/lib/libmodem-ril.so", "vendor_file")
         add_chip_files(system, args.chip)
         patch_libraries(system)
@@ -341,7 +395,7 @@ def rescue(args: argparse.Namespace) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl", "--camadapter", "--ril",
+    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl", "--camadapter", "--codecs", "--ril",
                  "--recovery", "--restart", "--busybox", "--out"):
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")

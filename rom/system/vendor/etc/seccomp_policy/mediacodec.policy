@@ -1,0 +1,11 @@
+# device specific syscalls
+# extension of services/mediacodec/minijail/seccomp_policy/mediacodec-seccomp-arm.policy
+pselect6: 1
+eventfd2: 1
+sendto: 1
+recvfrom: 1
+_llseek: 1
+# MediaTek's codecs look at their own priority and at the size of the memory
+sched_getparam: 1
+sysinfo: 1
+fsync: 1

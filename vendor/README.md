@@ -11,4 +11,8 @@ Except for `lineage-14.1/`, they come unchanged from [`android_vendor_highscreen
 | `libdpframework.so` | The picture scaler. The newer one needs a kernel interface (`/proc/mtk_cmdq`) that this kernel doesn't have |
 | `lib3a.so`, `libfeatureio.so`, `libimageio.so`, `libimageio_plat_drv.so` | Camera. The newer ones need further files that were never published |
 
-One file is changed while building: `libcameracustom.so`, MediaTek's list of camera chips, gets the names of this tablet's chips and their direction (`patch_cameras` in `rom/assemble.py`).
+Three files are changed while building, by `rom/assemble.py`:
+
+- `libcameracustom.so`, MediaTek's list of camera chips, gets the names of this tablet's chips and their direction (`patch_cameras`).
+- `libMtkOmxVdec.so`, the video decoder, calls `rom/libcodecs` and hands over pictures that the GPU can read (`patch_decoder`).
+- `libMtkOmxVenc.so`, the video encoder, refuses widths that it would damage (`ENCODER_CODE`).
