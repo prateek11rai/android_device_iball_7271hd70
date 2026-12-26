@@ -1,5 +1,3 @@
-# Silead's touch firmware, generated from your own stock image
-gslx680_fw.h
 
 # Stock firmware, backups and build output never belong here
 *.img
@@ -15,3 +13,6 @@ __pycache__/
 
 # Working files: backups with this tablet's IMEI and calibration, firmware, ROM images, logs
 /local
+
+# The closed chip files are meant to be here
+!/vendor/**

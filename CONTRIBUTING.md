@@ -14,7 +14,7 @@ Issues, logs and pull requests are public. Leave out:
 
 - backups, or any file taken from one: they hold your tablet's IMEI and calibration data;
 - IMEI, serial number, Wi-Fi names and addresses. `dmesg` and `logcat` can contain them, so read a log before you attach it;
-- stock firmware, MediaTek's closed files, and Silead's touch firmware (`gslx680_fw.h`).
+- complete stock firmware packages.
 
 ## Send a change
 
@@ -24,7 +24,7 @@ Issues, logs and pull requests are public. Leave out:
 4. Update [docs/status.md](docs/status.md) in the same pull request, in its own words: "builds", "runs" and "works" are different claims.
 5. Say what you tested, and on which tablet. "Not tested on a tablet" is fine when it is said.
 
-Kernel changes are made in the kernel clone and exported again as patches; please don't edit the patch files by hand.
+Kernel changes go to [the kernel repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70).
 
 **Style:** plain English in documents, short comments, Python with the standard library and exact type annotations, one topic per commit.
 
@@ -36,7 +36,7 @@ Two installs: a standard one with full hardware support, and later a slim one fo
 
 ## Licence of your contribution
 
-What you send is under the licence of the part you change: GPL 2.0 for `kernel/patches/`, Apache 2.0 for everything else. Only send work that you may share under it, and keep the origin and authors of code you took from elsewhere.
+What you send is under the licence of the part you change: GPL 2.0 for [the kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70), Apache 2.0 for this repository. Only send work that you may share under it, and keep the origin and authors of code you took from elsewhere.
 
 ## Security problems
 

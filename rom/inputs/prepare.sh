@@ -5,7 +5,7 @@
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd -P)
 ZIP=$(realpath "$1"); FW=$(realpath "$2"); cd "$R"
-B=local/base-bacon; I=local/kernel-info; W=local/mtk-work; V=local/port81/vendor
+B=local/base-bacon; I=local/kernel-info; W=local/mtk-work
 KERNEL=${KERNEL:-$R/local/kernel}; VOLUME=${VOLUME:-ksrc}
 export PYTHONDONTWRITEBYTECODE=1
 say() { printf '\n== %s\n' "$*"; }
@@ -44,21 +44,15 @@ if [ ! -f $B/recovery/rd/init ]; then
   unpack $B/recovery/recovery.img $B/recovery/rd
 fi
 
-say "Files for this chip"
-fetch $V https://github.com/DeVviL/android_vendor_highscreen_giraffe df35c1455e1e7ca9ae88c256f7c504950449d990
-
-say "Stock kernel, for the touch firmware and to compare drivers"
+say "Stock kernel, to compare drivers"
 [ -f $I/kk-boot.img ] || { unzip -p "$FW" '*/Firmware/boot.img' > $I/kk-boot.part; mv $I/kk-boot.part $I/kk-boot.img; }
 [ -f $I/kk.elf ] || python3 kernel/tools/make_elf.py $I/kk-boot.img $I/kk.elf
 
-say "Our kernel: the base commit plus kernel/patches"
-if [ ! -d "$KERNEL/.git" ]; then
-  fetch "$KERNEL" https://github.com/DeVviL/android_kernel_mediatek_giraffe 0098cf45910887acf06610755c672937a84bde31
-  git -C "$KERNEL" checkout -q -b iball-7271hd70
-  git -C "$KERNEL" am -q "$R"/kernel/patches/*.patch
-fi
-F=$KERNEL/drivers/input/touchscreen/mediatek/gslx680/gslx680_fw.h
-[ -f "$F" ] || python3 kernel/tools/extract_touch_firmware.py $I/kk-boot.img "$F"
+say "Our kernel"
+[ -d "$KERNEL/.git" ] || fetch "$KERNEL" https://github.com/prateek11rai/android_kernel_iball_7271hd70 "$(cat kernel/COMMIT)"
+# sync-build.sh compares with the commit our changes start from
+git -C "$KERNEL" cat-file -e 0098cf45910887acf06610755c672937a84bde31 2>/dev/null ||
+  git -C "$KERNEL" fetch -q --depth 1 origin 0098cf45910887acf06610755c672937a84bde31
 if ! vm run --rm -v "$VOLUME:/k" kb test -f /k/Makefile; then
   git -C "$KERNEL" archive HEAD | vm run --rm -i -v "$VOLUME:/k" kb tar xf - -C /k
 fi

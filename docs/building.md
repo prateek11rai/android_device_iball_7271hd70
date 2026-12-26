@@ -21,7 +21,7 @@ brew install colima docker llvm brotli android-platform-tools
 
 LineageOS no longer hosts builds this old. The copy was checked with [LineageOS's own public key](https://github.com/LineageOS/update_verifier), and `rom/inputs/ota_sig.py` repeats that check.
 
-The firmware is only read, never installed. Two things come out of its `boot.img`: the touch chip's firmware and the stock kernel that our drivers are compared with.
+The firmware is only read, never installed. Its stock kernel is what our drivers are compared with.
 
 ## 2. Prepare, once
 
@@ -33,8 +33,7 @@ It checks both files, starts the Linux machine, unpacks LineageOS, and fetches t
 
 | What | From |
 |---|---|
-| Kernel for the Highscreen Zera F, then our patches on top | [`android_kernel_mediatek_giraffe`](https://github.com/DeVviL/android_kernel_mediatek_giraffe) at `0098cf45` |
-| Closed graphics, sound and radio files for this chip | [`android_vendor_highscreen_giraffe`](https://github.com/DeVviL/android_vendor_highscreen_giraffe) at `df35c145` |
+| [Our kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70), at the commit in [`kernel/COMMIT`](../kernel/COMMIT) | GitHub |
 | Compiler | Ubuntu 16.04 with `gcc-arm-none-eabi`, see [`kernel/build/Dockerfile`](../kernel/build/Dockerfile) |
 | busybox for the rescue system | Docker's official image `busybox:1.36-musl` for 32-bit ARM |
 

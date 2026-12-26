@@ -45,7 +45,7 @@ The 4.2 driver passes positions on unchanged, and so does the new one. The 4.4 d
 
 The stock panel driver says that it has a serial control link (DBI), and never uses it. The new one says none, because this kernel would set the link up before the display registers are mapped, and stop.
 
-The base phone uses GPIO 9 for camera power and GPIO 118 for its speaker amplifier. Both do something else here, which is why the first kernel patch lets camera code be left out.
+The base phone uses GPIO 9 for camera power and GPIO 118 for its speaker amplifier. Both do something else here, which is why the first kernel change lets camera code be left out.
 
 ## Storage
 
@@ -83,7 +83,7 @@ It also means that any app could do the same, so don't install apps you don't tr
 
 ## Log of a failed start
 
-The 4.2 kernel keeps its log in on-chip memory at 0x0010dc00, which survives a restart, and shows the previous one as `/proc/last_kmsg`. Kernel patch 9 writes the new kernel's log there in the same format.
+The 4.2 kernel keeps its log in on-chip memory at 0x0010dc00, which survives a restart, and shows the previous one as `/proc/last_kmsg`. Kernel change 9 writes the new kernel's log there in the same format.
 
 | Offset | Content |
 |---|---|

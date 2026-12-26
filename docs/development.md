@@ -22,7 +22,7 @@ When Android hasn't finished starting after 10 minutes, the tablet restarts into
 | Rescue system, when it changed | `python3 install/install.py local/port81/build --rescue-only` | 1 min |
 | Read | `adb shell dmesg`, `adb logcat` | |
 
-The kernel is a git clone in `local/kernel`; set `KERNEL` to use another one. Commit changes there first. Export the patches afterwards, from inside the clone: `git format-patch 0098cf45 -o ../../kernel/patches`.
+The kernel is a git clone of [our kernel repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70) in `local/kernel`; set `KERNEL` to use another one. Commit changes there first. After pushing them, write the new commit into `kernel/COMMIT`.
 
 The first installation replaces Android 4.2 and needs `--backup` and `--replace-android`. `install/restore.py` puts the original back.
 

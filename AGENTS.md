@@ -20,7 +20,8 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 
 | Path | What to know |
 |---|---|
-| `kernel/patches/` | `git format-patch` output on top of `DeVviL/android_kernel_mediatek_giraffe`, branch `lineage-15.1`, commit `0098cf45`. Change the kernel in a clone and export again; don't edit patches by hand |
+| `kernel/COMMIT` | The commit of [our kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70) that the build uses. Change the kernel there (clone in `local/kernel`), push it, then put the new commit here |
+| `vendor/` | MediaTek's closed files, used by `rom/assemble.py`. From `DeVviL/android_vendor_highscreen_giraffe` at `df35c145`; don't edit them |
 | `kernel/build/`, `kernel/tools/` | Compile in the Linux VM; read the stock kernel and compare drivers with it |
 | `rom/build.sh` | One command for all images. `rom/inputs/prepare.sh` gets the inputs first, once |
 | `rom/assemble.py` | Turns a finished LineageOS 15.1 for another 32-bit phone into one for this tablet. `rom/ramdisk/`, `rom/rescue/` and `rom/system/` hold the files it adds, `rom/lib*/` the small libraries written for it |
@@ -46,8 +47,8 @@ Move the old `zImage` away before a build. Otherwise a failed build leaves the c
 - **Ask before erasing** apps and files or replacing the start-up pictures. A new system without `--wipe` keeps apps and files.
 - **Keep the way back.** The original Android 4.2 can be restored with `install/restore.py`. Never touch the backup.
 - **Raw offsets.** Nothing in the kernel may write to a raw eMMC address before the partition table in its log matches `docs/hardware.md`. A wrong start value once moved every access by 8 MB.
-- **Never commit** stock firmware, backups, files taken from them, `gslx680_fw.h`, serial numbers or IMEIs.
+- **Never commit** backups or anything from a tablet's own storage: IMEI, calibration, serial numbers, `/data/nvram`. Closed files are allowed only in `vendor/`; note there where they come from.
 - **Say what was tested and where**, in the words of `docs/status.md`. "Builds", "matches stock", "runs" and "works" are different claims, and a simulated test is not a real one. Update `docs/status.md` in the same commit as the change.
 - Plain English in the docs, short comments in code, exact type annotations in Python.
-- Kernel code is GPL 2.0 and keeps its origin in the file header. Everything else is Apache 2.0.
+- Kernel code is GPL 2.0 and keeps its origin in the file header. `vendor/` keeps its makers' terms. Everything else is Apache 2.0.
 - Commit in logical steps. Push only when the owner has said so.

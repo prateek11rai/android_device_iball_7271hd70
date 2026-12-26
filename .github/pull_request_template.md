@@ -6,4 +6,4 @@
 
 - [ ] The checks from AGENTS.md for what I changed pass
 - [ ] docs/status.md is up to date
-- [ ] No firmware, backup, IMEI, serial number or closed file is included
+- [ ] No backup, IMEI, serial number or calibration data is included

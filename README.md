@@ -6,7 +6,7 @@
   <img alt="LineageOS 15.1" src="https://img.shields.io/badge/LineageOS-15.1-167c80?logo=lineageos&logoColor=white">
   <img alt="Linux 3.10" src="https://img.shields.io/badge/Linux-3.10-333333?logo=linux&logoColor=white">
   <img alt="MediaTek MT8312" src="https://img.shields.io/badge/MediaTek-MT8312-ec9430?logo=mediatek&logoColor=white">
-  <a href="#licence"><img alt="Licence: Apache 2.0, kernel patches GPL 2.0" src="https://img.shields.io/badge/licence-Apache%202.0%20%2B%20GPL%202.0-4a5f5a"></a>
+  <a href="#licence"><img alt="Licence: Apache 2.0, kernel GPL 2.0" src="https://img.shields.io/badge/licence-Apache%202.0%20%2B%20GPL%202.0-4a5f5a"></a>
 </p>
 
 # LineageOS 15.1 for the iBall Slide 3G 7271-HD70
@@ -37,17 +37,18 @@ Most of Android is the same everywhere, though. So this project takes a **finish
 
 | Image | What it is | Where it comes from |
 |---|---|---|
-| `boot.img` | The Linux kernel with the drivers, and the files Android starts from | The kernel is compiled here, from a kernel for a phone with nearly the same chip plus the [patches](kernel/patches). The start-up files are LineageOS's with [our settings](rom/ramdisk) |
+| `boot.img` | The Linux kernel with the drivers, and the files Android starts from | The kernel is compiled here, from a kernel for a phone with nearly the same chip [plus our changes](https://github.com/prateek11rai/android_kernel_iball_7271hd70). The start-up files are LineageOS's with [our settings](rom/ramdisk) |
 | `system.img` | Android itself | LineageOS for the OnePlus One, without that phone's drivers, with the closed graphics, sound and radio files for this chip and [four small libraries](rom) written here |
 | `rescue.img` | A small system in the recovery slot, for installing and repairing over USB | The same kernel, with parts of LineageOS's recovery |
 
-This repository holds only the recipe: patches, settings, small libraries and scripts. The build downloads the rest from its original source.
+This repository holds the recipe, the small libraries and the closed chip files. The build downloads the kernel and LineageOS.
 
 ## What is where
 
 | Folder | What it is for |
 |---|---|
-| [`kernel/`](kernel) | The kernel patches, the build, and tools that compare our drivers with the stock ones |
+| [`kernel/`](kernel) | Builds [our kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70), which has its own repository, and compares our drivers with the stock ones |
+| [`vendor/`](vendor) | MediaTek's closed files for this chip |
 | [`rom/`](rom) | Turns the OnePlus One's LineageOS into this tablet's, and makes the images |
 | [`install/`](install) | Runs on your computer with the tablet on USB: backup, install, update, restore |
 | [`debug/`](debug) | Hardware tests, and the tiny test system from the time before Android started. You don't need it to build or install |
@@ -76,13 +77,13 @@ You need a Mac with [Homebrew](https://brew.sh) and the tablet with its original
 
 ## Questions
 
-**Why no ready-made download?** The images contain MediaTek's closed drivers and Silead's touch firmware, which this project has no right to share. The build fetches them, or takes them out of the official firmware, on your own computer.
+**Is there a ready-made download?** Not yet. It comes with the first full release.
 
-**Why does the build use one exact commit of the kernel?** Patches describe changes to exact lines, so they only fit the version they were made for. `prepare.sh` fetches it for you.
+**Why does the build use one exact commit of the kernel?** So that everyone who builds the same version of this repository gets the same kernel. The commit is in [`kernel/COMMIT`](kernel/COMMIT).
 
 **Why Android 8.1 and not newer?** The kernel and the closed chip files come from a port of 8.1 to a phone with nearly the same chip. Nobody has tried them with a newer one here.
 
-**Does it run on other tablets?** No. Even other iBall Slide models have another screen and touch chip, and a wrong image may leave them unable to start. The patches for the MT6582 family can help other ports.
+**Does it run on other tablets?** No. Even other iBall Slide models have another screen and touch chip, and a wrong image may leave them unable to start. Much of the kernel and the chip files can help other tablets and phones with an MT6582 family chip.
 
 ## Contributing
 
@@ -90,9 +91,9 @@ The most useful thing is a report from a second tablet. [CONTRIBUTING.md](CONTRI
 
 ## Licence
 
-- Everything except the kernel patches: [Apache License 2.0](LICENSE).
-- The kernel patches: [GPL 2.0](kernel/patches/COPYING), like the kernel. The touch filter in patch 4, `gsl_point_id.c`, is Silead's code as other makers published it in their GPL kernels; the file itself has no licence header.
-- LineageOS, the closed chip files and the stock firmware are not in this repository and keep their own terms.
+- Everything except `vendor/`: [Apache License 2.0](LICENSE).
+- [The kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70): GPL 2.0. Its touch filter `gsl_point_id.c` is Silead's code as other makers published it in their GPL kernels, without a licence header, and its touch firmware is Silead's.
+- `vendor/` belongs to MediaTek and its suppliers and is under no open licence. LineageOS keeps its own terms.
 
 ## Thanks
 
