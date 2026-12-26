@@ -13,7 +13,7 @@ LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 Media
 3. [`docs/hardware.md`](docs/hardware.md): pins, addresses, storage layout. Read it before touching a driver.
 4. [`docs/upstream.md`](docs/upstream.md): what could be offered to other projects.
 
-Then ask the tablet which system it runs: `adb shell getprop ro.build.version.release`. 4.2.2 is the stock system, 8.1.0 is the port.
+Then ask the tablet which system it runs: `adb shell getprop ro.build.version.release`. 8.1.0 is the port, 4.2.2 the stock system; nothing at all means the rescue system.
 
 ## Layout
 
@@ -38,9 +38,10 @@ Move the old `zImage` away before a build. Otherwise a failed build leaves the c
 
 ## Rules
 
-- **Hands-free.** The owner can't be asked to hold buttons. Every step on the tablet has to start over USB and return to Android 4.2 by itself, including when it fails.
+- **Hands-free.** The owner can't be asked to hold buttons. Every step on the tablet has to start over USB, and a failed one has to end in the rescue system by itself.
 - **Backup first.** Write nothing to `boot`, `nvram`, `protect_f`, `protect_s`, `pro_info`, `uboot` or the preloader before a checked copy of the whole storage exists. The storage app only writes inside the recovery slot; keep it so.
-- **Ask before replacing Android 4.2** or the start-up pictures. Until then only the recovery slot and `iball81/` change.
+- **Ask before erasing** apps and files or replacing the start-up pictures. A new system without `--wipe` keeps apps and files.
+- **Keep the way back.** The original Android 4.2 can be restored with `tools/restore.py`. Never touch the backup.
 - **Raw offsets.** Nothing in the kernel may write to a raw eMMC address before the partition table in its log matches `docs/hardware.md`. A wrong start value once moved every access by 8 MB.
 - **Never commit** stock firmware, backups, files taken from them, `gslx680_fw.h`, serial numbers or IMEIs.
 - **Say what was tested and where**, in the words of `docs/status.md`. "Builds", "matches stock", "runs" and "works" are different claims, and a simulated test is not a real one. Update `docs/status.md` in the same commit as the change.

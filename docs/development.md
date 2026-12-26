@@ -4,28 +4,27 @@ This is the loop used on macOS with a Linux VM. The scripts are in [`extras/`](.
 
 ## The two systems on the tablet
 
-| | Stock Android 4.2.2 | LineageOS 15.1, trial |
+| | LineageOS 15.1 | Rescue system |
 |---|---|---|
-| Where it is | Internal storage; never changed | Files in `/storage/sdcard0/iball81/`, started by the image in the recovery slot |
-| How to start it | `adb reboot` from LineageOS, about 60 seconds | `adb reboot recovery` from 4.2, 70 to 95 seconds |
-| adb | Shell user | Root |
-| How to tell | `adb shell getprop ro.build.version.release` says 4.2.2 | says 8.1.0 |
+| Where it is | Boot slot, and the partitions `p5` (system), `p6` (cache), `p7` (apps and files) | Recovery slot; runs from memory and mounts nothing |
+| How to start it | Turn the tablet on; from rescue `adb shell restart` | `adb reboot recovery`; from rescue `adb shell restart recovery` |
+| adb | After `adb root`, root | Root |
+| How to tell | `adb shell getprop ro.build.version.release` says 8.1.0 | `adb devices` says `recovery` |
 
-A trial start goes back to 4.2 by itself: after 12 minutes, unless `extras/hold.sh MINUTES` asks for more, and also when Android never finishes starting. Without USB power it stays on, so the tablet can be used by hand.
-
-LineageOS sees that folder as `/hostfs/iball81`. Everything else in internal storage is locked against writing.
+When Android hasn't finished starting after 10 minutes, the tablet restarts into the rescue system by itself (`rom/ramdisk/first.sh`). The rescue system goes back to Android after 15 minutes in which nobody touched `/tmp/alive`. So a bad build can always be repaired over USB, without buttons.
 
 ## Change something and try it
 
 | Step | Command | Time |
 |---|---|---|
-| Kernel | Commit in the kernel clone, move the old `local/mtk-work/zImage` away, `sh extras/kernel-build/check.sh` | 15 s |
-| System | `colima ssh -p rom -- sh -c "sh $PWD/extras/vm-assemble.sh && sh $PWD/extras/vm-overlay.sh"` | 15 s |
-| Install, from 4.2 | `sh extras/push81.sh`: sends the changed files and writes the recovery slot | 10 s |
-| Start | `sh extras/try81.sh 95`, then `sh extras/hold.sh 60` | 95 s |
-| Read | `/hostfs/iball81/log/`: `kernel.txt`, `logcat.txt`, `state.txt`, `display.txt`, `input.txt`; the run before is in `log.old` | |
+| Build | `sh extras/build.sh`, after a kernel change `sh extras/build.sh --kernel` | 20 to 40 s |
+| Install and start | `python3 tools/install.py local/port81/build`; apps and files stay | 3 to 4 min |
+| Rescue system, when it changed | `python3 tools/install.py local/port81/build --rescue-only` | 1 min |
+| Read | `adb shell dmesg`, `adb logcat` | |
 
-After a kernel change, export the patches again: `git format-patch 0098cf45 -o ../patches/kernel`.
+Kernel changes have to be committed in the kernel clone first. Export the patches afterwards: `git format-patch 0098cf45 -o ../patches/kernel`.
+
+The first installation replaces Android 4.2 and needs `--backup` and `--replace-android`. `tools/restore.py` puts the original back.
 
 ## Tests that need nobody at the tablet
 
@@ -35,7 +34,7 @@ After a kernel change, export the patches again: `git format-patch 0098cf45 -o .
 | `extras/selftest/gps.c` | The GPS receiver answers |
 | `echo 1000 > /sys/class/timed_output/vibrator/enable` while reading the motion sensor | Vibration |
 | `extras/turn_test.sh` | Android turns the picture and injected taps. It does **not** prove the drivers' own directions |
-| `extras/strokes.py touch.bin` | Lists what a real finger did. This is the proof for touch. Recording shows what was typed, **passwords too**, so it is off: create an empty `iball81/strokes` before a start to record `touch.bin` and `keys.bin` once, and delete them afterwards |
+| `cat /dev/input/eventN > FILE`, then `extras/strokes.py FILE` | Lists what a real finger did. This is the proof for touch. It also shows what was typed, **passwords too**: record only for a test, and delete the file |
 
 Programs for the tablet are built without an NDK: compile with clang for `armv7a-linux-androideabi`, then link in the VM with `extras/vm-program.sh`.
 
@@ -48,4 +47,9 @@ Programs for the tablet are built without an NDK: compile with clang for `armv7a
 - **New kernel files must be committed** before a build: the VM gets a diff against `0098cf45`.
 - **`getevent` holds its output back** when it writes to a file. Copy the raw events with `cat` instead.
 - **`pkill -f WORD` in `adb shell` also stops the shell** that holds the word. Use process numbers.
+- **A Mac can miss the tablet coming back** after a restart and keeps a dead entry ("device not responding" in adb's log). It looks like a hung tablet. `extras/usbreset.c` makes the Mac look again; `tools/install.py` does it by itself.
+- **Android 4.2's adb reports success for every command.** Ask for text, not for the exit code.
+- **The USB connection drops now and then**, also in the rescue system: the tablet's log shows the computer going silent, and nothing on the tablet stops. `install.py` and `restore.py` connect again and repeat the step.
+- **A backup made in running Android is not a clean copy of `p7`** (apps and settings): small files that were just written hold zeros. Android 4.2 hangs while starting with them. System, firmware and shared storage are fine.
+- **`am start -W` may never return** for an activity that closes at once. Give it a time limit.
 - **One adb watcher at a time.** Two servers on the computer fight over the tablet.

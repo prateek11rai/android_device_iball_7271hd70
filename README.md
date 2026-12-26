@@ -13,21 +13,21 @@
 
 # iBall Slide 3G 7271-HD70
 
-The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Android 4.4. This project ports LineageOS 15.1 (Android 8.1) to it, so it can run current apps again. The aim is full support for every part of the tablet; its first use is a reader for manga and books, with the volume keys turning the pages.
+The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Android 4.4. This project ports LineageOS 15.1 (Android 8.1) to it, so it can run current apps again. The aim is full support for every part of the tablet; its first use is a reader for manga and books.
 
 > [!WARNING]
-> Nothing here is ready to install. Android 8.1 starts on a real tablet and runs reader apps, but so far only as a trial from the recovery slot.
+> LineageOS 15.1 is installed on one tablet and replaces Android 4.2 there. Cameras and 3G don't work, and there is no ready-made download: you build the images yourself. Copy the whole storage first.
 
 ## Status
 
 | | |
 |---|---|
 | **Works on the tablet** | Android 8.1 with its home screen, graphics, screen and backlight, touch, automatic rotation, speaker, microphone, vibration, Wi-Fi, the power key, battery and charging |
-| **Runs, not fully checked** | Volume keys (some presses get lost), Bluetooth, GPS, headphone detection, sleep |
+| **Runs, not fully checked** | Volume keys (right in software, but the buttons of the test tablet are worn out), Bluetooth, GPS, headphone detection, sleep, file transfer over USB |
 | **Built, not tried** | SD card, USB sticks |
 | **Open** | Cameras, 3G, compass, FM radio, hardware video decoding |
 
-[Mihon](https://mihon.app) and [KOReader](https://koreader.rocks) start, with about 600 MB of memory free. [docs/status.md](docs/status.md) lists every part and how it was checked.
+The home screen is there 65 seconds after a restart, and 6 GB are free for apps and files. [docs/status.md](docs/status.md) lists every part and how it was checked.
 
 The screen and touch drivers are new. [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter and compares every pin change, register write and delay: 9 checks, about 5,400 steps. The one difference left is on purpose: a control link that the stock driver names but never uses.
 
@@ -55,7 +55,7 @@ Android itself is not compiled here. [`rom/assemble.py`](rom/assemble.py) takes 
 | [`patches/kernel/`](patches/kernel) | The changes to the kernel, to apply on top of [`android_kernel_mediatek_giraffe`](https://github.com/DeVviL/android_kernel_mediatek_giraffe) |
 | [`rom/`](rom) | The assembler for the Android system, its start-up files and settings |
 | [`testboot/`](testboot) | A tiny system for the first start: colour bars, a report and a shell over USB, then back to Android by itself |
-| [`tools/`](tools) | Python scripts to read the stock kernel, build images, check drivers, back up the tablet and write its recovery slot |
+| [`tools/`](tools) | Python scripts to read the stock kernel, build images, check drivers, back up the tablet, install LineageOS and put the original back |
 | [`extras/`](extras) | Rougher working scripts from the bring-up |
 | [`docs/`](docs) | [What works](docs/status.md), [how to work on it](docs/development.md), [the hardware](docs/hardware.md), [where it can go](docs/upstream.md) |
 
@@ -97,6 +97,28 @@ adb reboot recovery
 ```
 
 The test system draws colour bars, shows your touches and key presses on them, sends a report over USB serial and offers a shell there. Three minutes after the computer goes quiet it restarts into Android. If a kernel stops earlier, the watchdog restarts the tablet after about 30 seconds, and `adb shell cat /proc/last_kmsg` shows how far it got.
+
+## Install LineageOS
+
+This replaces Android 4.2 and erases the tablet. You need the storage app and the backup from above, and images made by [`extras/build.sh`](extras/build.sh).
+
+```sh
+# 1. Put the rescue system into the recovery slot and start it.
+python3 tools/recovery.py rescue.img --backup ~/iball-backup
+adb reboot recovery
+
+# 2. Check everything, then install.
+python3 tools/install.py BUILD_DIR --backup ~/iball-backup --check
+python3 tools/install.py BUILD_DIR --backup ~/iball-backup --replace-android
+
+# Later: a new system, apps and files stay.
+python3 tools/install.py BUILD_DIR
+
+# Back to the original Android 4.2, with empty apps and settings.
+python3 tools/restore.py ~/iball-backup/mmcblk0.img
+```
+
+The rescue system runs from memory. The tablet starts it by itself when Android has not finished starting after 10 minutes, so it can be repaired over USB.
 
 ## Contributing
 
