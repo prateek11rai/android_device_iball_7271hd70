@@ -7,7 +7,7 @@ One row per part of the tablet, following LineageOS's [list of what a device mus
 - **Built**: in the build, not tried.
 - **Open**: not done yet. The last column says what is missing.
 
-The goal is that every row says "Works", also for parts that a reader doesn't need.
+The goal is that every row says "Works", for the full build.
 
 | Part | State | How it was checked, or what is missing |
 |---|---|---|
