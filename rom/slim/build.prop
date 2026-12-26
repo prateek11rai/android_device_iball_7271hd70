@@ -1,7 +1,7 @@
 # The small build. debug/check.py reads the first line and leaves out what isn't in it.
 ro.iball.build=slim
-# 3G stays off, also when the modem's files are on the tablet. See etc/iball/modem.sh
-iball.modem=off
 # Compile apps completely when they are installed: slower to install, faster to use
 pm.dexopt.install=speed
 ro.logd.size=65536
+# One of LineageOS's own: urban_nightroad
+ro.config.wallpaper=/system/media/wallpaper.jpg

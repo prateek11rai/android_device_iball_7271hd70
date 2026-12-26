@@ -33,23 +33,28 @@ def number(pattern: str, text: str) -> float:
     return float(found.group(1).replace(",", ""))
 
 
-def restart() -> None:
-    subprocess.run(["adb", "reboot"], check=True, timeout=30)
-    time.sleep(45)
+def answers() -> None:
+    """Wait until Android runs. A Mac can miss the tablet coming back, after a restart and after `adb root`."""
     for attempt in range(40):
         try:
             if shell("getprop sys.boot_completed", 5).strip() == "1":
-                break
+                return
         except subprocess.TimeoutExpired:
             pass
-        if attempt % 6 == 5 and USB_RESET.exists():  # a Mac can miss the tablet coming back
+        if attempt % 6 == 5 and USB_RESET.exists():
             subprocess.run(["adb", "kill-server"], timeout=10)
             subprocess.run([USB_RESET], capture_output=True, timeout=10)
         time.sleep(2)
-    else:
-        raise SystemExit("the tablet didn't come back")
+    raise SystemExit("the tablet didn't come back")
+
+
+def restart() -> None:
+    subprocess.run(["adb", "reboot"], check=True, timeout=30)
+    time.sleep(45)
+    answers()
     subprocess.run(["adb", "root"], capture_output=True, timeout=30)
     time.sleep(3)
+    answers()
 
 
 def start(app: str, cold: bool = False) -> int | None:

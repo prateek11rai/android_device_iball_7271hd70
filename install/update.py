@@ -78,6 +78,9 @@ def fetch(build: Path, names: list[str], archive: Path) -> None:
 def put_files(build: Path, new: dict[str, str], changed: list[str], gone: list[str], android: bool) -> None:
     files = [name for name in changed if " ->" not in new[name]]
     lines = ["set -e", "mount -o remount,rw /system", *(["stop"] if android else [])]
+    lines += [f"rm -f {shlex.quote(f'/system/{name}')}" for name in gone]
+    lines += [f"rmdir -p {shlex.quote(f'/system/{folder}')} 2>/dev/null || true"
+              for folder in sorted({str(Path(name).parent) for name in gone}, reverse=True)]
     for name in changed:
         mode, uid, gid, label, what = new[name].split(" ", 4)
         target = shlex.quote(f"/system/{name}")
@@ -85,10 +88,10 @@ def put_files(build: Path, new: dict[str, str], changed: list[str], gone: list[s
         if what.startswith("->"):
             lines.append(f"rm -f {target}; ln -s {shlex.quote(what[2:])} {target}; chcon -h {label} {target}")
             continue
-        # Next to its place first, then swapped in: a program that has the old file open keeps it.
+        # Next to its place first, then swapped in: a program that has the old file open keeps it. A large one makes room.
+        lines.append(f"[ $(stat -c %s {shlex.quote(f'{STAGE}/{name}')}) -lt 20000000 ] || rm -f {target}")
         lines.append(f"cp {shlex.quote(f'{STAGE}/{name}')} {target}.new; chown {uid}:{gid} {target}.new; chmod {mode} {target}.new; "
                      f"chcon {label} {target}.new; [ $(md5sum < {target}.new | cut -c1-32) = {what} ]; mv -f {target}.new {target}")
-    lines += [f"rm -f {shlex.quote(f'/system/{name}')}" for name in gone]
     lines += [f"cp {STAGE}/list /system/{LIST}; chmod 644 /system/{LIST}; chcon u:object_r:system_file:s0 /system/{LIST}",
               f"rm -rf {STAGE}; sync; mount -o remount,ro /system || true"]
     with tempfile.TemporaryDirectory() as folder:

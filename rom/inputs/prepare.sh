@@ -52,6 +52,23 @@ case $(shasum -a 256 "$FW" | cut -d' ' -f1) in
   0293624dc332f190954d73bfb134a832a8b42fa3f6270b9873983a61695cb326) ;; # from MediaFire
   *) echo "$FW is not the expected file" >&2; exit 1 ;;
 esac
+
+say "Newer than Android 8.1: LineageOS's browser engine and certificates, Google's emoji"
+if [ ! -f local/web/webview.apk ]; then # 138 is the last one for Android 8; the hash is in commit b2639126d02b
+  mkdir -p local/web; S=b7268786318f404bdad53eaaec889619ff30100b935541a9e393e32efed3cf11
+  curl -fsS -H 'Accept: application/vnd.git-lfs+json' -H 'Content-Type: application/vnd.git-lfs+json' \
+    -d "{\"operation\":\"download\",\"transfers\":[\"basic\"],\"objects\":[{\"oid\":\"$S\",\"size\":90257078}]}" \
+    https://review.lineageos.org/LineageOS/android_external_chromium-webview_prebuilt_arm.git/info/lfs/objects/batch |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["objects"][0]["actions"]["download"]["href"])' > local/web/address
+  curl -fL --retry 3 -o local/web/webview.part "$(cat local/web/address)"; rm local/web/address
+  sha 256 local/web/webview.part $S; mv local/web/webview.part local/web/webview.apk
+fi
+if [ ! -f local/web/emoji.ttf ]; then # version 2.051
+  curl -fL --retry 3 -o local/web/emoji.part https://raw.githubusercontent.com/googlefonts/noto-emoji/8998f5dd683424a73e2314a8c1f1e359c19e8742/fonts/NotoColorEmoji.ttf
+  sha 256 local/web/emoji.part 72a635cb3d2f3524c51620cdde406b217204e8a6a06c6a096ff8ed4b5fd6e27b; mv local/web/emoji.part local/web/emoji.ttf
+fi
+folders certificates android_system_ca-certificates 41c76cdb9aedfc2585faeb835f6a127609e94736 /files/
+ln -sfn ../android-src/certificates/files local/web/certificates
 mkdir -p $B/x $B/recovery $I $W/ramdisk/bin local/port81/build
 
 say "Linux VM and compiler"

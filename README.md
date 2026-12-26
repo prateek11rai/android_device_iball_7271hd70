@@ -35,7 +35,7 @@ Every release will have both, made from the same commit. They use the same kerne
 | | For | Command | State |
 |---|---|---|---|
 | **Full** | Everyone: LineageOS with its apps and every part of the tablet | `sh rom/build.sh` | Ready to use |
-| **Small** | Speed: a light system for reading, on a tablet with 1 GB of memory. You add the apps you want | `sh rom/build.sh --slim` | A first draft. [`rom/slim/`](rom/slim) lists what it leaves out |
+| **Small** | Reading, videos, music and the web, on a tablet with 1 GB of memory. No phone, SMS or office apps, no FM radio, no location or compass; it vibrates instead of ringing. You add the apps you want | `sh rom/build.sh --slim` | Runs on the tablet, still being worked on. [`rom/slim/`](rom/slim) lists what it leaves out and changes |
 
 ## Install it
 

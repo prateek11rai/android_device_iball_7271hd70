@@ -22,6 +22,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -270,6 +271,10 @@ def make_slim(system: Path) -> None:
             raise SystemExit(f"rom/slim/remove.txt: {name} is not in the full build")
         shutil.rmtree(path) if path.is_dir() else path.unlink()
     add_files(system, HERE / "slim/system")
+    with zipfile.ZipFile(system / "app/WallpaperPicker/WallpaperPicker.apk") as app:
+        wallpaper = system / "media/wallpaper.jpg"
+        wallpaper.write_bytes(app.read("res/drawable-nodpi-v4/urban_nightroad.jpg"))
+        finish(wallpaper, "system_file", 0o644)
     props = system / "build.prop"
     rewrite(props, props.read_text() + "\n" + (HERE / "slim/build.prop").read_text())
 
@@ -279,6 +284,20 @@ def add_files(system: Path, folder: Path) -> None:
         name = source.relative_to(folder)
         if source.is_file() and str(name) != "build.prop" and not source.name.startswith("."):
             install(source, system / name, "system_file", 0o755 if source.suffix == ".sh" else 0o644)
+
+
+def renew_web(system: Path, folder: Path) -> None:
+    """LineageOS's newest browser engine for Android 8, its present list of trusted certificate authorities, and
+    today's emoji. Those of 2018 fail on many of today's sites."""
+    install(folder / "emoji.ttf", system / "fonts/NotoColorEmoji.ttf", "system_file")
+    install(folder / "webview.apk", system / "app/webview/webview.apk", "system_file")
+    store = system / "etc/security/cacerts"
+    for old in store.iterdir():
+        old.unlink()
+    for new in sorted((folder / "certificates").iterdir()):
+        install(new, store / new.name, "system_file")
+    if not 100 < len(list(store.iterdir())) < 250:
+        raise SystemExit("certificates: too few or too many")
 
 
 def patch_camera_app(path: Path) -> None:
@@ -356,6 +375,7 @@ def assemble(args: argparse.Namespace) -> None:
         # With this capability the loader ignores its settings for the chip files.
         os.removexattr(system / "bin/surfaceflinger", "security.capability")
         add_files(system, HERE / "system")
+        renew_web(system, args.web)
         patch_camera_app(system / "priv-app/Snap/Snap.apk")
         if args.slim:
             make_slim(system)
@@ -428,7 +448,7 @@ def rescue(args: argparse.Namespace) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl", "--camadapter", "--codecs", "--ril",
-                 "--recovery", "--restart", "--busybox", "--out"):
+                 "--recovery", "--restart", "--busybox", "--web", "--out"):
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")
     parser.add_argument("--slim", action="store_true", help="the small system, see rom/slim/")

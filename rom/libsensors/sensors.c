@@ -25,6 +25,7 @@ int pipe(int fds[2]);
 int ioctl(int fd, int request, ...);
 int snprintf(char *text, size_t size, const char *format, ...);
 int strcmp(const char *a, const char *b);
+int __system_property_get(const char *name, char *value);
 struct pollfd { int fd; short events, revents; };
 int usleep(unsigned int us);
 int rename(const char *from, const char *to);
@@ -387,7 +388,7 @@ static int close_device(struct device *dev)
 static int open_device(struct module *module, const char *id, struct device **out)
 {
 	static struct device device;
-	char path[32], name[64];
+	char path[32], name[92];
 	int i;
 
 	(void)id;
@@ -402,7 +403,9 @@ static int open_device(struct module *module, const char *id, struct device **ou
 	}
 	if (wake[0] < 0 && pipe(wake))
 		return FAILED;
-	if (chip < 0) {
+	__builtin_memset(name, 0, sizeof(name));
+	__system_property_get("ro.iball.build", name);
+	if (chip < 0 && strcmp(name, "slim")) {	/* the small build has no compass */
 		chip = open("/dev/msensor", 02000000);
 		__builtin_memset(name, 0, sizeof(name));
 		if (chip >= 0 && (ioctl(chip, S62X_PROJECT, name) < 0 || !name[0] || !name[5])) {

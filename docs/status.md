@@ -51,6 +51,7 @@ The goal is that every row says "Works", for the full build.
 | 3G: mobile data | Open | Not written yet; refused by `rom/libril` |
 | SELinux enforcing | Open | Runs permissive. The added services have no policy of their own |
 | Encryption | Open | Not tried |
+| Browser | Works | LineageOS's engine 138 of July 2025, the last one for Android 8, instead of 69. A test page over USB used today's features without a fault. Real sites are not tried yet: the tablet had no Wi-Fi |
 
 LineageOS's own apps are all in, except: Updater (it would offer the other phone's system), the setup assistant, NFC, and Email, whose tablet screen crashes in this build because a picture is missing.
 

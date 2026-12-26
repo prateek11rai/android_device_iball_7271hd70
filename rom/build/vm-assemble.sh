@@ -9,6 +9,6 @@ sudo python3 -I "$R/rom/assemble.py" --base /mnt/b --base-ramdisk "$D/base-bacon
   --ion "$B/ion/libion.so" --suspend "$B/suspend/libsuspend.so" --sensors "$B/sensors/sensors.mt6582.so" \
   --curl "$B/curl/libcurl.so" --camadapter "$B/camadapter/libcamadapter.so" --codecs "$B/codecs/libcodecs.so" \
   --ril "$B/ril/libmodem-ril.so" --recovery "$D/base-bacon/recovery/rd" --restart "$B/restart/restart" \
-  --busybox "$D/mtk-work/ramdisk/bin/busybox" --out /work/out ${KEY:+--adb-key "$KEY"} $([ "$WHAT" = slim ] && echo --slim)
+  --busybox "$D/mtk-work/ramdisk/bin/busybox" --web "$D/web" --out /work/out ${KEY:+--adb-key "$KEY"} $([ "$WHAT" = slim ] && echo --slim)
 for r in ramdisk rescue; do sudo rm -rf "$B/$r"; sudo cp -r --preserve=mode,links /work/out/$r "$B/$r"; done
 sudo cp /work/out/system.img /work/out/files.txt "$OUT/"

@@ -1,8 +1,10 @@
 # What the small build leaves out of the full one, one path in system.img a line. "sh rom/build.sh --slim" fails when a
-# path isn't there. Kept on purpose: Wi-Fi, Bluetooth, sound, video, files, browser, keyboard, reading aloud (PicoTts),
-# and all fonts, because comics and book titles come in every script.
+# path isn't there. It is for reading, watching and listening. Kept on purpose: Wi-Fi, Bluetooth, sound, video, the
+# memory card, the camera with its gallery, the music player, files, browser, keyboard, 3G with its settings, and all
+# fonts, because comics and book titles come in every script.
 
-# Phone, SMS and contacts. 3G itself stays off, see build.prop here. The phone service stays: Android expects it.
+# Phone calls, SMS and contacts, and the loud warnings that come over the phone network. The phone service stays: 3G
+# and Android itself need it.
 app/CarrierDefaultApp
 app/Stk
 app/WAPPushManager
@@ -14,15 +16,12 @@ priv-app/Dialer
 priv-app/EmergencyInfo
 priv-app/MmsService
 
-# Cameras, pictures, music, radio
-etc/init/cameraserver.rc
+# FM radio, sound recorder, equalizer, reading aloud
+app/PicoTts
 priv-app/AudioFX
-priv-app/Eleven
 priv-app/FMRadio
-priv-app/Gallery2
 priv-app/Recorder
-priv-app/Snap
-vendor/etc/media_profiles_V1_0.xml
+tts/lang_pico
 
 # GPS
 vendor/etc/permissions/android.hardware.location.gps.xml
@@ -46,7 +45,6 @@ priv-app/WeatherProvider
 app/BasicDreams
 app/LiveWallpapersPicker
 app/PhotoTable
-app/WallpaperPicker
 etc/permissions/android.software.live_wallpaper.xml
 
 # Work profiles, companion devices, MIDI, ANT, files from a camera on USB

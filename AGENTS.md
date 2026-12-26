@@ -4,7 +4,7 @@ LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 Media
 
 **Goal:** a full port, so that anyone who owns one can use all of it. Everything the tablet has should work, and nothing LineageOS brings is left out without a reason in `docs/status.md`.
 
-**Two builds, nothing more, both in every release:** the full one, which has everything on by default, and the small one (`--slim`), which removes a lot so that LineageOS and a reading app run smoothly. It is only a list of what goes and a few settings in `rom/slim/`; whatever makes both better belongs in the full one. App settings and extensions are set up on the tablet and don't belong here.
+**Two builds, nothing more, both in every release:** the full one, which has everything on by default, and the small one (`--slim`), for reading, videos, music and the web, which removes a lot and is quiet. It is only a list of what goes and a few settings in `rom/slim/`; whatever makes both better belongs in the full one. App settings and extensions are set up on the tablet and don't belong here.
 
 ## Start here
 
