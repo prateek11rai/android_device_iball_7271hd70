@@ -1,22 +1,13 @@
 on early-init
     mount debugfs debugfs /sys/kernel/debug
     chmod 0755 /sys/kernel/debug
-    # The modem's files, see /system/etc/iball/modem.sh. The kernel looks in /custom first.
-    mkdir /custom 0755
-    mkdir /custom/etc 0755
-    symlink /data/modem/firmware /custom/etc/firmware
-    symlink /data/modem/protect_f /protect_f
-    symlink /data/modem/protect_s /protect_s
-    mkdir /odm 0755
-    mkdir /odm/etc 0755
-    symlink /data/modem/permissions /odm/etc/permissions
 
 on fs
     mount_all /fstab.iball_7271hd70
     # swapon_all leaves zram0 without a size on this kernel, so step by step.
     write /sys/block/zram0/disksize 536870912
-    exec u:r:su:s0 root root -- /system/bin/mkswap /dev/block/zram0
-    exec u:r:su:s0 root root -- /system/bin/swapon /dev/block/zram0
+    exec u:r:toolbox:s0 root root -- /system/bin/mkswap /dev/block/zram0
+    exec u:r:toolbox:s0 root root -- /system/bin/swapon /dev/block/zram0
     # Read one page at a time from it: reading ahead only helps on a disk.
     write /proc/sys/vm/page-cluster 0
     mkdir /dev/usb-ffs 0770 shell shell
@@ -37,7 +28,7 @@ on boot
 on post-fs-data
     mkdir /data/gps_mnl 0771 gps system
     mkdir /data/misc/gps 0770 gps system
-    mkdir /data/misc/iball 0700 system system
+    mkdir /data/misc/iball 0770 system root
     chown gps gps /sys/class/gpsdrv/gps/pwrctl
     chown gps gps /sys/class/gpsdrv/gps/pwrsave
     chown gps gps /sys/class/gpsdrv/gps/state
@@ -45,8 +36,13 @@ on post-fs-data
     chown gps gps /sys/class/gpsdrv/gps/suspend
     # libnvram waits for MediaTek's settings service, which is not used here.
     mkdir /data/nvram 0771 system system
+    restorecon_recursive /data/nvram
+    restorecon_recursive /data/modem
+    restorecon_recursive /data/gps_mnl
+    restorecon_recursive /data/misc/gps
+    restorecon_recursive /data/misc/iball
     setprop service.nvram_init Ready
-    exec u:r:su:s0 root root -- /system/bin/sh /system/etc/iball/modem.sh prepare
+    exec - root root -- /system/etc/iball/modem.sh prepare
     # Mobile data is IPv4 only
     write /proc/sys/net/ipv6/conf/ccmni0/disable_ipv6 1
     write /proc/sys/net/ipv6/conf/ccmni1/disable_ipv6 1
@@ -77,15 +73,14 @@ service iball_defaults /system/bin/sh /system/etc/iball/defaults.sh
     group root system
     oneshot
     disabled
-    seclabel u:r:su:s0
+    seclabel u:r:shell:s0
 
-service iball_modem /system/bin/sh /system/etc/iball/modem.sh run
+service iball_modem /system/etc/iball/modem.sh run
     class iball
     user root
     group root radio system
     oneshot
     disabled
-    seclabel u:r:su:s0
 
 service ril-daemon /vendor/bin/hw/rild -l /vendor/lib/libmodem-ril.so -- -d /dev/ttyC0
     class iball
@@ -99,13 +94,11 @@ service wmt_loader /system/bin/wmt_loader
     user root
     group root
     oneshot
-    seclabel u:r:su:s0
 
 service conn_launcher /system/bin/6620_launcher -p /system/etc/firmware/
     class core
     user system
     group system
-    seclabel u:r:su:s0
 
 # Talks to the GPS receiver, and only wakes it while an app asks for a position.
 service mnld /system/xbin/mnld
@@ -114,7 +107,6 @@ service mnld /system/xbin/mnld
     group system gps inet misc
     capabilities SYS_NICE
     disabled
-    seclabel u:r:su:s0
 
 service wpa_supplicant /system/vendor/bin/hw/wpa_supplicant \
     -iwlan0 -Dnl80211 -c/data/misc/wifi/wpa_supplicant.conf \

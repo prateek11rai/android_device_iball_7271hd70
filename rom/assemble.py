@@ -31,6 +31,8 @@ sys.path.insert(0, str(HERE))  # python3 -I leaves it out
 import apk  # noqa: E402
 import camera_app  # noqa: E402
 import home_screen  # noqa: E402
+sys.path.insert(0, str(HERE / "sepolicy"))
+from policy import Policy  # noqa: E402
 
 SYSTEM_SIZE = 870400 * 1024  # the tablet's own system partition
 
@@ -72,6 +74,12 @@ ENCODER_CODE = (
     (0x7044, "27f00f06", "3e0720d1", "leave with an error if it isn't a multiple of 16"),
     (0x704C, "6e437008", "6f437808", "size of a picture from the width as it is"),
 )
+# In the start-up files. The modem's own files are in /data/modem, see rom/system/etc/iball/modem.sh; the kernel
+# looks in /custom first, Android reads /odm.
+LINKS = {
+    "custom/etc/firmware": "/data/modem/firmware", "protect_f": "/data/modem/protect_f",
+    "protect_s": "/data/modem/protect_s", "odm/etc/permissions": "/data/modem/permissions",
+}
 LIST = "etc/port-files.txt"  # what is installed, see list_files()
 OLDER = "lineage-14.1"  # files in here go before those with the same name, see vendor/README.md
 # Radio start-up: the kernel reads the firmware from /etc/firmware.
@@ -144,10 +152,17 @@ def undefined(path: Path) -> list[str]:
     return [data[strings + n:data.index(b"\0", strings + n)].decode() for n in names]
 
 
+def own_labels() -> dict[str, str]:
+    """The labels in rom/sepolicy/file_contexts for files in /system."""
+    pairs = re.findall(r"^/system/(\S+)\s+u:object_r:(\w+):s0$", (HERE / "sepolicy/file_contexts").read_text(), re.M)
+    return {name.replace("\\", ""): label for name, label in pairs}
+
+
 def install(source: Path, target: Path, label: str, mode: int = 0o644) -> None:
-    if not target.parent.exists():
-        target.parent.mkdir(parents=True)
-        target.parent.chmod(0o755)
+    missing = [folder for folder in target.parents if not folder.exists()]
+    for folder in reversed(missing):
+        folder.mkdir()
+        finish(folder, label, 0o755)
     shutil.copyfile(source, target)
     finish(target, label, mode)
 
@@ -317,6 +332,15 @@ def change_app(path: Path, change: Callable[[Path], bytes]) -> None:
         file.truncate()
 
 
+def label_files(system: Path) -> None:
+    for name, label in own_labels().items():
+        if (system / name).exists():
+            finish(system / name, label, (system / name).stat().st_mode & 0o7777)
+    for path in system.rglob("*"):
+        if "security.selinux" not in os.listxattr(path, follow_symlinks=False):
+            raise SystemExit(f"{path.relative_to(system)} has no label")
+
+
 def list_files(system: Path) -> str:
     """One line per file, for install/update.py: rights, owner, group, label, sum or link target, name."""
     lines: list[str] = []
@@ -389,6 +413,7 @@ def assemble(args: argparse.Namespace) -> None:
         change_app(system / "priv-app/Snap/Snap.apk", camera_app.fit)
         if args.slim:
             make_slim(system)
+        label_files(system)
         (args.out / "files.txt").write_text(list_files(system))
         install(args.out / "files.txt", system / LIST, "system_file")
         usage = os.statvfs(system)
@@ -420,12 +445,26 @@ def ramdisk(args: argparse.Namespace) -> None:
         else:
             copy(source, out / ("sbin" if source.suffix == ".sh" else "") / source.name,
                  0o644 if source.name.startswith(("ueventd", "fstab")) else 0o750)
+    extend_policy(out)
+    for name, goal in LINKS.items():
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        (out / name).symlink_to(goal)
     copy(args.busybox, out / "sbin/busybox", 0o750)
     copy(args.restart, out / "sbin/restart", 0o750)
     (out / "init").rename(out / "init.android")
     (out / "sbin/first.sh").rename(out / "init")
     if args.adb_key:
         copy(args.adb_key, out / "adb_keys", 0o644)
+
+
+def extend_policy(out: Path) -> None:
+    """SELinux: the base's policy and lists, plus what rom/sepolicy/ adds."""
+    policy = Policy.read((out / "sepolicy").read_bytes())
+    policy.add((HERE / "sepolicy/iball.te").read_text(), "iball.te")
+    (out / "sepolicy").write_bytes(policy.write())
+    for name in ("file_contexts", "property_contexts"):
+        with (out / f"nonplat_{name}").open("a") as file:
+            file.write("\n" + (HERE / "sepolicy" / name).read_text())
 
 
 def rescue(args: argparse.Namespace) -> None:

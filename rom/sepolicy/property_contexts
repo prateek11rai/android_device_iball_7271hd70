@@ -1,0 +1,4 @@
+# iBall's own settings, see modem.sh
+iball.                  u:object_r:iball_prop:s0
+ctl.iball_modem         u:object_r:iball_prop:s0
+ro.radio.noril          u:object_r:iball_prop:s0

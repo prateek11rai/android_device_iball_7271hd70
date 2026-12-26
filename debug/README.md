@@ -52,6 +52,10 @@ A pass here is not everything. The last lines of the output name what needs a pe
 
 `build.sh` compiles them into `bin/` (clang here, linker in the VM of [building.md](../docs/building.md)). The clips in `clips/` are test patterns made with ffmpeg.
 
+## Refusals (`denials.py`)
+
+`python3 debug/denials.py` lists what SELinux refused since the start, each as a rule with an example. See [docs/development.md](../docs/development.md#selinux).
+
 ## First-start test system (`testboot/`)
 
 Before Android could start, there was no way to see whether a new kernel worked. `testboot` is the smallest system that shows it: it draws colour bars, shows touches and key presses on the screen, sends a report over USB and offers a shell there. Three minutes after the computer goes quiet it restarts into Android. It ran from the recovery slot while Android 4.2 was still installed.

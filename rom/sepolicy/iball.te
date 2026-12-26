@@ -1,0 +1,93 @@
+# What this tablet needs on top of the base's policy. rom/sepolicy/policy.py adds it and explains the language.
+# To find out what is missing: debug/denials.py.
+
+type wmt_device, dev_type;
+type mnld_device, dev_type;
+type devmap_device, dev_type;
+type iball_prop, property_type, core_property_type;
+data mnld_data_file;
+data modem_data_file;
+data modem_permission_file;
+data nvram_data_file;
+data iball_data_file;
+
+# Starts the radio chip and loads its firmware.
+service wmt, coredomain;
+allow wmt wmt_device:chr_file { getattr open read write ioctl };
+allow wmt system_file:dir { getattr open read search };
+allow wmt self:capability { dac_override };
+allow wmt init:unix_stream_socket { connectto };
+allow wmt property_socket:sock_file { write };
+
+# GPS. It keeps its state in /data/misc/gps and talks to Android through sockets in /data/gps_mnl.
+service mnld, coredomain, netdomain;
+allow mnld mnld_device:chr_file { getattr open read write ioctl };
+allow mnld mnld_data_file:dir { getattr open read write search add_name remove_name };
+allow mnld mnld_data_file:file { getattr setattr open read write append create unlink rename lock };
+allow mnld mnld_data_file:sock_file { getattr setattr create write unlink };
+allow mnld sysfs:file { getattr open read write };
+allow mnld proc:file { getattr open read };
+allow mnld system_server:unix_dgram_socket { sendto };
+allow system_server mnld:unix_dgram_socket { sendto };
+allow system_server mnld_device:chr_file { getattr open read write ioctl };
+allow system_server mnld_data_file:dir { getattr open read write search add_name remove_name };
+allow system_server mnld_data_file:file { getattr open read write create setattr unlink };
+allow system_server mnld_data_file:sock_file { getattr setattr create write unlink };
+
+# The 3G modem's files and its start: modem.sh and the programs it runs.
+service modem, coredomain;
+allow modem radio_device:chr_file { getattr open read write ioctl };
+allow modem devmap_device:chr_file { getattr open read ioctl };
+allow modem modem_data_file:dir { getattr setattr open read write search add_name remove_name create rmdir rename relabelfrom };
+allow modem modem_data_file:file { getattr setattr open read write append create unlink rename lock };
+allow modem modem_permission_file:dir { getattr setattr open read write search add_name remove_name rmdir relabelto };
+allow modem modem_permission_file:file { getattr setattr open read write create unlink };
+allow modem nvram_data_file:dir { getattr setattr open read write search add_name remove_name create rmdir };
+allow modem nvram_data_file:file { getattr setattr open read write append create unlink rename lock };
+allow modem shell_exec:file { getattr open read execute execute_no_trans map };
+allow modem toolbox_exec:file { getattr open read execute execute_no_trans map };
+allow modem system_file:file { getattr open read execute execute_no_trans map };
+allow modem rootfs:file { getattr open read execute execute_no_trans map };
+allow modem file_contexts_file:file { getattr open read };
+allow modem kmsg_device:chr_file { getattr open write };
+allow modem sysfs:file { getattr open read write };
+allow modem sysfs_wake_lock:file { getattr open read write };
+allow modem init:unix_stream_socket { connectto };
+allow modem property_socket:sock_file { write };
+allow modem iball_prop:property_service { set };
+allow modem ctl_rildaemon_prop:property_service { set };
+allow modem self:capability { chown dac_override fowner kill };
+allow modem self:capability2 { block_suspend };
+
+# Which apps may use the phone parts, see modem.sh.
+allow system_server modem_data_file:dir { search };
+allow system_server modem_permission_file:dir { getattr open read search };
+allow system_server modem_permission_file:file { getattr open read };
+allow radio modem_data_file:dir { search };
+allow radio modem_permission_file:dir { getattr open read search };
+allow radio modem_permission_file:file { getattr open read };
+
+# MediaTek's settings for sound, cameras and radio, and the modem's version, which the sound files ask for.
+allow bluetooth nvram_data_file:dir { search };
+allow bluetooth nvram_data_file:file { getattr open read };
+allow cameraserver nvram_data_file:dir { search };
+allow cameraserver nvram_data_file:file { getattr open read };
+allow audioserver nvram_data_file:dir { search };
+allow audioserver nvram_data_file:file { getattr open read };
+allow audioserver sysfs:file { open read };
+
+# The picture converter, /proc/mtk_mdp_cmdq, and the kind of memory, which the video files ask for.
+allow surfaceflinger proc:file { getattr open read ioctl };
+allow mediacodec proc:file { getattr open read ioctl };
+allow cameraserver proc:file { getattr open read ioctl };
+allow mediacodec sysfs:file { getattr open read };
+
+# Memory: zram.
+allow toolbox system_file:file { entrypoint };
+
+# The compass, and what it has learned; the first start's settings, see defaults.sh.
+allow system_server sensors_device:chr_file { getattr open read write ioctl };
+allow shell iball_data_file:dir { getattr search write add_name };
+allow shell iball_data_file:file { getattr open read write create setattr };
+allow system_server iball_data_file:dir { getattr open read search write add_name remove_name };
+allow system_server iball_data_file:file { getattr open read write create setattr unlink rename };

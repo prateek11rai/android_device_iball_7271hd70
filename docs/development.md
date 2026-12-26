@@ -45,6 +45,10 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 | `debug/tests/turn_test.sh` | Android turns the picture and injected taps. It does **not** prove the drivers' own directions |
 | `cat /dev/input/eventN > FILE`, then `debug/tests/strokes.py FILE` | Lists what a real finger did. This is the proof for touch. It also shows what was typed, **passwords too**: record only for a test, and delete the file |
 
+### SELinux
+
+A new service, device file or folder in `/data` needs a line in [`rom/sepolicy/`](../rom/sepolicy): what it is in `file_contexts`, what may use it in `iball.te`. `python3 debug/denials.py` lists what was refused since the start, already in the form of a rule. Look first whether the file only has the wrong label. `rom/sepolicy/policy.py ask POLICY SOURCE TARGET CLASS` says what the finished policy allows; there is no source of the base's policy here, so `policy.py` adds to the compiled one.
+
 Programs for the tablet are built without an NDK: `debug/build.sh` compiles them with clang and links them in the VM.
 
 ## Traps that cost time
@@ -56,6 +60,8 @@ Programs for the tablet are built without an NDK: `debug/build.sh` compiles them
 - **The camera files expect Android 7's insides.** Buffers, callbacks and some functions differ in 8.1. `rom/libcamadapter/adapter.c` translates; a crash in `cameraserver` usually means that something is missing there.
 - **The video files are of two ages.** The decoder is from the Android 5 set, the driver below it from the Android 6 set, and every MT6582 port has this pair. That is why they decode in software. `rom/libcodecs/codecs.c` answers what the driver gets wrong, and `DECODER_CODE` in `rom/assemble.py` lists the changed instructions.
 - **The video encoder relied on empty memory** and failed now and then. `setprop libc.debug.malloc.options fill_on_alloc` with `libc.debug.malloc.program omx@1.0-service`, then a restart of the `mediacodec` service, fills new memory with junk and makes such faults show every time. Set both to `""` afterwards.
+- **SELinux: `setenforce 1` said yes and did nothing.** The base kernel sets the wanted value to 0 before using it. Always read `getenforce` back.
+- **A folder without a label is closed to everyone** once SELinux enforces. `rom/assemble.py` stops when a file or folder has none.
 - **The kernel can't map an ION buffer by its normal address** for the picture converter (`M4U ... Bad address`). Give it the hardware address.
 - **Compiled files live in `/system/lib`**, not `/system/vendor/lib`, even most of MediaTek's. A test copy in the wrong place is never loaded: check `/proc/PID/maps`.
 - **The start-up program passes a refresh rate of 1,000,000.** Android believed it and drew without any timing, so nearly every picture came late. The kernel now ignores it; `dumpsys SurfaceFlinger | grep refresh-rate` has to say 60.

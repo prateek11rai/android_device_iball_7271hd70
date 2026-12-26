@@ -22,6 +22,7 @@ prepare)
 	fi
 	echo $((${crashes:-0} + 1)) > $D/starting
 	mkdir -m 755 $D/permissions
+	chcon u:object_r:modem_permission_file:s0 $D/permissions
 	cp /system/etc/iball/phone.xml $D/permissions/
 	chmod 644 $D/permissions/phone.xml
 	mode=$(cat $D/mode 2>/dev/null)
