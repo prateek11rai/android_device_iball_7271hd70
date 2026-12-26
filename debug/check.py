@@ -326,6 +326,26 @@ def gps() -> str:
     return f"{lines} lines in 5 seconds, {seen} satellites"
 
 
+def fly(on: bool) -> None:
+    shell(f"settings put global airplane_mode_on {on:d}; am broadcast -a android.intent.action.AIRPLANE_MODE --ez state {str(on).lower()}")
+
+
+@check("radio: 3G mobile data, played", "chip", "modem")
+def mobile_data() -> str:
+    """Connects, is refused and is cut off, with a program that plays the modem. Nothing reaches the SIM or the network."""
+    if "UP" in shell("ip link show ccmni0").partition("<")[2].partition(">")[0].split(","):
+        raise Skip("mobile data is in use")
+    out = shell("./ril_data all", 40)
+    connected = "setup: status 0, cid 1, active 2, IP ccmni0, address 192.0.2.10, dns 198.51.100.1 198.51.100.2, gateway 0.0.0.0\nccmni0: up, 192.0.2.10"
+    assert connected in out, "no connection"
+    assert "end: error 0\nccmni0: down, 0.0.0.0" in out, "it doesn't end"
+    assert "setup: status 33," in out, "the network's refusal gets lost"
+    assert "news: no connection\nccmni0: down" in out, "a cut goes unnoticed"
+    refused = shell("./ril_data signal", 20)
+    assert "setup: error 6" in refused and ">" not in refused, "--signal-only lets data through"
+    return "connects, ends, reports a refusal and a cut; --signal-only refuses it"
+
+
 @check("radio: 3G modem and signal", "chip", "modem")
 def modem() -> str:
     """Asks Android what the modem reports. It sends nothing."""
@@ -334,11 +354,18 @@ def modem() -> str:
     sim = shell("getprop gsm.sim.state").strip().split(",")[0]
     if sim in ("", "ABSENT", "UNKNOWN"):
         raise Skip(f"SIM card: {sim.lower() or 'no answer'}")
-    for _ in range(20):  # after a restart the modem needs a while
-        level = int(number(r"mSignalStrength=SignalStrength: (\d+)", shell("dumpsys telephony.registry")))
-        if level != 99:
-            break
-        time.sleep(2)
+    airplane = shell("settings get global airplane_mode_on").strip() == "1"
+    if airplane:
+        fly(False)
+    try:
+        for _ in range(45 if airplane else 20):  # with a SIM that the operator refuses, the search takes a minute
+            level = int(number(r"mSignalStrength=SignalStrength: (\d+)", shell("dumpsys telephony.registry")))
+            if level != 99:
+                break
+            time.sleep(2)
+    finally:
+        if airplane:
+            fly(True)
     assert level != 99, f"SIM {sim.lower()}, but no signal"
     return f"SIM {sim.lower()}, signal {2 * level - 113} dBm"
 

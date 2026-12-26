@@ -112,7 +112,7 @@ All of this happens by itself:
 
 | Part | What it does |
 |---|---|
-| `install/modem.py` | Copies firmware, settings and SIM lock data from the tablet's own backup to `/data/modem` and `/data/nvram/md`. `install.py --backup` does the same during an installation |
+| `install/modem.py` | `--signal-only` and `--all` choose what the phone library lets through. With a backup it copies firmware, settings and SIM lock data from the tablet's own backup to `/data/modem` and `/data/nvram/md`. `install.py --backup` does the same during an installation |
 | `rom/system/etc/iball/modem.sh` | Starts the modem before Android, stops `ccci_mdinit`, then starts Android's phone service. After two crashes during the start it leaves 3G off; `modem.py --on` turns it on again |
 | `rom/libril` | Connects Android's own `rild` to the modem: Google's reference library, with this modem's differences and a gate for `--signal-only` |
 

@@ -42,6 +42,7 @@ A pass here is not everything. The last lines of the output name what needs a pe
 | `video.c` | Decodes a clip or encodes made-up pictures as fast as the chip can; prints speed and brightness |
 | `sound.c` | Plays a tone and records it at the same time |
 | `fm.c` | Tunes to every channel, or records one |
+| `ril_data.c` | Plays the modem for the phone library, to test mobile data without a SIM |
 | `gps.c`, `sensors.c` | Open the chip's libraries the way Android does and print what comes |
 | `i2c_scan.c` | Lists what answers on the chip's I2C buses. Needs a kernel with `CONFIG_I2C_CHARDEV=y` |
 | `compass_sim.c` | Runs on the computer: the compass's learning with made-up turns |

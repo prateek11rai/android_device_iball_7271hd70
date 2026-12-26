@@ -14,6 +14,7 @@ program() { # program NAME LIBRARY...
 program fm libc.so libaudioclient.so libutils.so
 program gps libc.so libdl.so
 program i2c_scan libc.so
+program ril_data libc.so libdl.so
 program sensors libc.so libdl.so
 program sound libc.so libm.so libOpenSLES.so
 program video libmediandk.so libbinder.so libc.so

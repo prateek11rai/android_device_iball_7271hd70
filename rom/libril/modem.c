@@ -6,15 +6,20 @@
  *
  * iball.modem.mode says what may pass: "all", or "signal" for SIM, network and signal
  * strength only. Then calls, SMS and packet data are refused here, whatever Android asks.
- * Mobile data isn't written yet and is refused in both.
  *
  * Copyright 2026 The android_device_iball_7271hd70 authors. SPDX-License-Identifier: Apache-2.0
  */
+#include <arpa/inet.h>
 #include <limits.h>
+#include <net/if.h>
+#include <pthread.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
+#include <sys/socket.h>
 #include <sys/system_properties.h>
+#include <unistd.h>
 
 #include "at_tok.c"
 #include "atchannel.c"
@@ -63,6 +68,7 @@ static int refused(ATResponse **answer)
 #define at_send_command_sms(c, d, p, r) (allowed(c) ? (at_send_command_sms)(c, d, p, r) : refused(r))
 
 static void heard(const char *line, const char *sms);
+static void check_data(void *unused);
 #define at_open(fd, handler) at_open(fd, heard)
 #define RIL_Init reference_init
 #include "reference-ril.c"
@@ -102,6 +108,11 @@ static void heard(const char *line, const char *sms)
 			return;
 	if (!strncmp(line, "+CREG:", 6))
 		note_registration(line);
+	if (!strncmp(line, "+CGEV:", 6)) { /* no commands are possible here, so later */
+		if (strstr(line, "DEACT") || strstr(line, "DETACH"))
+			RIL_requestTimedCallback(check_data, NULL, NULL);
+		return;
+	}
 	onUnsolicited(line, sms);
 }
 
@@ -291,17 +302,305 @@ static void identity(RIL_Token t)
 	at_response_free(answer);
 }
 
-static void request(int what, void *data, size_t size, RIL_Token t)
+/*
+ * Mobile data: the commands and their order are those of the library in this tablet's Android 4.2. Connection 1, 2
+ * or 3 arrives in the kernel as the network interface ccmni0, 1 or 2. IPv4 only.
+ */
+#define CONNECTIONS 3
+#define ALREADY_OFF 0x1009
+static struct {
+	bool on;
+	char name[IFNAMSIZ], address[INET_ADDRSTRLEN], dns[4 * INET_ADDRSTRLEN];
+} data[CONNECTIONS];
+static pthread_mutex_t data_lock = PTHREAD_MUTEX_INITIALIZER;
+static int data_cause = PDP_FAIL_ERROR_UNSPECIFIED;
+
+static bool is_address(const char *text)
+{
+	struct in_addr a;
+
+	return inet_pton(AF_INET, text, &a) == 1 && a.s_addr != INADDR_ANY;
+}
+
+static bool set_address(int fd, unsigned long what, struct ifreq *r, const char *address)
+{
+	struct sockaddr_in *a = (struct sockaddr_in *)&r->ifr_addr;
+
+	memset(a, 0, sizeof(*a));
+	a->sin_family = AF_INET;
+	return inet_pton(AF_INET, address, &a->sin_addr) == 1 && !ioctl(fd, what, r);
+}
+
+/* Android adds the routes; NULL turns the interface off */
+static bool set_interface(const char *name, const char *address)
+{
+	struct ifreq r;
+	bool good;
+	int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+
+	if (fd < 0)
+		return false;
+	memset(&r, 0, sizeof(r));
+	strlcpy(r.ifr_name, name, sizeof(r.ifr_name));
+	good = !ioctl(fd, SIOCGIFFLAGS, &r);
+	r.ifr_flags = address ? r.ifr_flags | IFF_UP : r.ifr_flags & ~IFF_UP;
+	good = good && !ioctl(fd, SIOCSIFFLAGS, &r) && set_address(fd, SIOCSIFADDR, &r, address ? address : "0.0.0.0");
+	if (good && address)
+		good = set_address(fd, SIOCSIFNETMASK, &r, "255.255.255.255");
+	close(fd);
+	return good;
+}
+
+static void describe(int i, RIL_Data_Call_Response_v11 *r)
+{
+	memset(r, 0, sizeof(*r));
+	r->suggestedRetryTime = -1;
+	r->cid = i + 1;
+	r->active = 2;
+	r->type = "IP";
+	r->ifname = data[i].name;
+	r->addresses = data[i].address;
+	r->dnses = data[i].dns;
+	r->gateways = "0.0.0.0"; /* Android's word for: straight into the interface */
+	r->pcscf = "";
+	r->mtu = 1500;
+}
+
+/* t is NULL when Android didn't ask */
+static void data_list(RIL_Token t)
+{
+	RIL_Data_Call_Response_v11 list[CONNECTIONS];
+	int i, count = 0;
+
+	for (i = 0; i < CONNECTIONS; i++)
+		if (data[i].on)
+			describe(i, &list[count++]);
+	if (t)
+		RIL_onRequestComplete(t, RIL_E_SUCCESS, list, count * sizeof(*list));
+	else
+		RIL_onUnsolicitedResponse(RIL_UNSOL_DATA_CALL_LIST_CHANGED, list, count * sizeof(*list));
+}
+
+static void data_off(int i)
+{
+	if (data[i].on)
+		set_interface(data[i].name, NULL);
+	data[i].on = false;
+}
+
+/* the network may have ended a connection */
+static void check_data(void *unused)
+{
+	ATResponse *answer = NULL;
+	ATLine *entry;
+	char *line;
+	int cid, on;
+
+	pthread_mutex_lock(&data_lock);
+	if (!at_send_command_multiline("AT+CGACT?", "+CGACT:", &answer) && answer->success)
+		for (entry = answer->p_intermediates; entry; entry = entry->p_next) {
+			line = entry->line;
+			if (!at_tok_start(&line) && !at_tok_nextint(&line, &cid) && !at_tok_nextint(&line, &on) && !on &&
+			    cid >= 1 && cid <= CONNECTIONS)
+				data_off(cid - 1);
+		}
+	at_response_free(answer);
+	data_list(NULL);
+	pthread_mutex_unlock(&data_lock);
+}
+
+static bool tell(const char *command)
+{
+	ATResponse *answer = NULL;
+	bool good = !at_send_command(command, &answer) && answer->success;
+
+	at_response_free(answer);
+	return good;
+}
+
+static bool attached(void)
+{
+	ATResponse *answer = NULL;
+	char *line;
+	int state = 0;
+
+	if (!at_send_command_singleline("AT+CGATT?", "+CGATT:", &answer) && answer->success) {
+		line = answer->p_intermediates->line;
+		if (at_tok_start(&line) || at_tok_nextint(&line, &state))
+			state = 0;
+	}
+	at_response_free(answer);
+	return state == 1 || tell("AT+CGATT=1");
+}
+
+static bool activate(int cid)
+{
+	ATResponse *answer = NULL;
+	char command[24];
+	bool good;
+	int error;
+
+	snprintf(command, sizeof(command), "AT+CGACT=1,%d", cid);
+	good = !at_send_command(command, &answer) && answer->success;
+	if (!good && answer) {
+		error = at_get_cme_error(answer);
+		if (error > 0xc00 && error <= 0xc70) /* the network's reason, in the numbers Android uses too */
+			data_cause = error - 0xc00;
+		else if (error >= 132 && error <= 134) /* not supported, not subscribed, out of order */
+			data_cause = error - 100;
+		else if (error == 149) /* wrong user or password */
+			data_cause = PDP_FAIL_USER_AUTHENTICATION;
+	}
+	at_response_free(answer);
+	return good;
+}
+
+static bool ask_address(int i)
+{
+	ATResponse *answer = NULL;
+	char command[24], *line, *address;
+	bool good = false;
+	int cid;
+
+	snprintf(command, sizeof(command), "AT+CGPADDR=%d", i + 1);
+	if (!at_send_command_singleline(command, "+CGPADDR:", &answer) && answer->success) {
+		line = answer->p_intermediates->line;
+		good = !at_tok_start(&line) && !at_tok_nextint(&line, &cid) && cid == i + 1 && !at_tok_nextstr(&line, &address) &&
+		       is_address(address);
+		if (good)
+			strlcpy(data[i].address, address, sizeof(data[i].address));
+	}
+	at_response_free(answer);
+	return good;
+}
+
+static void ask_dns(int i)
+{
+	ATResponse *answer = NULL;
+	ATLine *entry;
+	char *line, *address;
+	int cid;
+
+	data[i].dns[0] = '\0';
+	if (!at_send_command_multiline("AT+CGPRCO?", "+CGPRCO:", &answer) && answer->success)
+		for (entry = answer->p_intermediates; entry; entry = entry->p_next) {
+			line = entry->line;
+			if (at_tok_start(&line) || at_tok_nextint(&line, &cid) || cid != i + 1)
+				continue;
+			while (at_tok_hasmore(&line) && !at_tok_nextstr(&line, &address))
+				if (is_address(address) && strlen(data[i].dns) + strlen(address) + 2 < sizeof(data[i].dns)) {
+					if (data[i].dns[0])
+						strlcat(data[i].dns, " ", sizeof(data[i].dns));
+					strlcat(data[i].dns, address, sizeof(data[i].dns));
+				}
+		}
+	at_response_free(answer);
+}
+
+static bool connect_data(int i, const char *apn, const char *user, const char *password, int auth)
+{
+	/* none, PAP, CHAP, any of them, in this modem's numbers */
+	static const int modes[] = { 2, 0, 1, 3 };
+	char command[400];
+	const int cid = i + 1;
+
+	/* a quote or a new line would start another command */
+	if (strpbrk(apn, "\"\r\n\032") || strpbrk(user, "\"\r\n\032") || strpbrk(password, "\"\r\n\032") ||
+	    strlen(apn) > 100 || strlen(user) > 100 || strlen(password) > 100 || !attached())
+		return false;
+	snprintf(command, sizeof(command), "AT+CGDCONT=%d,\"IP\",\"%s\",,0,0", cid, apn);
+	if (!tell(command))
+		return false;
+	tell("AT+CGEREP=1,0");
+	if (auth < 0 || auth > 3)
+		snprintf(command, sizeof(command), "AT+CGPRCO=%d,\"\",\"\",\"\",\"\",0,1", cid);
+	else
+		snprintf(command, sizeof(command), "AT+CGPRCO=%d,\"%s\",\"%s\",\"\",\"\",%d,1", cid, user, password, modes[auth]);
+	tell(command);
+	tell("AT+EGTYPE=3");
+	if (!tell("AT+EGTYPE=1") || !activate(cid))
+		return false;
+	snprintf(data[i].name, sizeof(data[i].name), "ccmni%d", i);
+	if (ask_address(i)) {
+		ask_dns(i);
+		snprintf(command, sizeof(command), "AT+CGDATA=\"M-UPS\",%d,%d", cid, i + 1);
+		at_send_command(command, NULL); /* no more is needed: the line stays free for commands */
+		if (set_interface(data[i].name, data[i].address))
+			return true;
+		RLOGE("%s can't be set up: %s", data[i].name, strerror(errno));
+	}
+	snprintf(command, sizeof(command), "AT+CGACT=0,%d", cid);
+	tell(command);
+	return false;
+}
+
+/* technology, profile, APN, user, password, authentication, protocol */
+static void set_up_data(const char **ask, size_t size, RIL_Token t)
+{
+	RIL_Data_Call_Response_v11 answer;
+	int i = 0;
+
+	if (size < 6 * sizeof(*ask) || !ask[2]) {
+		RIL_onRequestComplete(t, RIL_E_INVALID_ARGUMENTS, NULL, 0);
+		return;
+	}
+	pthread_mutex_lock(&data_lock);
+	while (i < CONNECTIONS && data[i].on)
+		i++;
+	data_cause = PDP_FAIL_ERROR_UNSPECIFIED;
+	if (i < CONNECTIONS)
+		data[i].on = connect_data(i, ask[2], ask[3] ? ask[3] : "", ask[4] ? ask[4] : "", ask[5] ? atoi(ask[5]) : 0);
+	if (i < CONNECTIONS && data[i].on) {
+		describe(i, &answer);
+	} else {
+		memset(&answer, 0, sizeof(answer));
+		answer.status = data_cause;
+		answer.suggestedRetryTime = answer.cid = -1;
+		answer.type = answer.ifname = answer.addresses = answer.dnses = answer.gateways = answer.pcscf = "";
+	}
+	RIL_onRequestComplete(t, RIL_E_SUCCESS, &answer, sizeof(answer));
+	pthread_mutex_unlock(&data_lock);
+}
+
+static void end_data(const char **ask, RIL_Token t)
+{
+	ATResponse *answer = NULL;
+	char command[24];
+	int cid = ask && ask[0] ? atoi(ask[0]) : 0;
+	bool good;
+
+	if (cid < 1 || cid > CONNECTIONS) {
+		RIL_onRequestComplete(t, RIL_E_INVALID_ARGUMENTS, NULL, 0);
+		return;
+	}
+	pthread_mutex_lock(&data_lock);
+	snprintf(command, sizeof(command), "AT+CGACT=0,%d", cid);
+	good = !data[cid - 1].on || (!at_send_command(command, &answer) && (answer->success || at_get_cme_error(answer) == ALREADY_OFF));
+	at_response_free(answer);
+	if (good)
+		data_off(cid - 1);
+	RIL_onRequestComplete(t, good ? RIL_E_SUCCESS : RIL_E_GENERIC_FAILURE, NULL, 0);
+	pthread_mutex_unlock(&data_lock);
+}
+
+static void request(int what, void *ask, size_t size, RIL_Token t)
 {
 	bool on = sState == RADIO_STATE_ON;
+	int i;
 
 	switch (what) {
 	case RIL_REQUEST_GET_SIM_STATUS:
 		return card_status(t);
 	case RIL_REQUEST_RADIO_POWER:
-		onRequest(what, data, size, t);
+		onRequest(what, ask, size, t);
 		if (!on && sState == RADIO_STATE_ON)
 			wait_for_sim((void *)60);
+		if (sState != RADIO_STATE_ON) {
+			pthread_mutex_lock(&data_lock);
+			for (i = 0; i < CONNECTIONS; i++)
+				data_off(i);
+			pthread_mutex_unlock(&data_lock);
+		}
 		return;
 	case RIL_REQUEST_BASEBAND_VERSION:
 		if (sState != RADIO_STATE_UNAVAILABLE)
@@ -322,7 +621,7 @@ static void request(int what, void *data, size_t size, RIL_Token t)
 		break;
 	case RIL_REQUEST_SET_PREFERRED_NETWORK_TYPE:
 		if (on)
-			return set_network_type(*(int *)data, t);
+			return set_network_type(*(int *)ask, t);
 		break;
 	case RIL_REQUEST_GET_PREFERRED_NETWORK_TYPE:
 		return RIL_onRequestComplete(t, RIL_E_SUCCESS, &network_type, sizeof(network_type));
@@ -337,20 +636,34 @@ static void request(int what, void *data, size_t size, RIL_Token t)
 			return search_networks(t);
 		break;
 	case RIL_REQUEST_SET_NETWORK_SELECTION_MANUAL:
-		if (on && data)
-			return choose_network(data, t);
+		if (on && ask)
+			return choose_network(ask, t);
 		break;
 	case RIL_REQUEST_GET_CURRENT_CALLS:
 		if (on && !everything)
 			return RIL_onRequestComplete(t, RIL_E_SUCCESS, NULL, 0);
 		break;
 	case RIL_REQUEST_DATA_CALL_LIST:
-		return RIL_onRequestComplete(t, RIL_E_SUCCESS, NULL, 0);
-	case RIL_REQUEST_SETUP_DATA_CALL:   /* not written yet */
+		pthread_mutex_lock(&data_lock);
+		data_list(t);
+		pthread_mutex_unlock(&data_lock);
+		return;
+	case RIL_REQUEST_SETUP_DATA_CALL:
+		if (!everything)
+			return RIL_onRequestComplete(t, RIL_E_REQUEST_NOT_SUPPORTED, NULL, 0);
+		if (on)
+			return set_up_data(ask, size, t);
+		break;
+	case RIL_REQUEST_DEACTIVATE_DATA_CALL:
+		if (on)
+			return end_data(ask, t);
+		break;
+	case RIL_REQUEST_LAST_DATA_CALL_FAIL_CAUSE:
+		return RIL_onRequestComplete(t, RIL_E_SUCCESS, &data_cause, sizeof(data_cause));
 	case RIL_REQUEST_GET_CELL_INFO_LIST: /* the reference library makes one up */
 		return RIL_onRequestComplete(t, RIL_E_REQUEST_NOT_SUPPORTED, NULL, 0);
 	}
-	onRequest(what, data, size, t);
+	onRequest(what, ask, size, t);
 }
 
 __attribute__((visibility("default"))) const RIL_RadioFunctions *RIL_Init(const struct RIL_Env *env, int argc, char **argv)

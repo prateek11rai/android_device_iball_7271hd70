@@ -46,12 +46,12 @@ The goal is that every row says "Works", for the full build.
 | Cameras: video | Works | With sound, from both cameras, encoded by the chip, at most 1280x720 at the back and 640x480 at the front. The back camera gives 8 pictures a second in lamplight, because it exposes that long; daylight was not tried |
 | Camera light, flash | Works | Forced and automatic flash light up the photo; the back camera sees the light. Automatic: fires while the chip is at its gain limits, stays off below them (checked by lowering its brightness target, the room was too dark for a bright scene) |
 | Cameras: other chips | Built | Some tablets of this model have an OV5648 or SP2529. Pins and supplies equal the stock kernel's; the OV5648 has another chip's picture tuning |
-| 3G: modem, SIM, signal | Works | Starts with Android. The SIM is read, the signal level follows, Settings finds three networks in 18 seconds, airplane mode turns the radio off and on. Joining was not seen: the operator refuses the test SIM as unknown (cause 2), so it is no longer active, and Android shows "emergency calls only" |
+| 3G: modem, SIM, signal | Works | Starts with Android. The SIM is read, the signal level follows, Settings finds three networks in 18 seconds, airplane mode turns the radio off and on; with this SIM the signal is back after a minute. Joining was not seen: the operator refuses the test SIM as unknown (cause 2), so it is no longer active, and Android shows "emergency calls only" |
 | 3G: calls, SMS | Built | The library passes them on; nobody has tried. The voice path to speaker and microphone is not set up |
-| 3G: mobile data | Open | Not written yet; refused by `rom/libril` |
+| 3G: mobile data | Built, simulated only | The commands and their order are those of the phone library in the tablet's own Android 4.2. `debug/check.py data` plays the modem to the real library on the tablet: connecting, address and name servers, the kernel's network interface, ending, a refusal by the network and a cut all come out right. **No real network has been tried**: that needs an active SIM. IPv4 only |
 | SELinux enforcing | Open | Runs permissive. The added services have no policy of their own |
 | Encryption | Open | Not tried |
-| Browser | Works | LineageOS's engine 138 of July 2025, the last one for Android 8, instead of 69. A test page over USB used today's features without a fault. Real sites are not tried yet: the tablet had no Wi-Fi |
+| Browser | Works | LineageOS's engine 138 of July 2025, the last one for Android 8, instead of 69. A test page over USB used today's features without a fault. Wikipedia, GitHub and Mozilla load over Wi-Fi and look right |
 
 LineageOS's own apps are all in, except: Updater (it would offer the other phone's system), the setup assistant, NFC, and Email, whose tablet screen crashes in this build because a picture is missing.
 
