@@ -158,7 +158,7 @@ class Machine:
 
     @staticmethod
     def _split(op: str) -> tuple[str, str]:
-        if op in ("bl", "bls", "blt", "ble", "blo", "blx", "bic", "bics", "teq", "movs", "subs", "adds", "ands", "lsls", "lsrs", "mls", "muls"):
+        if op in ("bl", "bls", "blt", "ble", "blo", "blx", "bic", "bics", "teq", "movs", "subs", "adds", "ands", "lsls", "lsrs", "mls", "muls", "adcs", "rsbs", "orrs"):
             return ("b", op[1:]) if op in ("bls", "blt", "ble", "blo") else (op, "")
         for condition in CONDITIONS:
             if op.endswith(condition) and len(op) > 2 - (op[0] == "b"):
@@ -265,8 +265,9 @@ class Machine:
         result = self._compute(op.removesuffix("s") if op not in ("mls",) else op, number, parts[1])
         if op.endswith("s") and op != "mls":
             first = parts[1].split(",")[0].strip()
-            if op == "subs":
-                self.flags(self.regs[REGS[first]], self.value(parts[1].split(",", 1)[1].strip()))
+            if op in ("subs", "rsbs"):
+                pair = self.regs[REGS[first]], self.value(parts[1].split(",", 1)[1].strip())
+                self.flags(*(pair if op == "subs" else pair[::-1]))
             else:
                 self.equal, self.negative = result == 0, bool(result & 0x80000000)
         self.regs[number] = result
@@ -280,13 +281,21 @@ class Machine:
         if op == "movt":
             return self.regs[number] & 0xFFFF | self.value(rest) << 16
         parts = [p.strip() for p in rest.split(",")]
+        if op == "bfc":
+            return self.regs[number] & ~((1 << int(parts[1][1:], 0)) - 1 << int(parts[0][1:], 0))
         first = self.regs[REGS[parts[0]]]
-        if op in ("ubfx", "bfc"):
+        if op == "ubfx":
             return first >> int(parts[1][1:], 0) & (1 << int(parts[2][1:], 0)) - 1
         if op == "bfi":
             low, width = int(parts[1][1:], 0), int(parts[2][1:], 0)
             field_mask = (1 << width) - 1 << low
             return self.regs[number] & ~field_mask | first << low & field_mask
+        if op == "clz":
+            return 32 - first.bit_length()
+        if op == "sxtb":
+            return (first & 0xFF ^ 0x80) - 0x80 & MASK
+        if op == "sxth":
+            return (first & 0xFFFF ^ 0x8000) - 0x8000 & MASK
         if op in ("uxtb", "uxth"):
             return first & (0xFF if op == "uxtb" else 0xFFFF)
         if op in ("mul", "mla"):
@@ -296,7 +305,7 @@ class Machine:
         second = self.value(rest.split(",", 1)[1].strip()) if len(parts) > 1 else self.value(parts[0])
         results = {
             "add": first + second, "sub": first - second, "rsb": second - first,
-            "orr": first | second, "and": first & second, "bic": first & ~second, "eor": first ^ second,
+            "adc": first + second + self.carry, "orr": first | second, "and": first & second, "bic": first & ~second, "eor": first ^ second,
         }  # fmt: skip
         if op not in results:
             raise NotImplementedError(f"{op} {rest}")
@@ -348,7 +357,52 @@ def silent(_: Machine) -> int:
     return 0
 
 
+def text(machine: Machine, address: int) -> bytes:
+    letters = bytearray()
+    while letter := machine.load(address + len(letters), 1):
+        letters.append(letter)
+    return bytes(letters)
+
+
+def compare_text(machine: Machine) -> int:
+    return int(text(machine, machine.regs[0]) != text(machine, machine.regs[1]))
+
+
+def supply(kind: str, count: int) -> Callable[[Machine], int]:
+    def hook(machine: Machine) -> int:
+        machine.events.append((kind, *machine.regs[:count]))
+        return 1
+
+    return hook
+
+
+def busy_wait(machine: Machine) -> int:
+    """Waits in a row count as one, whatever loop they come from."""
+    microseconds = machine.regs[0] // UNITS_PER_MICROSECOND
+    if machine.events and machine.events[-1][0] == "wait":
+        microseconds += int(machine.events.pop()[1])
+    machine.events.append(("wait", microseconds))
+    return 0
+
+
+def sensor_write(machine: Machine) -> int:
+    pointer, length, address = machine.regs[:3]
+    machine.events.append(("sensor", address, bytes(machine.load(pointer + i, 1) for i in range(length)).hex()))
+    return 0
+
+
+# What the camera chips answer: the registers with their identity; every other one reads 0.
+SENSOR_REGISTERS = {(0x78, 0xF0): 0x20, (0x78, 0xF1): 0x35, (0x62, 0x00): 0xC0}
+
+
+def sensor_read(machine: Machine) -> int:
+    register, answer, address = machine.load(machine.regs[0], 1), machine.regs[2], machine.load(machine.regs[13], 4)
+    machine.store(answer, SENSOR_REGISTERS.get((address & 0xFE, register), 0), 1)
+    return 0
+
+
 READBACK = 0xFFFFFFFF
+UNITS_PER_MICROSECOND = 107374  # of __const_udelay with HZ=100
 UDELAY, MDELAY = SCRATCH + 0x1000, SCRATCH + 0x1010
 GPIO_PIN = 0x7FFFFFFF
 HOOKS: dict[str, Callable[[Machine], int]] = {
@@ -364,7 +418,17 @@ HOOKS: dict[str, Callable[[Machine], int]] = {
     "i2c_smbus_read_i2c_block_data": silent,
     "msleep": record("msleep", 1),
     "printk": silent,
+    "_raw_spin_lock": silent,
+    "_raw_spin_unlock": silent,
     "gsl_DataInit": silent,
+    "strcmp": compare_text,
+    "hwPowerOn": supply("supply", 2),
+    "hwPowerDown": supply("supply-off", 1),
+    "__const_udelay": busy_wait,
+    "__loop_const_udelay": busy_wait,
+    "__xlog_printk": silent,
+    "iWriteRegI2C": sensor_write,
+    "iReadRegI2C": sensor_read,
     "__memzero": memzero,
     "memset": memset,
 }
@@ -396,6 +460,41 @@ def panel_parameters(machine: Machine) -> list[Event]:
             if offset != 4 and (value := machine.load(SCRATCH + offset, 4))]
 
 
+def camera_power(machine: Machine, sensor: str, position: int, on: bool) -> list[Event]:
+    machine.reset()
+    for i, letter in enumerate(sensor.encode() + b"\0"):
+        machine.memory[SCRATCH + i] = letter
+    return list(machine.call("kdCISModulePowerOn", position, SCRATCH, on, SCRATCH))
+
+
+# Where MediaTek's description of a camera moved to between iBall's kernel and ours: (stock offset, ours, bytes).
+CAMERA_INFO = ((0, 0, 17), (0x18, 0x18, 0x20), (0x38, 0x40, 8), (0x40, 0x5C, 6), (0x46, 0x62, 10))
+
+
+def camera(machine: Machine, name: str, ours: bool) -> list[Event]:
+    """Every register a camera driver writes and every value it reports, over all its functions and settings."""
+    night = {"GC2035": "GC2035_night_mode", "GC0329": "GC0329NightMode"}[name]
+    prefix = "GC2035MIPI" if ours and name == "GC2035" else name
+    window, config, result = SCRATCH, SCRATCH + 0x100, SCRATCH + 0x400
+    calls: list[tuple[str, tuple[int, ...]]] = [("Open", ()), ("Preview", (window, config)), ("Capture", (window, config))]
+    calls += [(night.removeprefix(name), (on,)) for on in (0, 1)]
+    calls += [(f"_set_param_{kind}", (value,)) for kind in ("wb", "effect", "banding", "exposure") for value in range(16)]
+    steps: list[Event] = []
+    for function, args in calls:
+        machine.reset()
+        found = list(machine.call(prefix + function, *args))
+        steps += [(function, *args[: len(args) if len(args) == 1 else 0]), *found, ("returns", machine.regs[0])]
+    machine.reset()
+    machine.call(prefix + "GetResolution", result)
+    steps += [("size", i, machine.load(result + 2 * i, 2)) for i in range(6)]
+    for scenario in range(3):
+        machine.reset()
+        machine.call(prefix + "GetInfo", scenario, result, result + 0x400)
+        steps += [("info", scenario, there + i, machine.load(result + (here if ours else there) + i, 1))
+                  for there, here, length in CAMERA_INFO for i in range(length)]
+    return steps
+
+
 def compare(title: str, stock: list[Event], ported: list[Event]) -> bool:
     if stock == ported:
         print(f"PASS  {title}: {len(stock)} identical steps")
@@ -425,6 +524,12 @@ def main() -> int:
             results.append(compare(f"{name}, registers reading {readback:#x}", left, right))
     results.append(compare("pixel clock setup", *(run(m, "DPI_Init_PLL", 0x20000000, 0, 0) for m in (stock, ported))))
     results.append(compare("touch start-up and firmware", run(stock, "init_chip"), run(ported, "gsl_chip_init")))
+    for sensor in ("ov5648mipi", "gc0329yuv", "gc2035mipiyuv", "sp2529mipiyuv"):
+        # Main and front position, each switched on and off.
+        left, right = ([step for position in (1, 2) for on in (True, False) for step in camera_power(m, sensor, position, on)] for m in (stock, ported))
+        results.append(compare(f"camera power, {sensor}", left, right))
+    for sensor in ("GC2035", "GC0329"):
+        results.append(compare(f"camera driver, {sensor}", camera(stock, sensor, False), camera(ported, sensor, True)))
     return 0 if all(results) else 1
 
 

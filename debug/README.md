@@ -6,7 +6,7 @@ Tools from getting Android to start, and tests for the hardware. You don't need 
 
 | Script | What it does |
 |---|---|
-| `sound.c`, `gps.c` | Test speaker, microphone and GPS on the tablet without anyone there |
+| `sound.c`, `gps.c`, `cameras.c` | Test speaker, microphone and GPS, and ask which camera chips are there, without anyone at the tablet |
 | `vm-program.sh` | Links such a program, in the Linux VM |
 | `turn_test.sh` | Runs on the tablet: simulates turning it and checks picture, taps and scrolling |
 | `tap.py` | Taps things on the screen by their text and lists what is shown |
