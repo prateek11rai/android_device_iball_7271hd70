@@ -360,10 +360,13 @@ def processor() -> str:
 
 @check("graphics", "chip", "quiet")
 def graphics() -> str:
-    """Asks what draws the screen."""
-    line = re.search(r"GLES: (.*)", shell("dumpsys SurfaceFlinger"))
+    """Asks what draws the screen, and which refresh rate Android believes in: a wrong one spoils all movement."""
+    text = shell("dumpsys SurfaceFlinger")
+    line = re.search(r"GLES: (.*)", text)
     assert line and "Mali" in line.group(1), line.group(1) if line else "no answer"
-    return line.group(1)
+    rate = number(r"refresh-rate +: ([\d.]+) fps", text)
+    assert 50 < rate < 70, f"refresh rate {rate:.0f}"
+    return f"{line.group(1)}, {rate:.0f} pictures a second"
 
 
 @check("storage", "chip", "quiet")

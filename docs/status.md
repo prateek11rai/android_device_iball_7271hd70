@@ -16,7 +16,7 @@ The goal is that every row says "Works", for the full build.
 | Rescue system | Works | Reached from LineageOS over USB. The fallback after 10 minutes without a start was not forced with this version |
 | Back to Android 4.2 | Works | `install/restore.py`, twice. Apps and settings have to start empty, and USB debugging has to be turned on by hand afterwards |
 | Screen, backlight | Works | Colours checked by eye; registers and delays equal the stock driver's |
-| Graphics | Works | Mali-400 draws Android's screens |
+| Graphics | Works | Mali-400 draws Android's screens at 60 pictures a second. While scrolling in the settings, about 2 in 100 come late (`debug/speed.py`) |
 | Touch | Works | Recorded swipes of a real finger in all four directions, tablet upright; typing and menus work |
 | Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand |
 | Power key | Works | By hand |
@@ -26,7 +26,7 @@ The goal is that every row says "Works", for the full build.
 | Headphones | Runs | The detection driver runs; nobody has plugged any in |
 | Battery level, charging | Works | Level, voltage and temperature are plausible |
 | Internal storage | Works | About 21 MB/s, the limit of this chip: it has no faster mode than the 52 MHz, 8 lines it runs at |
-| Swap in memory (zram) | Works | 512 MB |
+| Swap in memory (zram) | Works | 400 MB |
 | SD card | Built | The controller starts; no card was in the slot |
 | USB: adb | Works | The connection to the computer drops now and then, cause unknown |
 | USB: files (MTP) | Runs | The computer sees the interface; no file was copied |
