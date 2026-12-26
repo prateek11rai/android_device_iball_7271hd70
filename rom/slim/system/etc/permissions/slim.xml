@@ -5,6 +5,9 @@
     <unavailable-feature name="android.hardware.location.gps" />
     <unavailable-feature name="android.hardware.location.network" />
     <unavailable-feature name="android.hardware.sensor.compass" />
+    <!-- the only thing that uses it is Cast -->
+    <unavailable-feature name="android.hardware.wifi.direct" />
+    <unavailable-feature name="android.software.backup" />
     <unavailable-feature name="android.software.companion_device_setup" />
     <unavailable-feature name="android.software.managed_users" />
     <unavailable-feature name="android.software.print" />

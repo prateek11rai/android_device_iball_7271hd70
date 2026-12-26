@@ -12,6 +12,8 @@ import struct
 import zlib
 from pathlib import Path
 
+from apk import repack, set_values
+
 # dp. The buttons under the picture share one line, 70 pixels in from the bar.
 SIZES = {"shutter_offset": 36, "preview_top_margin": 66, "preview_bottom_margin": 94}
 
@@ -23,44 +25,8 @@ def one(pattern: bytes, data: bytes, what: str) -> re.Match[bytes]:
     return found[0]
 
 
-def strings(data: bytes, offset: int) -> list[str]:
-    """A string pool of Android's resource table."""
-    count, _, flags, start = struct.unpack_from("<4I", data, offset + 8)
-    names: list[str] = []
-    for i in range(count):
-        at = offset + start + struct.unpack_from("<I", data, offset + 28 + 4 * i)[0]
-        if not flags & 0x100:
-            raise SystemExit("camera app: resource names are not UTF-8")
-        at += 2 if data[at] & 0x80 else 1
-        size, at = (((data[at] & 0x7F) << 8 | data[at + 1], at + 2) if data[at] & 0x80 else (data[at], at + 1))
-        names.append(data[at:at + size].decode())
-    return names
-
-
 def set_sizes(table: bytearray) -> None:
-    """Every variant (phone, tablet, ...) of the sizes in SIZES gets the same value."""
-    package = 12 + struct.unpack_from("<I", table, 16)[0]
-    if struct.unpack_from("<H", table, package)[0] != 0x200:
-        raise SystemExit("camera app: unknown resource table")
-    keys = strings(table, package + struct.unpack_from("<I", table, package + 276)[0])
-    changed: set[str] = set()
-    at, end = package + struct.unpack_from("<H", table, package + 2)[0], package + struct.unpack_from("<I", table, package + 4)[0]
-    while at < end:
-        kind, head, size = struct.unpack_from("<HHI", table, at)
-        if kind == 0x201:
-            count, start = struct.unpack_from("<II", table, at + 12)
-            for i in range(count):
-                offset, = struct.unpack_from("<I", table, at + head + 4 * i)
-                if offset == 0xFFFFFFFF:
-                    continue
-                entry = at + start + offset
-                _, flags, key = struct.unpack_from("<HHI", table, entry)
-                if not flags & 1 and table[entry + 11] == 5 and keys[key] in SIZES:  # 5: a size
-                    struct.pack_into("<I", table, entry + 12, SIZES[keys[key]] << 8 | 1)  # 1: in dp
-                    changed.add(keys[key])
-        at += size
-    if changed != set(SIZES):
-        raise SystemExit(f"camera app: only found the sizes {sorted(changed)}")
+    set_values(table, 5, {name: size << 8 | 1 for name, size in SIZES.items()})  # 5: a size, 1: in dp
 
 
 def patch_code(dex: bytearray) -> None:
@@ -89,46 +55,4 @@ def patch_code(dex: bytearray) -> None:
 
 
 def fit(path: Path) -> bytes:
-    """The changed package. The code moves to its end, so that no other file loses its place."""
-    data = path.read_bytes()
-    end = data.rindex(b"PK\5\6")
-    count, _, directory = struct.unpack_from("<HII", data, end + 10)
-    # A second signature sits before the directory and covers the whole file. Android skips it when it isn't there.
-    if data[directory - 16:directory] != b"APK Sig Block 42":
-        raise SystemExit("camera app: its signature isn't where it was")
-    body = bytearray(data[:directory - 8 - struct.unpack_from("<Q", data, directory - 24)[0]])
-    index = bytearray(data[directory:end])
-    changes = {b"classes.dex": patch_code, b"resources.arsc": set_sizes}
-    at = 0
-    for _ in range(count):
-        method, = struct.unpack_from("<H", index, at + 10)
-        packed, size, name_size, extra, comment = struct.unpack_from("<IIHHH", index, at + 20)
-        local, = struct.unpack_from("<I", index, at + 42)
-        name = bytes(index[at + 46:at + 46 + name_size])
-        if name in changes:
-            start = local + 30 + sum(struct.unpack_from("<HH", body, local + 26))
-            old = bytes(body[start:start + packed])
-            content = bytearray(old if method == 0 else zlib.decompress(old, -15))
-            changes.pop(name)(content)
-            struct.pack_into("<I", index, at + 16, zlib.crc32(content))
-            if method == 0:
-                body[start:start + packed] = content
-                struct.pack_into("<I", body, local + 14, zlib.crc32(content))
-            else:
-                packer = zlib.compressobj(9, zlib.DEFLATED, -15)
-                new = packer.compress(content) + packer.flush()
-                head = bytearray(body[local:local + 30])
-                body[local:start + packed] = bytes(start + packed - local)
-                head[6] &= ~8  # its sizes are up here, not behind the data
-                index[at + 8] &= ~8
-                struct.pack_into("<III", head, 14, zlib.crc32(content), len(new), size)
-                struct.pack_into("<HH", head, 26, name_size, 0)
-                struct.pack_into("<I", index, at + 20, len(new))
-                struct.pack_into("<I", index, at + 42, len(body))
-                body += head + name + new
-        at += 46 + name_size + extra + comment
-    if changes:
-        raise SystemExit("camera app: code or sizes are missing")
-    tail = bytearray(data[end:])
-    struct.pack_into("<I", tail, 16, len(body))
-    return bytes(body + index + tail)
+    return repack(path, {"classes.dex": patch_code, "resources.arsc": set_sizes})

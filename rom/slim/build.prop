@@ -5,3 +5,7 @@ pm.dexopt.install=speed
 ro.logd.size=65536
 # One of LineageOS's own: urban_nightroad
 ro.config.wallpaper=/system/media/wallpaper.jpg
+# No hotspot, and one user
+ro.tether.denied=true
+fw.max_users=1
+fw.show_multiuserui=0

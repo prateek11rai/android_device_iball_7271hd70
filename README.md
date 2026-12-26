@@ -23,8 +23,7 @@ Everything goes over the USB cable. No buttons to hold, a full backup first, and
 |---|---|
 | **Works** | Screen, touch, rotation, graphics, both cameras with flash and video, video playback and recording in hardware, Wi-Fi, speaker, microphone, vibration, power key, battery and charging, 3G modem with SIM, signal and network search |
 | **Runs, not fully checked** | Compass, FM radio, Bluetooth, GPS, headphones, sleep, file transfer over USB |
-| **Built, not tried** | Calls, SMS, SD card, USB sticks |
-| **Doesn't work yet** | Mobile data |
+| **Built, not tried** | Calls, SMS, mobile data, SD card, USB sticks |
 
 [docs/status.md](docs/status.md) lists every part, how it was checked and what is known about it. The home screen is there about a minute after a restart.
 
@@ -35,7 +34,7 @@ Every release will have both, made from the same commit. They use the same kerne
 | | For | Command | State |
 |---|---|---|---|
 | **Full** | Everyone: LineageOS with its apps and every part of the tablet | `sh rom/build.sh` | Ready to use |
-| **Small** | Reading, videos, music and the web, on a tablet with 1 GB of memory. No phone, SMS or office apps, no FM radio, no location or compass; it vibrates instead of ringing. You add the apps you want | `sh rom/build.sh --slim` | Runs on the tablet, still being worked on. [`rom/slim/`](rom/slim) lists what it leaves out and changes |
+| **Small** | Reading, videos, music and the web, on a tablet with 1 GB of memory. Browser, files, music, gallery, camera, clock, calculator and SMS, and you add the apps you want. Dark, vibrates instead of ringing, no FM radio, location, compass, Cast, hotspot or backup; the screen stays on for 5 minutes. It starts in airplane mode to save battery, with Wi-Fi and Bluetooth on: switch that off for 3G | `sh rom/build.sh --slim` | Runs on the tablet, still being worked on. [`rom/slim/`](rom/slim) lists what it leaves out and changes |
 
 ## Install it
 

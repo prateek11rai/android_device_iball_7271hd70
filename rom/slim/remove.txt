@@ -1,22 +1,20 @@
 # What the small build leaves out of the full one, one path in system.img a line. "sh rom/build.sh --slim" fails when a
 # path isn't there. It is for reading, watching and listening. Kept on purpose: Wi-Fi, Bluetooth, sound, video, the
-# memory card, the camera with its gallery, the music player, files, browser, keyboard, 3G with its settings, and all
-# fonts, because comics and book titles come in every script.
+# memory card, the camera with its gallery, the music player, files, browser, keyboard, clock and calculator, SMS and 3G
+# with its settings, and all fonts, because comics and book titles come in every script.
 
-# Phone calls, SMS and contacts, and the loud warnings that come over the phone network. The phone service stays: 3G
-# and Android itself need it.
+# Phone calls and contacts, and the loud warnings that come over the phone network. The phone service stays: 3G and
+# Android itself need it. So does the SMS app: operators send their activation codes that way.
 app/CarrierDefaultApp
 app/Stk
 app/WAPPushManager
-app/messaging
 priv-app/CallLogBackup
 priv-app/CellBroadcastReceiver
 priv-app/Contacts
 priv-app/Dialer
 priv-app/EmergencyInfo
-priv-app/MmsService
 
-# FM radio, sound recorder, equalizer, reading aloud
+# FM radio, sound recorder, reading aloud, and the equalizer, which would run after every start
 app/PicoTts
 priv-app/AudioFX
 priv-app/FMRadio
@@ -33,10 +31,8 @@ app/BuiltInPrintService
 app/PrintRecommendationService
 app/PrintSpooler
 
-# Calendar, clock, weather, calculator
+# Calendar, weather
 app/Calendar
-app/DeskClock
-app/ExactCalculator
 app/LockClock
 priv-app/CalendarProvider
 priv-app/WeatherProvider
@@ -46,6 +42,11 @@ app/BasicDreams
 app/LiveWallpapersPicker
 app/PhotoTable
 etc/permissions/android.software.live_wallpaper.xml
+
+# Backup to Google's servers, which needs Google's apps
+app/WallpaperBackup
+priv-app/BackupRestoreConfirmation
+priv-app/SharedStorageBackup
 
 # Work profiles, companion devices, MIDI, ANT, files from a camera on USB
 app/AntHalService

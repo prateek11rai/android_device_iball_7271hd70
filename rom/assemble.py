@@ -23,11 +23,15 @@ import struct
 import subprocess
 import sys
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # python3 -I leaves it out
+import apk  # noqa: E402
 import camera_app  # noqa: E402
+import home_screen  # noqa: E402
+
 SYSTEM_SIZE = 870400 * 1024  # the tablet's own system partition
 
 # Loaded by name at run time, so nothing links to them.
@@ -275,6 +279,12 @@ def make_slim(system: Path) -> None:
         wallpaper = system / "media/wallpaper.jpg"
         wallpaper.write_bytes(app.read("res/drawable-nodpi-v4/urban_nightroad.jpg"))
         finish(wallpaper, "system_file", 0o644)
+    change_app(system / "priv-app/Trebuchet/Trebuchet.apk", home_screen.tidy)
+    change_app(system / "priv-app/Settings/Settings.apk",
+               lambda path: apk.repack(path, {"res/xml/system_dashboard_fragment.xml": lambda page: apk.drop_entry(page, "backup_settings")}))
+    # Cast. Without this Android stops at the start, because slim.xml takes away what Cast sends through.
+    change_app(system / "framework/framework-res.apk",
+               lambda path: apk.repack(path, {"resources.arsc": lambda table: apk.set_values(table, 18, {"config_enableWifiDisplay": 0})}))
     props = system / "build.prop"
     rewrite(props, props.read_text() + "\n" + (HERE / "slim/build.prop").read_text())
 
@@ -300,8 +310,8 @@ def renew_web(system: Path, folder: Path) -> None:
         raise SystemExit("certificates: too few or too many")
 
 
-def patch_camera_app(path: Path) -> None:
-    data = camera_app.fit(path)
+def change_app(path: Path, change: Callable[[Path], bytes]) -> None:
+    data = change(path)
     with path.open("r+b") as file:
         file.write(data)
         file.truncate()
@@ -376,7 +386,7 @@ def assemble(args: argparse.Namespace) -> None:
         os.removexattr(system / "bin/surfaceflinger", "security.capability")
         add_files(system, HERE / "system")
         renew_web(system, args.web)
-        patch_camera_app(system / "priv-app/Snap/Snap.apk")
+        change_app(system / "priv-app/Snap/Snap.apk", camera_app.fit)
         if args.slim:
             make_slim(system)
         (args.out / "files.txt").write_text(list_files(system))
