@@ -4,11 +4,10 @@
 secure() { content insert --uri content://lineagesettings/secure --bind name:s:$1 --bind value:i:$2; }
 lineage() { content insert --uri content://lineagesettings/system --bind name:s:$1 --bind value:i:$2; }
 
-# dark, and no notices from LineageOS: not "Discover Trust", no security warnings from Trust; no statistics sent to it
+# dark, and no notices from LineageOS: not "Discover Trust", no security warnings from Trust
 lineage berry_global_style 3
 lineage trust_interface_hinted 1
 secure trust_warnings 0
-secure stats_collection 0
 
 # faster
 settings put global window_animation_scale 0.5

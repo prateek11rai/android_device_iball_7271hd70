@@ -12,7 +12,8 @@ LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 Media
 2. [`docs/building.md`](docs/building.md) and [`docs/installing.md`](docs/installing.md): from an empty clone to a running tablet, and back.
 3. [`docs/development.md`](docs/development.md): the build and test loop, the two systems on the tablet, and traps that already cost time.
 4. [`docs/hardware.md`](docs/hardware.md): pins, addresses, storage layout. Read it before touching a driver.
-5. [`docs/upstream.md`](docs/upstream.md): what could be offered to other projects.
+5. [`docs/customizing.md`](docs/customizing.md): every default that is a matter of taste, and where to change it. Add a line there when you add such a setting.
+6. [`docs/upstream.md`](docs/upstream.md): what could be offered to other projects.
 
 Then ask the tablet which system it runs: `adb shell getprop ro.build.version.release`. 8.1.0 is the port, 4.2.2 the stock system; nothing at all means the rescue system.
 
