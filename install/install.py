@@ -5,6 +5,7 @@
   install.py BUILD_DIR                                         again: new system, apps and files stay
   install.py BUILD_DIR --wipe                                  again: and erase apps and files
   install.py BUILD_DIR --check                                 only the checks, nothing is written
+  install.py BUILD_DIR --kernel-only                           again: only the boot slot (kernel and first start-up files)
   install.py BUILD_DIR --rescue-only                           only a new rescue system
 
 BUILD_DIR holds boot.img and system.img. The rescue system has to be in the
@@ -181,6 +182,7 @@ def main() -> int:
     parser.add_argument("--replace-android", action="store_true")
     parser.add_argument("--wipe", action="store_true")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--kernel-only", action="store_true")
     parser.add_argument("--rescue-only", action="store_true")
     args = parser.parse_args()
 
@@ -189,7 +191,11 @@ def main() -> int:
         raise SystemExit("boot.img or system.img has the wrong size or type")
 
     if not answers("test -e /sbin/rescue.sh"):
-        subprocess.run(["adb", "reboot", "recovery"], check=True)
+        for _ in range(3):
+            if not subprocess.run(["adb", "reboot", "recovery"], check=False).returncode:
+                break
+            find_again()
+            time.sleep(8)
         time.sleep(8)
         wait("test -e /sbin/rescue.sh", 90, "rescue system")
     shell("touch /tmp/alive")
@@ -225,6 +231,8 @@ def main() -> int:
         wait("test -e /sbin/rescue.sh", 90, "new rescue system")
         return 0
 
+    if args.kernel_only and not done:
+        raise SystemExit("--kernel-only needs LineageOS on the tablet already")
     write(BOOT, boot.ljust(SLOT, b"\0"), "boot slot")
     if not done:
         # EBR2 first: until EBR1 follows, the kernel only misses the last area.
@@ -233,7 +241,8 @@ def main() -> int:
         shell(f"blockdev --rereadpt {DISK}")
         if int(shell("cat /sys/block/mmcblk0/mmcblk0p7/size")) != APPS + FILES:
             raise SystemExit("the kernel does not see the new area; run this again")
-    write_system(system)
+    if not args.kernel_only:
+        write_system(system)
     if not done or args.wipe:
         shell(f"{MKE2FS} -L cache {DISK}p6 && {MKE2FS} -L data {DISK}p7 && sync", timeout=300)
         print("PASS  apps and files start empty")
