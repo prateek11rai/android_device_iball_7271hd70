@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
  * libion for MediaTek's Android 5 graphics files on a prebuilt Android 8.1.
  * The structures and numbers match drivers/staging/android/uapi/ion.h.

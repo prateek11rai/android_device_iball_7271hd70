@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
  * libsuspend for a kernel with Android's old "early suspend": writing "mem"
  * switches the screen off and lets the chip sleep, "on" brings it back.

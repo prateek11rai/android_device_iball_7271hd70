@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /* restart [REASON]: restart at once, e.g. into the "recovery" slot. Needs no libraries. */
 static long call(long nr, long a, long b, long c, long d)
 {

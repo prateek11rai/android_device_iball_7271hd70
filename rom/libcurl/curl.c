@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
  * The chip's GPS library links to curl to fetch satellite forecasts from
  * MediaTek. This stand-in lets it load; every download fails, so GPS finds the

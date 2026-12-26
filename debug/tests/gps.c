@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
  * gps [SECONDS [LIBRARY]]: opens the chip's GPS library the way Android does and prints
  * what the receiver says. Lines starting with $G are the receiver's own, so

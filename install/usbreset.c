@@ -1,6 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
 /* macOS sometimes keeps a dead entry for the tablet after it restarted, and
  * then adb never finds it again. This makes the Mac look at the port anew.
- * clang -framework IOKit -framework CoreFoundation -o ../local/usbreset usbreset.c */
+ * rom/inputs/prepare.sh compiles it to local/usbreset. */
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOCFPlugIn.h>
 #include <IOKit/IOKitLib.h>

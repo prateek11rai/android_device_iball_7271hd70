@@ -73,11 +73,11 @@ Boot images are ordinary Android boot images, except that the kernel and the ram
 
 The bootloader starts a 10 second watchdog before it hands over to a kernel, and passes machine number 6582.
 
-The usual `fastboot` tool gets one answer and then hangs, because the bootloader drops the first command after the port is opened again. `tools/fastboot_mtk.py` works around that.
+The usual `fastboot` tool gets one answer and then hangs, because the bootloader drops the first command after the port is opened again. `install/fastboot_mtk.py` works around that.
 
 ## Writing without root
 
-iBall signed Android 4.2 with the public test keys from Google's Android source. An app signed with those keys may run as Android's `system` user, and that user may read and write `/dev/block/mmcblk0`. `tools/storage_app` uses this. It answers only adb and root, and writes only inside the recovery slot.
+iBall signed Android 4.2 with the public test keys from Google's Android source. An app signed with those keys may run as Android's `system` user, and that user may read and write `/dev/block/mmcblk0`. `install/storage_app` uses this. It answers only adb and root, and writes only inside the recovery slot.
 
 It also means that any app could do the same, so don't install apps you don't trust on the stock Android 4.2.
 

@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
- * Window onto the tablet's storage, for tools/backup.py and tools/recovery.py.
+ * Window onto the tablet's storage, for install/backup.py and install/recovery.py.
  * Reads everything; writes only inside the recovery slot of Android 4.2.
  *
  * Runs inside an app that shares the system user, which may read the eMMC on

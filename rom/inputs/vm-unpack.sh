@@ -1,7 +1,7 @@
 #!/bin/sh
 # runs in the VM: copy the ROM's files out, keeping owners, modes and SELinux labels
 set -e
-B=$(cd "$(dirname "$0")/../local/base-bacon" && pwd -P)
+B=$(cd "$(dirname "$0")/../../local/base-bacon" && pwd -P)
 sudo mkdir -p /work/base /mnt/b
 [ -f /work/base.img ] || sudo cp --sparse=always $B/system.img /work/base.img
 mountpoint -q /mnt/b || sudo mount -o loop,ro,noload /work/base.img /mnt/b

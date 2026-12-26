@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
  * Sensor library for one motion sensor behind MediaTek's "m_acc" interface.
  * Android 8.1 wants version 1.3 of the interface; MediaTek's own files of this

@@ -2,7 +2,7 @@
 import glob, os, select, subprocess, sys, termios, time, tty
 from pathlib import Path
 label=sys.argv[1]; limit=float(sys.argv[2]) if len(sys.argv)>2 else 75
-out=Path(__file__).resolve().parent.parent/f'local/mtk-work/boot-{label}.log'
+out=Path(__file__).resolve().parents[2]/f'local/mtk-work/boot-{label}.log'
 before=set(glob.glob('/dev/cu.usbmodem*'))
 t0=time.time(); subprocess.run(['adb','reboot','recovery'],timeout=15)
 port=None; left=False; seen=''

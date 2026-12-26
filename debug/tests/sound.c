@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
  * sound [HERTZ]: plays a tone (1000 by default) and records at the same time,
  * then prints how loud that pitch is before, during and after it. Shows that

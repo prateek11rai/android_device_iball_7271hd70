@@ -1,7 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
  * Shows on the screen what the touch panel and the keys report: a white square
  * under every finger, a block along the top for each key. Also prints every
- * event as text, for the log. No C library, like tools/storage_app.
+ * event as text, for the log. No C library, like install/storage_app.
  *
  *   paint TOUCH_EVENT_DEVICE KEY_EVENT_DEVICE
  */

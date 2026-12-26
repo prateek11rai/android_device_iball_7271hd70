@@ -7,6 +7,7 @@ in which case its kernel is reused.
 
   make_bootimg.py pack KERNEL RAMDISK OUT [--recovery]
   make_bootimg.py ramdisk DIR OUT
+  make_bootimg.py unpack IMAGE RAMDISK_OUT
   make_bootimg.py verify STOCK_IMAGE
 """
 import argparse
@@ -66,6 +67,11 @@ def read_kernel(path: Path) -> bytes:
     return mtk_unwrap(split_image(data)[0])[1] if data.startswith(b"ANDROID!") else data
 
 
+def read_ramdisk(path: Path) -> bytes:
+    data = split_image(path.read_bytes())[1]
+    return mtk_unwrap(data)[1] if data.startswith(struct.pack("<I", MTK_MAGIC)) else data
+
+
 def cpio_entry(name: str, mode: int, data: bytes, ino: int, rdev: tuple[int, int] = (0, 0)) -> bytes:
     raw = name.encode() + b"\0"
     fields = (ino, mode, 0, 0, 1, 0, len(data), 0, 0, *rdev, len(raw), 0)
@@ -111,6 +117,9 @@ def main() -> int:
     p = sub.add_parser("ramdisk")
     p.add_argument("dir", type=Path)
     p.add_argument("out", type=Path)
+    p = sub.add_parser("unpack")
+    p.add_argument("image", type=Path)
+    p.add_argument("out", type=Path)
     p = sub.add_parser("verify")
     p.add_argument("image", type=Path)
     args = parser.parse_args()
@@ -119,6 +128,9 @@ def main() -> int:
         same = verify(args.image)
         print("PASS  rebuilt byte for byte" if same else "FAIL  rebuilt image differs")
         return 0 if same else 1
+    if args.command == "unpack":
+        args.out.write_bytes(read_ramdisk(args.image))
+        return 0
     if args.command == "ramdisk":
         args.out.write_bytes(make_ramdisk(args.dir))
         return 0

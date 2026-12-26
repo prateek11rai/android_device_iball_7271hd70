@@ -1,0 +1,18 @@
+#!/bin/sh
+# libs.sh: compile the small libraries in rom/ and the restart program, with clang here and the linker in the VM.
+set -e
+R=$(cd "$(dirname "$0")/../.." && pwd -P); B=$R/local/port81/build; cd "$R"
+CC="${CLANG:-/opt/homebrew/opt/llvm/bin/clang} --target=armv7a-linux-androideabi -ffreestanding -fno-builtin -Wall"
+lib() { # lib SOURCE DIRECTORY RESULT FLAGS...
+  s=$1; d=$B/$2; r=$3; shift 3; mkdir -p "$d"
+  $CC -fPIC "$@" -c "rom/$s" -o "$d/$(basename "$s" .c).o"
+  colima ssh -p rom -- sh -c "sh $R/rom/build/vm-link.sh $d/$(basename "$s" .c).o $r $d/$r" < /dev/null
+}
+lib libion/ion.c ion libion.so --target=armv7a-linux-androideabi27 -mcpu=cortex-a7 -mthumb -O2 -Wextra -Werror
+lib libsuspend/suspend.c suspend libsuspend.so -march=armv7-a -mfloat-abi=softfp -Os -Wextra
+lib libsensors/sensors.c sensors sensors.mt6582.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -mfpu=neon -Os -Wextra -fvisibility=hidden
+lib libcurl/curl.c curl libcurl.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -Os -fvisibility=hidden
+mkdir -p "$B/restart"
+$CC -mcpu=cortex-a7 -marm -Os -fno-pic -c rom/restart/restart.c -o "$B/restart/restart.o"
+# above 64 KB: the kernel refuses to load programs lower than that
+docker --context colima-rom run --rm -v "$B/restart:/w" kb arm-none-eabi-ld -static -s -Ttext=0x100000 -e _start -o /w/restart /w/restart.o

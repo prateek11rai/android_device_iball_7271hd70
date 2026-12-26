@@ -8,7 +8,7 @@
   install.py BUILD_DIR --rescue-only                           only a new rescue system
 
 BUILD_DIR holds boot.img and system.img. The rescue system has to be in the
-recovery slot (tools/recovery.py). The boot slot is written first: should the
+recovery slot (install/recovery.py). The boot slot is written first: should the
 rest be cut short, the tablet comes back to the rescue system by itself.
 """
 import argparse
@@ -30,7 +30,7 @@ EBR1, EBR2 = 0x80000, 0x3300000
 DATA_ENTRY = 446 + 2 * 16  # third entry of EBR1
 # Sectors: Android 4.2 has 2.5 GB for apps, then 3.7 GB for files. One 6.2 GB area replaces both.
 APPS, FILES = 0x500000, 0x757400
-USB_RESET = Path(__file__).resolve().parent.parent / "local/usbreset"  # built from extras/usbreset.c
+USB_RESET = Path(__file__).resolve().parent.parent / "local/usbreset"  # built from install/usbreset.c
 MKE2FS = "mke2fs -q -F -t ext4 -b 4096 -m 0 -O ^64bit,^metadata_csum"
 
 
@@ -153,7 +153,7 @@ def check_backup(folder: Path, live: dict[int, bytes]) -> None:
     image = next((p for p in (folder / "mmcblk0.img", folder / "full/mmcblk0.img") if p.exists()), None)
     size = int(shell("cat /sys/block/mmcblk0/size")) * SECTOR
     if image is None or image.stat().st_size != size:
-        raise SystemExit("no copy of the whole storage in the backup folder; make one with tools/backup.py")
+        raise SystemExit("no copy of the whole storage in the backup folder; make one with install/backup.py")
     with image.open("rb") as file:
         for offset, data in live.items():
             file.seek(offset)

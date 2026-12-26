@@ -12,16 +12,16 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 | Part | State | How it was checked, or what is missing |
 |---|---|---|
 | Start-up | Works | Home screen 65 seconds after `adb reboot`, 148 seconds the very first time |
-| Installing, updating | Works | `tools/install.py`: first installation, and an update that kept a file |
+| Installing, updating | Works | `install/install.py`: first installation, and an update that kept a file |
 | Rescue system | Works | Reached from LineageOS over USB. The fallback after 10 minutes without a start was not forced with this version |
-| Back to Android 4.2 | Works | `tools/restore.py`, twice. Apps and settings have to start empty, and USB debugging has to be turned on by hand afterwards |
+| Back to Android 4.2 | Works | `install/restore.py`, twice. Apps and settings have to start empty, and USB debugging has to be turned on by hand afterwards |
 | Screen, backlight | Works | Colours checked by eye; registers and delays equal the stock driver's |
 | Graphics | Works | Mali-400 draws Android's screens |
 | Touch | Works | Recorded swipes of a real finger in all four directions, tablet upright; typing and menus work |
 | Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand |
 | Power key | Works | By hand |
 | Volume keys | Works in software | Pulling either key's pin low arrives as the right key, 3 of 3 times each. On the test tablet the buttons themselves are worn out: 0 of 10 presses arrive in stock Android 4.2 too, and sampling the pins every 0.1 ms sees no contact |
-| Speaker, microphone | Works | `extras/selftest/sound.c`: the microphone hears the tone while it plays, and 100 Hz comes back 40,000 times weaker than 1 kHz, as from a small speaker |
+| Speaker, microphone | Works | `debug/tests/sound.c`: the microphone hears the tone while it plays, and 100 Hz comes back 40,000 times weaker than 1 kHz, as from a small speaker |
 | Vibration | Works | The motion sensor's readings spread 60 times wider while the motor runs |
 | Headphones | Runs | The detection driver runs; nobody has plugged any in |
 | Battery level, charging | Works | Level, voltage and temperature are plausible |
@@ -33,7 +33,7 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 | USB host (OTG) | Built | The driver sees the cable's ID pin. Needs an OTG cable and a USB stick |
 | Wi-Fi | Works | Joined a WPA network on 2.4 GHz: 65 Mbit/s link, 20 to 28 Mbit/s downloads, no lost packets. Not seen on 5 GHz |
 | Bluetooth | Runs | Turns off and on; pairing was not tried |
-| GPS | Runs | `extras/selftest/gps.c`: the receiver answers every second. A position needs a view of the sky |
+| GPS | Runs | `debug/tests/gps.c`: the receiver answers every second. A position needs a view of the sky |
 | Sleep | Runs | The screen goes off and on with the power key's event. Power use in deep sleep was not measured |
 | Video | Works in software | The chip's own decoder needs 14 functions from MediaTek's changed Android (`libgui_ext`, `libmmprofile`, `libmhalImageCodec`) |
 | FM radio | Open | Driver and library are there; LineageOS 15.1 for this base has no FM app |
