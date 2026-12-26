@@ -38,6 +38,7 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 | `debug/tests/video.c` | The chip's video decoder and encoder: speed, and the brightness of 64 fields to compare with the software codec |
 | `screenrecord /sdcard/x.mp4`, then `ffmpeg -v error -i x.mp4 -f null -` on the computer | The encoder's file has no damage |
 | `debug/tests/sensors.c`, `compass_sim.c` | Raw sensor values; the compass's learning with made-up turns |
+| `debug/tests/fm.c` | The FM radio tunes, and its sound reaches Android |
 | `debug/tests/cameras.c` | Which camera chips are there. Stop `cameraserver` first |
 | `echo -wdout 65 1 > /sys/devices/virtual/misc/mtgpio/pin` with the back camera's preview open | The back camera, also when the tablet lies on it: the light shines into the picture. Write 0 afterwards |
 | `echo 1000 > /sys/class/timed_output/vibrator/enable` while reading the motion sensor | Vibration |

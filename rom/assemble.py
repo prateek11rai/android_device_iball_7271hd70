@@ -36,6 +36,7 @@ CHIP_ROOTS = (
     "lib/hw/audio.primary.mt6582.so", "lib/libbt-vendor.so", "lib/hw/gps.default.so", "xbin/mnld",
     "lib/hw/camera.mt6582.so", "lib/libcam_platform.so", "lib/libcam.device1.so",
     "lib/libstagefrighthw.so", "lib/libMtkOmxCore.so", "lib/libMtkOmxVdec.so", "lib/libMtkOmxVenc.so",
+    "lib/libfmjni.so", "lib/libfmcust.so",
 )
 # Never published. rom/libcodecs has what the video decoder needs of them, under the first name.
 CODECS = "libcodecs.so"
@@ -74,6 +75,7 @@ RADIO_FILES = (
     "etc/firmware/ROMv1_patch_1_1_hdr.bin", "etc/firmware/WIFI_RAM_CODE_SOC", "etc/firmware/WMT_SOC.cfg",
     "etc/mtk_omx_core.cfg",  # which library has which video codec
     "bin/ccci_fsd", "bin/ccci_mdinit",  # 3G: the modem's files and its start
+    *(f"etc/firmware/mt6627/mt6627_fm_v{version}_{part}.bin" for version in range(1, 6) for part in ("patch", "coeff")),
 )
 VENDOR_DIRS = ("lib/hw/",)  # libMali opens /system/lib/egl by its full path
 
