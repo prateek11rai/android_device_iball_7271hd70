@@ -6,7 +6,7 @@
  *
  * It also stands between the decoder and three libraries: the driver (libvcodecdrv.so), which is one MediaTek
  * release newer and answers two questions differently, and the two that handle pictures for the screen, see
- * below. rom/assemble.py puts an x in place of the first letter of those calls, so that they end up here.
+ * below. And it gives the encoder (libMtkOmxVenc.so) clean memory. rom/assemble.py puts an x in place of the first letter of those calls, so that they end up here.
  */
 typedef __UINT32_TYPE__ u32;
 typedef __INT64_TYPE__ s64;
@@ -62,6 +62,14 @@ NOTHING(MMProfileRegisterEvent)
 NOTHING(MMProfileEnableEvent)
 NOTHING(MMProfileFindEvent)
 NOTHING(MMProfileLogMetaStringEx)
+
+/*
+ * Memory for the encoder. It hands out settings whose size it never filled in. Android refuses them
+ * unless the memory happened to be empty, so that recording failed now and then.
+ */
+void *calloc(u32 count, u32 size);
+void *new_clean(u32 size) AS("xZnwj");
+void *new_clean(u32 size) { return calloc(1, size ? size : 1); }
 
 /* How many pictures the decoder keeps. The driver says yes and answers nothing; the decoder then takes over 200. */
 enum { MPEG4 = 0x40, H263 = 0x80, ASK_FORMAT = 1, PICTURE_INFO = 4, PICTURES_KEPT = 0x16 };

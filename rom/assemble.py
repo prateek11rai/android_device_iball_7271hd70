@@ -227,6 +227,13 @@ def patch_decoder(path: Path) -> None:
     patch_code(path, DECODER_CODE)
 
 
+def patch_encoder(path: Path) -> None:
+    """The video encoder: clean memory from rom/libcodecs, loaded in place of a library it doesn't call."""
+    patch_text(path, b"libhardware.so", CODECS.encode(), 1)
+    patch_text(path, b"_Znwj", b"xZnwj", 1)  # operator new
+    patch_code(path, ENCODER_CODE)
+
+
 def patch_code(path: Path, places: tuple[tuple[int, str, str, str], ...]) -> None:
     """Change instructions, only where the expected ones are."""
     data = bytearray(path.read_bytes())
@@ -241,7 +248,7 @@ def patch_code(path: Path, places: tuple[tuple[int, str, str, str], ...]) -> Non
 def patch_libraries(system: Path) -> None:
     patch_cameras(system / "lib/libcameracustom.so")
     patch_decoder(system / "lib/libMtkOmxVdec.so")
-    patch_code(system / "lib/libMtkOmxVenc.so", ENCODER_CODE)
+    patch_encoder(system / "lib/libMtkOmxVenc.so")
     # The zygote refuses to fork with an unknown file open, and the GPU files open /proc/ged.
     patch_text(system / "lib/libandroid_runtime.so", b"/dev/dri/renderD129", b"/proc/ged", 1)
     # The base phone's name is what others see over Bluetooth. The new one must not be longer.
