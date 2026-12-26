@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Give LineageOS what the tablet's 3G modem needs, from the backup of the same tablet.
+"""Give LineageOS what the tablet's 3G modem and radio chip need, from the backup of the same tablet.
 
   modem.py BACKUP_DIR                 copy the files; 3G is on after the next start
   modem.py BACKUP_DIR --signal-only   the same, but calls, SMS and mobile data are refused
   modem.py --signal-only | --all      change that later, without the backup
   modem.py --off | --on               switch 3G off or on, from the next start
   modem.py --state                    what the modem does now
+
+Wi-Fi, Bluetooth and GPS get this tablet's own addresses and calibration too.
+Without them Wi-Fi works with a new address after every start.
 
 The modem runs the firmware that came with Android 4.2, and needs the radio
 calibration, SIM lock data and IMEI of this one tablet. They are in no image and
@@ -28,6 +31,7 @@ from install import DATA_ENTRY, EBR1, SECTOR, SYSTEM_START
 
 PROTECT = {"protect_f": 0x900000, "protect_s": 0x1300000}
 FIRMWARE = ("modem_1_wg_n.img", "catcher_filter_1_wg_n.bin")
+CHIP = ("WIFI", "WIFI_CUSTOM", "BT_Addr", "GPS")  # the radio chip's settings, in nvram/APCFG/APRDEB
 RADIO = 1001  # the group of Android's phone service
 STAGE = "/data/local/tmp/modem.tar"
 
@@ -44,7 +48,8 @@ def collect(image: Path) -> dict[str, bytes]:
     settings = data.files("nvram/md/NVRAM")
     if not any(name.startswith("NVD_IMEI/") for name in settings) or not any(name.startswith("CALIBRAT/") for name in settings):
         raise SystemExit("the backup has no modem settings: was it made from a tablet that had started Android 4.2?")
-    return files | {f"nvram/md/NVRAM/{k}": v for k, v in settings.items()}
+    chip = {f"nvram/APCFG/APRDEB/{k}": v for k, v in data.files("nvram/APCFG/APRDEB").items() if k in CHIP}
+    return files | chip | {f"nvram/md/NVRAM/{k}": v for k, v in settings.items()}
 
 
 def pack(files: dict[str, bytes]) -> bytes:
@@ -54,12 +59,12 @@ def pack(files: dict[str, bytes]) -> bytes:
         for name in sorted(folders):
             entry = tarfile.TarInfo(name)
             entry.type, entry.gid = tarfile.DIRTYPE, RADIO
-            entry.mode = 0o755 if name in ("modem", "modem/firmware") else 0o770
+            entry.mode = 0o755 if name in ("modem", "modem/firmware") or name.startswith("nvram/APCFG") else 0o770
             tar.addfile(entry)
         for name, content in sorted(files.items()):
             entry = tarfile.TarInfo(name)
             entry.size, entry.gid = len(content), RADIO
-            entry.mode = 0o644 if name.startswith(("modem/firmware/", "modem/mode")) else 0o660
+            entry.mode = 0o644 if name.startswith(("modem/firmware/", "modem/mode", "nvram/APCFG/")) else 0o660
             tar.addfile(entry, io.BytesIO(content))
     return out.getvalue()
 
@@ -79,7 +84,7 @@ def copy(backup: Path, signal_only: bool) -> None:
     shell(f"chmod 600 {STAGE}; rm -rf /data/modem /data/nvram/md; tar xf {STAGE} -C /data; e=$?; rm {STAGE}; [ $e = 0 ]")
     shell("sync")
     there = dict(reversed(line.split(maxsplit=1)) for line in
-                 shell("cd /data; find modem nvram/md -type f -print0 | xargs -0 md5sum").splitlines())
+                 shell("cd /data; find modem nvram -type f -print0 | xargs -0 md5sum").splitlines())
     wrong = [name for name, content in files.items() if there.get(name) != hashlib.md5(content, usedforsecurity=False).hexdigest()]
     if wrong:
         raise SystemExit(f"{len(wrong)} files arrived damaged; run it again")

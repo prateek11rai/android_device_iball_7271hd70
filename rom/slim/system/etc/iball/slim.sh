@@ -27,6 +27,7 @@ settings put global airplane_mode_radios cell
 settings put global airplane_mode_on 1
 am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
 svc wifi enable
+settings put global wifi_on 2 # "on, in airplane mode too"; with Android's 1 it would be off after the next start
 
 # reading: five minutes until the screen goes dark; saving power starts by itself
 settings put system screen_off_timeout 300000

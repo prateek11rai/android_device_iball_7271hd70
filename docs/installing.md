@@ -42,7 +42,7 @@ python3 install/install.py local/images/full --backup ~/iball-backup --check
 python3 install/install.py local/images/full --backup ~/iball-backup --replace-android
 ```
 
-The backup also gives the 3G modem its firmware settings, IMEI and calibration; they exist nowhere else. With `--signal-only` 3G shows networks and signal, but refuses calls, SMS and mobile data.
+The backup also gives the 3G modem its firmware settings, IMEI and calibration; they exist nowhere else. Wi-Fi, Bluetooth and GPS get their own addresses and calibration from it too; without them Wi-Fi has a new address after every start. With `--signal-only` 3G shows networks and signal, but refuses calls, SMS and mobile data.
 
 The first command only checks. The second one erases Android 4.2, apps and files. Every part is read back after writing. The first start takes about two and a half minutes, later ones about one.
 
@@ -53,7 +53,7 @@ python3 install/install.py local/images/full                 # apps and files st
 python3 install/install.py local/images/full --rescue-only   # only the rescue system
 ```
 
-This needs USB debugging. It is on when the images were built with your adb key; with a release, turn it on in Settings first.
+This needs USB debugging. It is on when the images were built with your adb key. With a release it is off: turn it on in Settings first, or add `--usb-debugging` when you install, which turns it on for this computer only.
 
 The iBall logo and batteries go too: the installer writes LineageOS's into the area where the tablet keeps them. `restore.py` brings iBall's back. For a logo of your own, replace `install/pictures/logo.png` (8 bits a colour, not interlaced, at most 1024x600) and run `python3 install/logo.py`.
 

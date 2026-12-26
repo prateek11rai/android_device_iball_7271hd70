@@ -6,6 +6,7 @@
   install.py BUILD_DIR --wipe                                  again: and erase apps and files
   install.py BUILD_DIR --backup BACKUP_DIR                     again: and give the 3G modem its files, see modem.py
   install.py ... --backup BACKUP_DIR --signal-only             3G without calls, SMS and mobile data
+  install.py ... --usb-debugging                               for a release: turn it on, for this computer only
   install.py BUILD_DIR --check                                 only the checks, nothing is written
   install.py BUILD_DIR --kernel-only                           again: only the boot slot (kernel and first start-up files)
   install.py BUILD_DIR --rescue-only                           only a new rescue system
@@ -36,6 +37,7 @@ DATA_ENTRY = 446 + 2 * 16  # third entry of EBR1
 # Sectors: Android 4.2 has 2.5 GB for apps, then 3.7 GB for files. One 6.2 GB area replaces both.
 APPS, FILES = 0x500000, 0x757400
 USB_RESET = Path(__file__).resolve().parent.parent / "local/usbreset"  # built from install/usbreset.c
+ADB_KEY = Path.home() / ".android/adbkey.pub"
 MKE2FS = "mke2fs -q -F -t ext4 -b 4096 -m 0 -O ^64bit,^metadata_csum"
 
 
@@ -194,11 +196,34 @@ def modem_files(backup: Path, signal_only: bool) -> None:
     shell("mkdir -p /mnt/data/nvram && chown 1000:1000 /mnt/data/nvram && chmod 771 /mnt/data/nvram && "
           "rm -rf /mnt/data/modem /mnt/data/nvram/md && tar xf /tmp/modem.tar -C /mnt/data && rm /tmp/modem.tar && sync")
     there = dict(reversed(line.split(maxsplit=1)) for line in
-                 shell("cd /mnt/data && find modem nvram/md -type f -print0 | xargs -0 md5sum").splitlines())
+                 shell("cd /mnt/data && find modem nvram -type f -print0 | xargs -0 md5sum").splitlines())
     if any(there.get(name) != md5(content) for name, content in files.items()):
         raise SystemExit("the modem's files arrived damaged; run this again")
     shell("umount /mnt/data")
-    print(f"PASS  {len(files)} files for the 3G modem copied from the backup")
+    print(f"PASS  {len(files)} files for the 3G modem and the radio chip copied from the backup")
+
+
+def label_again() -> None:
+    """Files from here have no SELinux label, and Android skips a storage it has labelled before. This makes it look again."""
+    shell(f"mkdir -p /mnt/data /system; mount -t ext4 -o ro {DISK}p5 /system && mount -t ext4 {DISK}p7 /mnt/data")
+    shell("/system/bin/toybox setfattr -x security.restorecon_last /mnt/data 2>/dev/null; "
+          "! /system/bin/toybox getfattr -d /mnt/data | grep -q restorecon_last")
+    shell("sync; umount /mnt/data; umount /system")
+
+
+def usb_debugging() -> None:
+    """A release has it off, and Android asks on its screen before it lets a computer in. This answers for this one."""
+    adb("push", str(ADB_KEY), "/tmp/adb_keys")
+    shell(f"mkdir -p /mnt/data && {{ grep -q ' /mnt/data ' /proc/mounts || mount -t ext4 {DISK}p7 /mnt/data; }}")
+    # init corrects the folders' owners and SELinux labels when it starts
+    shell("cd /mnt/data && mkdir -p property misc/adb && chmod 700 property && printf adb > property/persist.sys.usb.config && "
+          "chmod 600 property/persist.sys.usb.config && { grep -qxFf /tmp/adb_keys misc/adb/adb_keys 2>/dev/null || "
+          "cat /tmp/adb_keys >> misc/adb/adb_keys; } && chown 1000:2000 misc/adb misc/adb/adb_keys && chmod 640 misc/adb/adb_keys")
+    there = shell("cat /mnt/data/misc/adb/adb_keys")
+    shell("sync; umount /mnt/data")
+    if ADB_KEY.read_text().strip() not in there:
+        raise SystemExit("this computer's key didn't arrive; run this again")
+    print("PASS  USB debugging is on, for this computer")
 
 
 def main() -> int:
@@ -208,6 +233,7 @@ def main() -> int:
     parser.add_argument("--replace-android", action="store_true")
     parser.add_argument("--signal-only", action="store_true")
     parser.add_argument("--wipe", action="store_true")
+    parser.add_argument("--usb-debugging", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--kernel-only", action="store_true")
     parser.add_argument("--rescue-only", action="store_true")
@@ -216,6 +242,8 @@ def main() -> int:
     boot, system = (args.build / "boot.img").read_bytes(), args.build / "system.img"
     if not boot.startswith(b"ANDROID!") or len(boot) > SLOT or system.stat().st_size != SYSTEM_SIZE:
         raise SystemExit("boot.img or system.img has the wrong size or type")
+    if args.usb_debugging and not ADB_KEY.exists():
+        raise SystemExit(f"{ADB_KEY} is missing; adb makes it when it starts")
 
     if not answers("test -e /sbin/rescue.sh"):
         for _ in range(3):
@@ -279,10 +307,20 @@ def main() -> int:
         print("PASS  apps and files start empty")
     if args.backup and not args.kernel_only:
         modem_files(args.backup, args.signal_only)
+    if args.usb_debugging:
+        usb_debugging()
+    if args.usb_debugging or args.backup:
+        label_again()
     shell("sync")
     subprocess.run(["adb", "shell", "restart"], check=False, capture_output=True)
     time.sleep(8)
-    wait('[ "$(getprop sys.boot_completed)" = 1 ]', 480, "LineageOS started", pause=60)
+    silent = (args.build / "COMMIT").exists() and not args.usb_debugging  # a release: perhaps no USB debugging
+    try:
+        wait('[ "$(getprop sys.boot_completed)" = 1 ]', 200 if silent else 480, "LineageOS started", pause=60)
+    except SystemExit:
+        if not silent:
+            raise
+        print("Everything is written. USB debugging is off, so the start can't be seen from here: look at the tablet.")
     return 0
 
 
