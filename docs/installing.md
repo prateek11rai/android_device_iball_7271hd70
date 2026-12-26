@@ -1,0 +1,62 @@
+# Installing LineageOS
+
+You need the images from [building.md](building.md), the storage app, `adb`, and the tablet with its original **Android 4.2.2**. The official 4.4 has another storage layout and doesn't work as a starting point.
+
+Turn on USB debugging: Settings, About tablet, tap Build number 7 times, then Developer options. Keep the tablet charged and leave the cable alone while something is written.
+
+## 1. Back up the whole tablet
+
+```sh
+adb install storage.apk
+python3 install/backup.py ~/iball-backup
+```
+
+This copies all 7.7 GB of storage and changes nothing on it. A stopped run continues where it was. Keep a second copy somewhere else.
+
+**Never publish the backup.** It holds your tablet's IMEI, its calibration and your files. Without it there is no way back, because the official firmware doesn't contain the IMEI and calibration.
+
+Copy important photos and files separately too.
+
+## 2. Install the rescue system
+
+```sh
+python3 install/recovery.py local/port81/build/rescue.img --backup ~/iball-backup
+adb reboot recovery
+```
+
+It goes into the recovery slot; Android 4.2 stays as it is. `adb devices` then says `recovery`. The rescue system goes back to Android by itself after 15 minutes without use.
+
+## 3. Install LineageOS
+
+```sh
+python3 install/install.py local/port81/build --backup ~/iball-backup --check
+python3 install/install.py local/port81/build --backup ~/iball-backup --replace-android
+```
+
+The first command only checks. The second one erases Android 4.2, apps and files. Every part is read back after writing. The first start takes about two and a half minutes, later ones about one.
+
+## Updating
+
+```sh
+python3 install/install.py local/port81/build                 # apps and files stay
+python3 install/install.py local/port81/build --rescue-only   # only the rescue system
+```
+
+This needs USB debugging. It is on when the images were built with your adb key.
+
+## Back to Android 4.2
+
+```sh
+python3 install/restore.py ~/iball-backup/mmcblk0.img
+```
+
+Android 4.2 returns as it was, with your shared files but without apps and settings, like after a factory reset. The rescue system stays in the recovery slot; `--recovery-too` puts the original recovery back as well. USB debugging is off afterwards and has to be turned on by hand.
+
+## When something goes wrong
+
+| What you see | What to do |
+|---|---|
+| Android doesn't finish starting | Wait 10 minutes. The tablet then restarts into the rescue system by itself, and you can install again |
+| The computer doesn't see the tablet | `adb kill-server`, then `local/usbreset`. macOS sometimes misses that it came back. `install.py` does this by itself |
+| `install.py` lost the connection | It connects again and repeats the step. If it gave up, start the same command again |
+| A black screen, and adb works | `adb shell dmesg` and `adb logcat` show why; please send a report |

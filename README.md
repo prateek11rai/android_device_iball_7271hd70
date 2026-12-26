@@ -1,133 +1,102 @@
 ![A 7 inch tablet showing a comic page, and the iBall logo. iBall Slide 3G 7271-HD70: Android 8.1 for a 2014 tablet, so it can be a reader.](docs/img/banner.svg)
 
 <p align="center">
-  <img alt="Status: early, Android 8.1 starts" src="https://img.shields.io/badge/status-early%2C%20Android%208.1%20starts-e4a02e">
+  <a href="docs/status.md"><img alt="Status: installed and running on one tablet" src="https://img.shields.io/badge/status-running%20on%20one%20tablet-34a853"></a>
   <img alt="Android 8.1" src="https://img.shields.io/badge/Android-8.1-34a853?logo=android&logoColor=white">
   <img alt="LineageOS 15.1" src="https://img.shields.io/badge/LineageOS-15.1-167c80?logo=lineageos&logoColor=white">
   <img alt="Linux 3.10" src="https://img.shields.io/badge/Linux-3.10-333333?logo=linux&logoColor=white">
   <img alt="MediaTek MT8312" src="https://img.shields.io/badge/MediaTek-MT8312-ec9430?logo=mediatek&logoColor=white">
-  <img alt="C" src="https://img.shields.io/badge/drivers-C-a8b9cc?logo=c&logoColor=white">
-  <img alt="Python 3" src="https://img.shields.io/badge/tools-Python%203-3776ab?logo=python&logoColor=white">
-  <a href="LICENSE"><img alt="Licence: Apache 2.0" src="https://img.shields.io/badge/licence-Apache%202.0-4a5f5a"></a>
+  <a href="#licence"><img alt="Licence: Apache 2.0, kernel patches GPL 2.0" src="https://img.shields.io/badge/licence-Apache%202.0%20%2B%20GPL%202.0-4a5f5a"></a>
 </p>
 
-# iBall Slide 3G 7271-HD70
+# LineageOS 15.1 for the iBall Slide 3G 7271-HD70
 
-The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014 that stopped at Android 4.4. This project ports LineageOS 15.1 (Android 8.1) to it, so it can run current apps again. The aim is full support for every part of the tablet; its first use is a reader for manga and books.
+The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014. Its last official Android is 4.4, which most current apps refuse to run on. This repository has everything needed to build LineageOS 15.1 (Android 8.1) for it, install it, and go back to the original.
+
+The first use is a reader for manga and books. The aim is wider: every part of the tablet working, for anyone who still owns one.
 
 > [!WARNING]
-> LineageOS 15.1 is installed on one tablet and replaces Android 4.2 there. Cameras and 3G don't work, and there is no ready-made download: you build the images yourself. Copy the whole storage first.
+> Installing this erases the tablet. It has been done on one tablet so far. Cameras and 3G don't work. Make the full backup first; it is also your way back.
 
-## Status
+## What works
 
 | | |
 |---|---|
-| **Works on the tablet** | Android 8.1 with its home screen, graphics, screen and backlight, touch, automatic rotation, speaker, microphone, vibration, Wi-Fi, the power key, battery and charging |
-| **Runs, not fully checked** | Volume keys (right in software, but the buttons of the test tablet are worn out), Bluetooth, GPS, headphone detection, sleep, file transfer over USB |
+| **Works** | Screen, touch, rotation, graphics, Wi-Fi, speaker, microphone, vibration, power key, battery and charging |
+| **Runs, not fully checked** | Bluetooth, GPS, headphones, sleep, file transfer over USB |
 | **Built, not tried** | SD card, USB sticks |
-| **Open** | Cameras, 3G, compass, FM radio, hardware video decoding |
+| **Doesn't work yet** | Cameras, 3G, compass, FM radio, hardware video decoding |
 
-The home screen is there 65 seconds after a restart, and 6 GB are free for apps and files. [docs/status.md](docs/status.md) lists every part and how it was checked.
+The volume keys work in software, but the buttons of the test tablet are worn out. The home screen is there 65 seconds after a restart, and 6 GB are free. [docs/status.md](docs/status.md) lists every part and how it was checked.
 
-The screen and touch drivers are new. [`compare_drivers.py`](tools/compare_drivers.py) runs the stock driver and the new one in a small ARM interpreter and compares every pin change, register write and delay: 9 checks, about 5,400 steps. The one difference left is on purpose: a control link that the stock driver names but never uses.
+## Why this repository exists
 
-## The tablet
+There is no LineageOS for this tablet. An Android system is built for one device: its screen, touch chip, graphics and Wi-Fi all need their own drivers, and no drivers from iBall could be found.
 
-| | |
+Most of Android is the same everywhere, though. So this project takes a **finished official LineageOS for another phone**, the OnePlus One, and replaces the parts that depend on the hardware. All of that happens on your computer, before anything is installed. The tablet receives finished images, and nothing is patched while it starts.
+
+| Image | What it is | Where it comes from |
+|---|---|---|
+| `boot.img` | The Linux kernel with the drivers, and the files Android starts from | The kernel is compiled here, from a kernel for a phone with nearly the same chip plus the [patches](kernel/patches). The start-up files are LineageOS's with [our settings](rom/ramdisk) |
+| `system.img` | Android itself | LineageOS for the OnePlus One, without that phone's drivers, with the closed graphics, sound and radio files for this chip and [four small libraries](rom) written here |
+| `rescue.img` | A small system in the recovery slot, for installing and repairing over USB | The same kernel, with parts of LineageOS's recovery |
+
+This repository holds only the recipe: patches, settings, small libraries and scripts. The build downloads the rest from its original source.
+
+## What is where
+
+| Folder | What it is for |
 |---|---|
-| Chip | MediaTek MT8312 (MT6582 family), two Cortex-A7 cores at 1.3 GHz, Mali-400 MP |
-| Memory | 1 GB, with 8 GB of storage |
-| Screen | 7 inch, 1024 x 600 |
-| Touch | Silead GSLx680 |
-| Stock software | Android 4.2.2, with an official update to 4.4.2 |
-| Bootloader | Starts unsigned images, but refuses to flash `recovery` |
+| [`kernel/`](kernel) | The kernel patches, the build, and tools that compare our drivers with the stock ones |
+| [`rom/`](rom) | Turns the OnePlus One's LineageOS into this tablet's, and makes the images |
+| [`install/`](install) | Runs on your computer with the tablet on USB: backup, install, update, restore |
+| [`debug/`](debug) | Hardware tests, and the tiny test system from the time before Android started. You don't need it to build or install |
+| [`docs/`](docs) | [Building](docs/building.md), [installing](docs/installing.md), [what works](docs/status.md), [the hardware](docs/hardware.md), [working on the port](docs/development.md), [where it can go](docs/upstream.md) |
 
-Pins, addresses and timings are in [docs/hardware.md](docs/hardware.md).
+## Build and install
 
-## How it fits together
+You need a Mac with [Homebrew](https://brew.sh) and the tablet with its original Android 4.2.
 
-The port starts from the LineageOS 15.1 trees for the [Highscreen Zera F](https://github.com/DeVviL/android_device_highscreen_giraffe), a phone with nearly the same chip. This repository holds what is different on the tablet.
+1. **Build** the images: [docs/building.md](docs/building.md). After two downloads it is two commands:
 
-Android itself is not compiled here. [`rom/assemble.py`](rom/assemble.py) takes a finished official LineageOS 15.1 for another 32-bit phone, removes that phone's drivers, and adds the graphics, sound and radio files for this chip plus the settings in `rom/`. That takes seconds instead of hours.
+   ```sh
+   sh rom/inputs/prepare.sh LINEAGE.zip FIRMWARE.zip   # once
+   sh rom/build.sh --kernel
+   ```
 
-| Path | What it is |
-|---|---|
-| [`patches/kernel/`](patches/kernel) | The changes to the kernel, to apply on top of [`android_kernel_mediatek_giraffe`](https://github.com/DeVviL/android_kernel_mediatek_giraffe) |
-| [`rom/`](rom) | The assembler for the Android system, its start-up files and settings |
-| [`testboot/`](testboot) | A tiny system for the first start: colour bars, a report and a shell over USB, then back to Android by itself |
-| [`tools/`](tools) | Python scripts to read the stock kernel, build images, check drivers, back up the tablet, install LineageOS and put the original back |
-| [`extras/`](extras) | Rougher working scripts from the bring-up |
-| [`docs/`](docs) | [What works](docs/status.md), [how to work on it](docs/development.md), [the hardware](docs/hardware.md), [where it can go](docs/upstream.md) |
+2. **Back up** the whole tablet and **install**: [docs/installing.md](docs/installing.md). It works over USB, without holding buttons.
+3. **Go back** to Android 4.2 any time with the backup: [the way back](docs/installing.md#back-to-android-42).
 
-## Build the kernel
+## Know before you install
 
-You need Linux with `gcc-arm-none-eabi` 4.9, `make` and `bc`, and the official Android 4.4 firmware for your tablet.
+- **It is old software.** The last Android security fixes in it are from October 2018. Don't use it for banking or anything else that matters.
+- **SELinux only reports, it doesn't block.** One of Android's protection layers is missing.
+- **USB gives full control.** Anyone who can plug the tablet into a computer can start the rescue system. Built with your key it accepts only your computer; without one, any computer.
+- **It is not an official LineageOS**, and can't become one: [docs/upstream.md](docs/upstream.md) says why.
 
-```sh
-git clone -b lineage-15.1 https://github.com/DeVviL/android_kernel_mediatek_giraffe kernel
-cd kernel
-git checkout 0098cf45910887acf06610755c672937a84bde31
-git am ../android_device_iball_7271hd70/patches/kernel/*.patch
+## Questions
 
-# The touch chip's firmware belongs to Silead, so you take it from your own stock image.
-python3 ../android_device_iball_7271hd70/tools/extract_touch_firmware.py boot.img \
-    drivers/input/touchscreen/mediatek/gslx680/gslx680_fw.h
+**Why no ready-made download?** The images contain MediaTek's closed drivers and Silead's touch firmware, which this project has no right to share. The build fetches them, or takes them out of the official firmware, on your own computer.
 
-export ARCH=arm CROSS_COMPILE=arm-none-eabi-
-make iball_7271hd70_defconfig
-make -j"$(nproc)" zImage
-```
+**Why does the build use one exact commit of the kernel?** Patches describe changes to exact lines, so they only fit the version they were made for. `prepare.sh` fetches it for you.
 
-Patch 9 is a debugging aid: it keeps the kernel log where the stock Android can show it after a failed start. Leave it out of a finished build.
+**Why Android 8.1 and not newer?** The kernel and the closed chip files come from a port of 8.1 to a phone with nearly the same chip. Nobody has tried them with a newer one here.
 
-## Try it on the tablet
-
-This was done on the stock Android 4.2.2, with USB debugging on. It replaces the recovery slot and leaves Android itself alone.
-
-```sh
-# 1. Build and install the storage app. It needs Android 4.2, see docs/hardware.md.
-python3 tools/storage_app/build.py --help
-
-# 2. Copy the whole storage to your computer, before anything is written.
-python3 tools/backup.py ~/iball-backup
-
-# 3. Write a test image to the recovery slot and start it once.
-python3 tools/recovery.py testboot.img --backup ~/iball-backup
-adb reboot recovery
-```
-
-The test system draws colour bars, shows your touches and key presses on them, sends a report over USB serial and offers a shell there. Three minutes after the computer goes quiet it restarts into Android. If a kernel stops earlier, the watchdog restarts the tablet after about 30 seconds, and `adb shell cat /proc/last_kmsg` shows how far it got.
-
-## Install LineageOS
-
-This replaces Android 4.2 and erases the tablet. You need the storage app and the backup from above, and images made by [`extras/build.sh`](extras/build.sh).
-
-```sh
-# 1. Put the rescue system into the recovery slot and start it.
-python3 tools/recovery.py rescue.img --backup ~/iball-backup
-adb reboot recovery
-
-# 2. Check everything, then install.
-python3 tools/install.py BUILD_DIR --backup ~/iball-backup --check
-python3 tools/install.py BUILD_DIR --backup ~/iball-backup --replace-android
-
-# Later: a new system, apps and files stay.
-python3 tools/install.py BUILD_DIR
-
-# Back to the original Android 4.2, with empty apps and settings.
-python3 tools/restore.py ~/iball-backup/mmcblk0.img
-```
-
-The rescue system runs from memory. The tablet starts it by itself when Android has not finished starting after 10 minutes, so it can be repaired over USB.
+**Does it run on other tablets?** No. Even other iBall Slide models have another screen and touch chip, and a wrong image may leave them unable to start. The patches for the MT6582 family can help other ports.
 
 ## Contributing
 
-If you own this tablet, a report of what works is the most useful thing you can send. Changes to drivers should keep `compare_drivers.py` passing, or say why the stock behaviour is wrong. [AGENTS.md](AGENTS.md) is the starting point for people and coding agents alike: where things are, the checks and the rules.
-
-Please don't send stock firmware, backups or files taken from them. A backup holds your tablet's IMEI and calibration data.
+The most useful thing is a report from a second tablet. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send one, and how to send changes. Coding agents start at [AGENTS.md](AGENTS.md).
 
 ## Licence
 
-This repository is under the [Apache License 2.0](LICENSE), apart from the kernel patches, which are under the [GPL 2.0](patches/kernel/COPYING) like the kernel. The touch filter in patch 4, `gsl_point_id.c`, is Silead's code as published in other makers' GPL kernel releases; the file itself has no licence header.
+- Everything except the kernel patches: [Apache License 2.0](LICENSE).
+- The kernel patches: [GPL 2.0](kernel/patches/COPYING), like the kernel. The touch filter in patch 4, `gsl_point_id.c`, is Silead's code as other makers published it in their GPL kernels; the file itself has no licence header.
+- LineageOS, the closed chip files and the stock firmware are not in this repository and keep their own terms.
+
+## Thanks
+
+- [LineageOS](https://lineageos.org), for the system.
+- [DeVviL](https://github.com/DeVviL), whose LineageOS port for the [Highscreen Zera F](https://github.com/DeVviL/android_device_highscreen_giraffe) is the base for the kernel and the chip files.
 
 This is a hobby project. It is not made or supported by iBall, MediaTek or LineageOS, and their names belong to them.

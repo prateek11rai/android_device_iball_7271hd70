@@ -1,0 +1,28 @@
+name: Tablet report
+description: How LineageOS runs on your iBall Slide 3G 7271-HD70
+labels: [tablet report]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out IMEI, serial number, Wi-Fi names and anything from a backup.
+  - type: input
+    id: commit
+    attributes:
+      label: Version
+      description: The commit you built, from `git rev-parse --short HEAD`
+    validations: {required: true}
+  - type: input
+    id: stock
+    attributes:
+      label: Original software
+      description: What the tablet ran before, from Settings, About tablet, for example Android 4.2.2 V5.0
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+      description: Which parts did you try, and how?
+    validations: {required: true}
+  - type: textarea
+    id: broken
+    attributes:
+      label: What doesn't

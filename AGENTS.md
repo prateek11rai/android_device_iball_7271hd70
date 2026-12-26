@@ -1,6 +1,6 @@
 # Agent guide
 
-LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 MediaTek MT8312 tablet, to be used as a reader for manga and books.
+LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 MediaTek MT8312 tablet. Its first use is a reader for manga and books. [`README.md`](README.md) explains what is built and why.
 
 **Goal:** full support for the tablet, so that anyone who owns one can use it. The reader is the owner's own use and sets the order of work, not its limit: parts a reader doesn't need (cameras, 3G, compass, FM radio, video decoding) stay open work in `docs/status.md`. What makes it a reader has to stay separate from what makes the tablet work.
 
@@ -9,9 +9,10 @@ LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 Media
 ## Start here
 
 1. [`docs/status.md`](docs/status.md): what works, how it was checked, what is open.
-2. [`docs/development.md`](docs/development.md): the build and test loop, the two systems on the tablet, and traps that already cost time.
-3. [`docs/hardware.md`](docs/hardware.md): pins, addresses, storage layout. Read it before touching a driver.
-4. [`docs/upstream.md`](docs/upstream.md): what could be offered to other projects.
+2. [`docs/building.md`](docs/building.md) and [`docs/installing.md`](docs/installing.md): from an empty clone to a running tablet, and back.
+3. [`docs/development.md`](docs/development.md): the build and test loop, the two systems on the tablet, and traps that already cost time.
+4. [`docs/hardware.md`](docs/hardware.md): pins, addresses, storage layout. Read it before touching a driver.
+5. [`docs/upstream.md`](docs/upstream.md): what could be offered to other projects.
 
 Then ask the tablet which system it runs: `adb shell getprop ro.build.version.release`. 8.1.0 is the port, 4.2.2 the stock system; nothing at all means the rescue system.
 
@@ -19,19 +20,21 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 
 | Path | What to know |
 |---|---|
-| `patches/kernel/` | `git format-patch` output on top of `DeVviL/android_kernel_mediatek_giraffe`, branch `lineage-15.1`, commit `0098cf45`. Change the kernel in a clone and export again; don't edit patches by hand |
-| `rom/assemble.py` | Turns a finished LineageOS 15.1 for another 32-bit phone into one for this tablet. `rom/ramdisk/` and `rom/system/` hold the files it adds, `rom/lib*/` the small libraries written for it |
-| `tools/` | Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
-| `extras/` | The working scripts of the loop, listed in [their README](extras/README.md). They expect the working files in `local/`, which git ignores |
-| `testboot/` | A tiny first-start system: `init` is a busybox script, `paint` draws touches and keys |
+| `kernel/patches/` | `git format-patch` output on top of `DeVviL/android_kernel_mediatek_giraffe`, branch `lineage-15.1`, commit `0098cf45`. Change the kernel in a clone and export again; don't edit patches by hand |
+| `kernel/build/`, `kernel/tools/` | Compile in the Linux VM; read the stock kernel and compare drivers with it |
+| `rom/build.sh` | One command for all images. `rom/inputs/prepare.sh` gets the inputs first, once |
+| `rom/assemble.py` | Turns a finished LineageOS 15.1 for another 32-bit phone into one for this tablet. `rom/ramdisk/`, `rom/rescue/` and `rom/system/` hold the files it adds, `rom/lib*/` the small libraries written for it |
+| `install/` | Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
+| `debug/` | Hardware tests, and `testboot/`, the tiny system used before Android started. Not needed to build or install |
+| `local/` | Ignored by git: downloads, build results, logs, backups. **It can hold a backup with the tablet's IMEI: never delete or publish it** |
 
 ## Checks
 
 | Changed | Run | Must hold |
 |---|---|---|
-| A kernel driver | `sh extras/kernel-build/check.sh`, or `python3 tools/compare_drivers.py STOCK.elf vmlinux` with `llvm-objdump` on `PATH` | Every line says PASS. The panel's unused control link is left out on purpose, see `docs/hardware.md` |
-| Pins | `python3 tools/pins.py vmlinux` | Every pin listed matches `docs/hardware.md`; the base phone's wiring differs |
-| Image tools | `python3 tools/make_bootimg.py verify STOCK_IMAGE` | Rebuilds it byte for byte |
+| A kernel driver | `sh kernel/build/check.sh`, or `python3 kernel/tools/compare_drivers.py STOCK.elf vmlinux` with `llvm-objdump` on `PATH` | Every line says PASS. The panel's unused control link is left out on purpose, see `docs/hardware.md` |
+| Pins | `python3 kernel/tools/pins.py vmlinux` | Every pin listed matches `docs/hardware.md`; the base phone's wiring differs |
+| Image tools | `python3 rom/make_bootimg.py verify STOCK_IMAGE` | Rebuilds it byte for byte |
 | Anything on the tablet | The loop in `docs/development.md` | `sys.boot_completed` is 1 and `system_server` keeps its process number for two minutes |
 
 Move the old `zImage` away before a build. Otherwise a failed build leaves the checks running on the previous kernel.
@@ -41,7 +44,7 @@ Move the old `zImage` away before a build. Otherwise a failed build leaves the c
 - **Hands-free.** The owner can't be asked to hold buttons. Every step on the tablet has to start over USB, and a failed one has to end in the rescue system by itself.
 - **Backup first.** Write nothing to `boot`, `nvram`, `protect_f`, `protect_s`, `pro_info`, `uboot` or the preloader before a checked copy of the whole storage exists. The storage app only writes inside the recovery slot; keep it so.
 - **Ask before erasing** apps and files or replacing the start-up pictures. A new system without `--wipe` keeps apps and files.
-- **Keep the way back.** The original Android 4.2 can be restored with `tools/restore.py`. Never touch the backup.
+- **Keep the way back.** The original Android 4.2 can be restored with `install/restore.py`. Never touch the backup.
 - **Raw offsets.** Nothing in the kernel may write to a raw eMMC address before the partition table in its log matches `docs/hardware.md`. A wrong start value once moved every access by 8 MB.
 - **Never commit** stock firmware, backups, files taken from them, `gslx680_fw.h`, serial numbers or IMEIs.
 - **Say what was tested and where**, in the words of `docs/status.md`. "Builds", "matches stock", "runs" and "works" are different claims, and a simulated test is not a real one. Update `docs/status.md` in the same commit as the change.

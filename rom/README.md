@@ -1,0 +1,24 @@
+# ROM
+
+This turns a finished LineageOS 15.1 for the OnePlus One into one for this tablet. Android is not compiled here, so a build takes seconds, not hours.
+
+```
+LineageOS for the OnePlus One ─┐
+closed files for this chip ────┼─ assemble.py ─┬─ system.img
+system/ and lib*/ ─────────────┘               ├─ start-up files ─┐
+ramdisk/, rescue/, LineageOS's recovery ───────┴─ rescue files ───┼─ make_bootimg.py ─┬─ boot.img
+kernel (../kernel) ───────────────────────────────────────────────┘                   └─ rescue.img
+```
+
+| Path | What it is |
+|---|---|
+| `inputs/prepare.sh` | Gets and checks everything the build needs, once. The other files there are its helpers, plus `ota_sig.py` (checks LineageOS's signature), `parget.sh` (downloads in parts) and `elfneed.py` (lists what a closed file needs and the ROM lacks) |
+| `build.sh` | Builds all three images |
+| `build/` | Its steps: compile the small libraries, put the system together in the Linux VM |
+| `assemble.py` | Removes the phone's drivers, adds this chip's files and our settings |
+| `make_bootimg.py` | Packs a kernel and start-up files the way this tablet's bootloader wants them |
+| `ramdisk/` | Files Android starts from: storage, devices, services. `first.sh` runs before Android and goes to the rescue system when it doesn't come up |
+| `rescue/` | The rescue system's start-up |
+| `system/` | Settings and permission files that go into `system.img` |
+| `libion/`, `libsensors/`, `libsuspend/`, `libcurl/` | Small libraries that connect the closed files to Android 8.1: graphics memory, motion sensor, sleep, and a stand-in for a library the GPS files ask for |
+| `restart/` | A tiny program that restarts the tablet into Android or the rescue system |
