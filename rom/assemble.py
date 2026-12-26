@@ -24,6 +24,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))  # python3 -I leaves it out
+import camera_app  # noqa: E402
 SYSTEM_SIZE = 870400 * 1024  # the tablet's own system partition
 
 # Loaded by name at run time, so nothing links to them.
@@ -193,6 +195,13 @@ def patch_libraries(system: Path) -> None:
     patch_text(wifi, b"sta", b"1", 1)
 
 
+def patch_camera_app(path: Path) -> None:
+    data = camera_app.fit(path)
+    with path.open("r+b") as file:
+        file.write(data)
+        file.truncate()
+
+
 def build_props(system: Path) -> None:
     path = system / "build.prop"
     kept = [line for line in path.read_text().splitlines() if not PROP_DROP.match(line)]
@@ -248,6 +257,7 @@ def assemble(args: argparse.Namespace) -> None:
             name = source.relative_to(HERE / "system")
             if source.is_file() and str(name) != "build.prop" and not source.name.startswith("."):
                 install(source, system / name, "system_file", 0o755 if source.suffix == ".sh" else 0o644)
+        patch_camera_app(system / "priv-app/Snap/Snap.apk")
         usage = os.statvfs(system)
         print("system uses", (usage.f_blocks - usage.f_bfree) * usage.f_bsize >> 20, "of", usage.f_blocks * usage.f_bsize >> 20, "MB")
     finally:

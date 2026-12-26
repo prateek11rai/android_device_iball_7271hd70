@@ -220,6 +220,74 @@ int _ZN7android14Cam1DeviceBase16setPreviewWindowEP18preview_stream_ops(void *se
 	return real(self, window ? &ours : 0);
 }
 
+/*
+ * Cam1DeviceBase::getParameters. The camera files offer the same photo sizes for every
+ * chip, up to 8 megapixels, and enlarge the picture. Offer no more than the chip has.
+ */
+#define GET_PARAMETERS _ZN7android14Cam1DeviceBase13getParametersEv
+#define CAMERA_NUMBER 0xb8 /* in Cam1DeviceBase: 0 back, 1 front */
+#define QUERY_SIZE "_ZN9NSCamShot21querySensorResolutionEjjRjS0_"
+
+static char *find(char *s, const char *text)
+{
+	int i;
+
+	for (; *s; s++) {
+		for (i = 0; text[i] && s[i] == text[i]; i++)
+			;
+		if (!text[i])
+			return s;
+	}
+	return 0;
+}
+
+/* the chip's widest picture over its ways of working: preview, video, photo */
+static unsigned int chip_width(unsigned int camera)
+{
+	int (*query)(unsigned int device, unsigned int way, unsigned int *w, unsigned int *h) =
+		(int (*)(unsigned int, unsigned int, unsigned int *, unsigned int *))dlsym(
+			dlopen("libcam.camshot.so", RTLD_NOW_NOLOAD), QUERY_SIZE);
+	unsigned int way, w, h, widest = 0;
+
+	for (way = 0; query && way < 3; way++) {
+		w = h = 0;
+		if (query(1 << camera, way, &w, &h) && w > widest)
+			widest = w;
+	}
+	return widest + widest / 32; /* chips leave out a few pixels at the edge */
+}
+
+char *GET_PARAMETERS(void *self)
+{
+	static const char key[] = "picture-size-values=";
+	char *(*real)(void *self) = (char *(*)(void *))original(NAME_OF(GET_PARAMETERS));
+	char *text = real(self), *from = text ? find(text, key) : 0, *to, *start;
+	unsigned int width, limit = from ? chip_width(*(unsigned int *)((char *)self + CAMERA_NUMBER)) : 0;
+
+	if (!limit)
+		return text;
+	start = to = from += sizeof(key) - 1;
+	while (*from && *from != ';') {
+		const char *size = from;
+
+		for (width = 0; *from >= '0' && *from <= '9'; from++)
+			width = width * 10 + *from - '0';
+		while (*from && *from != ',' && *from != ';')
+			from++;
+		if (width <= limit) {
+			if (to != start)
+				*to++ = ',';
+			while (size < from)
+				*to++ = *size++;
+		}
+		if (*from == ',')
+			from++;
+	}
+	while ((*to++ = *from++))
+		;
+	return text;
+}
+
 /* 8.1's libc keeps this one for itself and offers it under a new name */
 extern int pthread_gettid_np(long thread);
 

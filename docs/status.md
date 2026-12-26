@@ -38,8 +38,9 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 | Video playback | Works in software | The chip's own decoder needs 14 functions from MediaTek's changed Android (`libgui_ext`, `libmmprofile`, `libmhalImageCodec`) |
 | FM radio | Open | Driver and library are there; LineageOS 15.1 for this base has no FM app |
 | Compass | Open | S62x. The base kernel has a driver, but it needs a closed helper program (`s62xd`) that exists only for Android 4.2 |
-| Cameras: preview, photos | Works | GC2035 at the back (2 MP), GC0329 at the front (0.3 MP): both show and save what is in front of them, in the LineageOS camera app. The room was dark, so colours and sharpness still need eyes in daylight, and so does which way up the pictures are |
-| Cameras: video | Works | 10 seconds with sound from the front camera, encoded in software. 6 pictures a second in the dark; not measured in daylight |
+| Cameras: preview, photos | Works | GC2035 at the back (1600x1200), GC0329 at the front (640x480). Seen in lamplight: upright, sharp, true colours, saved the way up they were taken. Tried with the tablet upright; wide and lying flat only with a simulated motion sensor |
+| Camera app | Works | It was made for phones: here its shutter button lay under the navigation bar and the picture had stripes at the sides. [`rom/camera_app.py`](../rom/camera_app.py) fits it to this screen while building. The picture now has the full width, photos and video |
+| Cameras: video | Works | With sound, from both cameras, encoded in software. Slow: 5 to 6 pictures a second in lamplight |
 | Camera light, flash | Works | Forced and automatic flash light up the photo; the back camera sees the light. Automatic: fires while the chip is at its gain limits, stays off below them (checked by lowering its brightness target, the room was too dark for a bright scene) |
 | Cameras: other chips | Built | Some tablets of this model have an OV5648 or SP2529. Pins and supplies equal the stock kernel's; the OV5648 has another chip's picture tuning |
 | 3G, calls | Open | Tried by hand, not in the build yet: the modem starts, reads the SIM, finds the networks, joins one on 3G, and ran for 13 minutes with 24 of 24 signal readings answered. Missing: starting it with Android, and the library that connects it to Android's phone service. See [hardware.md](hardware.md#modem) |
@@ -48,4 +49,4 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 
 Android only claims features that are at least at "Runs", so apps don't offer a compass that isn't there (`rom/system/vendor/etc/permissions/tablet_core_hardware.xml`).
 
-Known: the camera app closes when a photo is taken before the tablet has been held up once, because it has no direction yet. It also saves photos enlarged to 8 MP; choose a smaller size in its menu.
+Photo sizes are limited to what each chip really has (`rom/libcamadapter`). MediaTek's files offer up to 8 MP and enlarge the picture.
