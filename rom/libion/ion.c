@@ -47,6 +47,13 @@ int ion_open(void)
 	return fd < 0 ? -*__errno() : fd;
 }
 
+/* the camera files open it under this name and say who they are */
+int mt_ion_open(const char *name)
+{
+	(void)name;
+	return ion_open();
+}
+
 int ion_close(int fd)
 {
 	return close(fd) < 0 ? -*__errno() : 0;
@@ -139,4 +146,25 @@ int ion_sync_fd(int fd, int handle_fd)
 	struct ion_fd_data data = { 0, handle_fd };
 
 	return ion_ioctl(fd, ION_IOC_SYNC, &data);
+}
+
+/* MediaTek's log call. It isn't part of ion, but every program that needs it loads this library. */
+typedef __builtin_va_list va_list;
+extern int __android_log_vprint(int prio, const char *tag, const char *fmt, va_list args);
+
+struct xlog_record {
+	const char *tag, *fmt;
+	int prio;
+};
+
+int __xlog_buf_printf(int buffer, const struct xlog_record *record, ...)
+{
+	va_list args;
+	int written;
+
+	(void)buffer;
+	__builtin_va_start(args, record);
+	written = __android_log_vprint(record->prio, record->tag, record->fmt, args);
+	__builtin_va_end(args);
+	return written;
 }

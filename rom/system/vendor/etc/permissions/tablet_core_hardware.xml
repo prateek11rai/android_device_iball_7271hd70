@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What this tablet has and the port supports: no cameras, compass, phone or NFC. -->
+<!-- What this tablet has and the port supports: no compass, phone or NFC. -->
 <permissions>
     <feature name="android.hardware.audio.output" />
     <feature name="android.hardware.bluetooth" />
+    <feature name="android.hardware.camera" />
+    <feature name="android.hardware.camera.any" />
     <feature name="android.hardware.location" />
     <feature name="android.hardware.location.network" />
     <feature name="android.hardware.microphone" />

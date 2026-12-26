@@ -3,15 +3,18 @@
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd -P); B=$R/local/port81/build; cd "$R"
 CC="${CLANG:-/opt/homebrew/opt/llvm/bin/clang} --target=armv7a-linux-androideabi -ffreestanding -fno-builtin -Wall"
+LINK= # more libraries to link the next one against
 lib() { # lib SOURCE DIRECTORY RESULT FLAGS...
   s=$1; d=$B/$2; r=$3; shift 3; mkdir -p "$d"
   $CC -fPIC "$@" -c "rom/$s" -o "$d/$(basename "$s" .c).o"
-  colima ssh -p rom -- sh -c "sh $R/rom/build/vm-link.sh $d/$(basename "$s" .c).o $r $d/$r" < /dev/null
+  colima ssh -p rom -- sh -c "sh $R/rom/build/vm-link.sh $d/$(basename "$s" .c).o $r $d/$r $LINK" < /dev/null
 }
 lib libion/ion.c ion libion.so --target=armv7a-linux-androideabi27 -mcpu=cortex-a7 -mthumb -O2 -Wextra -Werror
 lib libsuspend/suspend.c suspend libsuspend.so -march=armv7-a -mfloat-abi=softfp -Os -Wextra
 lib libsensors/sensors.c sensors sensors.mt6582.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -mfpu=neon -Os -Wextra -fvisibility=hidden
 lib libcurl/curl.c curl libcurl.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -Os -fvisibility=hidden
+LINK="lib/libdl.so lib/libui.so"
+lib libcamadapter/adapter.c camadapter libcamadapter.so -mcpu=cortex-a7 -mthumb -mfloat-abi=softfp -O2 -Wextra -Werror
 mkdir -p "$B/restart"
 $CC -mcpu=cortex-a7 -marm -Os -fno-pic -c rom/restart/restart.c -o "$B/restart/restart.o"
 # above 64 KB: the kernel refuses to load programs lower than that

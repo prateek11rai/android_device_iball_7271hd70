@@ -37,15 +37,35 @@ The 4.2 driver passes positions on unchanged, and so does the new one. The 4.4 d
 | Power key | Power chip (MT6323) |
 | Motion sensor | Bosch BMA222E (ID 0xF8), I2C bus 2, address 0x18, direction 6 in the stock kernel, no switched supply. Stock Android counts the upright tablet as its normal position (`ro.sf.hwrotation=270`); the port counts the wide one, so it needs direction 5. The stock driver accepts chip IDs 0x03, 0xF8 and 0xF9 |
 | Compass | S62x, I2C bus 2, address 0x0e |
-| Cameras | OV5648, SP2529, GC0329 or GC2035; FM50AF lens |
+| Cameras | See [below](#cameras) |
 | Headphone detection | GPIO 15 |
 | GPS | In the MT6627 radio chip, reached through `/dev/stpgps`; amplifier on GPIO 8 |
-| Camera flash | GPIO 65 |
+| Camera light | One LED on GPIO 65, on or off |
 | USB host: cable detection, power | GPIO 17, GPIO 116 |
 
 The stock panel driver says that it has a serial control link (DBI), and never uses it. The new one says none, because this kernel would set the link up before the display registers are mapped, and stop.
 
 The base phone uses GPIO 9 for camera power and GPIO 118 for its speaker amplifier. Both do something else here, which is why the first kernel change lets camera code be left out.
+
+## Cameras
+
+The stock kernel knows four chips and asks for them in this order. The test tablet has the GC2035 at the back and the GC0329 at the front.
+
+| Chip | ID | Address | Connection |
+|---|---|---|---|
+| OV5648 | 0x5648 | | MIPI, raw pictures, FM50AF lens at 0x18 |
+| GC0329 | 0xC0 | 0x62 | Parallel |
+| GC2035 | 0x2035 | 0x78 | MIPI |
+| SP2529 | 0x25 | | MIPI |
+
+| | Back | Front |
+|---|---|---|
+| Reset | GPIO 80 | GPIO 82 |
+| Power-down | GPIO 83 | GPIO 81 |
+
+All are on I2C bus 1. Supplies of the power chip: `VCAM_IO`, `VCAMA`, `VCAMD`, and `VCAM_AF` for the lens. `debug/tests/cameras.c` asks which chips are there.
+
+The pictures come out along the wide tablet. iBall's files say 90 and 270 degrees, because their Android counts the upright tablet as normal; LineageOS counts the wide one, so `rom/assemble.py` sets both to 0.
 
 ## Storage
 
@@ -86,7 +106,7 @@ It is inside the main chip and runs its own system. The kernel loads it from `/e
 | `/protect_f` and `/protect_s` | SIM lock data. Without them it stops when the radio is turned on: `nvram_io.c` line 1192. A copy is enough; the original areas need not be opened |
 | `ccci_fsd` running | Reads and writes those files for the modem |
 
-`ccci_mdinit` does the start handshake. Two minutes later it maps chip registers through `/dev/Vcodec`, and the tablet resets at that moment. Stopped right after the handshake, the modem kept running and the tablet stayed up. `/sys/kernel/ccci/boot` says 2 when the modem is ready, and `/dev/ttyC0` then takes AT commands.
+`ccci_mdinit` does the start handshake. Two minutes later it maps chip registers through `/dev/Vcodec`, and the tablet resets at that moment. Stopped right after the handshake, the modem kept running and the tablet stayed up: 13 minutes, 24 of 24 signal readings answered. Only one `ccci_fsd` may run, a second one crashes the modem. `/sys/kernel/ccci/boot` says 2 when the modem is ready, and `/dev/ttyC0` then takes AT commands.
 
 ## Writing without root
 

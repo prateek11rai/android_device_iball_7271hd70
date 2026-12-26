@@ -1,0 +1,10 @@
+# MediaTek's camera files run inside this service. They need the functions in
+# rom/libcamadapter, rom/libion and libsensor, and the groups that own the camera, scaler and
+# settings files.
+service cameraserver /system/bin/cameraserver
+    class main
+    user cameraserver
+    group audio camera input drmrpc system graphics media
+    setenv LD_PRELOAD /system/lib/libcamadapter.so:/system/lib/libion.so:/system/lib/libsensor.so
+    ioprio rt 4
+    writepid /dev/cpuset/camera-daemon/tasks /dev/stune/top-app/tasks

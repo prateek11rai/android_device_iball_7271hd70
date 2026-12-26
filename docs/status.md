@@ -35,12 +35,17 @@ The goal is that every row says "Works", also for parts that a reader doesn't ne
 | Bluetooth | Runs | Turns off and on; pairing was not tried |
 | GPS | Runs | `debug/tests/gps.c`: the receiver answers every second. A position needs a view of the sky |
 | Sleep | Runs | The screen goes off and on with the power key's event. Power use in deep sleep was not measured |
-| Video | Works in software | The chip's own decoder needs 14 functions from MediaTek's changed Android (`libgui_ext`, `libmmprofile`, `libmhalImageCodec`) |
+| Video playback | Works in software | The chip's own decoder needs 14 functions from MediaTek's changed Android (`libgui_ext`, `libmmprofile`, `libmhalImageCodec`) |
 | FM radio | Open | Driver and library are there; LineageOS 15.1 for this base has no FM app |
 | Compass | Open | S62x. The base kernel has a driver, but it needs a closed helper program (`s62xd`) that exists only for Android 4.2 |
-| Cameras | Open | OV5648, SP2529, and GC0329 or GC2035. The kernel already has source for all but the SP2529, which another MT6582 kernel publishes. Missing: this tablet's power pins, and connecting MediaTek's camera library to Android |
-| 3G, calls | Open | Tried by hand, not in the build yet: the modem starts, reads the SIM, finds the networks and joins one on 3G. Missing: starting it with Android, and the library that connects it to Android's phone service. See [hardware.md](hardware.md#modem) |
+| Cameras: preview, photos | Works | GC2035 at the back (2 MP), GC0329 at the front (0.3 MP): both show and save what is in front of them, in the LineageOS camera app. The room was dark, so colours and sharpness still need eyes in daylight, and so does which way up the pictures are |
+| Cameras: video | Works | 10 seconds with sound from the front camera, encoded in software. 6 pictures a second in the dark; not measured in daylight |
+| Camera light, flash | Works | Forced and automatic flash light up the photo; the back camera sees the light. Automatic: fires while the chip is at its gain limits, stays off below them (checked by lowering its brightness target, the room was too dark for a bright scene) |
+| Cameras: other chips | Built | Some tablets of this model have an OV5648 or SP2529. Pins and supplies equal the stock kernel's; the OV5648 has another chip's picture tuning |
+| 3G, calls | Open | Tried by hand, not in the build yet: the modem starts, reads the SIM, finds the networks, joins one on 3G, and ran for 13 minutes with 24 of 24 signal readings answered. Missing: starting it with Android, and the library that connects it to Android's phone service. See [hardware.md](hardware.md#modem) |
 | SELinux enforcing | Open | Runs permissive. The added services have no policy of their own |
 | Encryption | Open | Not tried |
 
-Android only claims features that are at least at "Runs", so apps don't offer a camera or a compass that isn't there (`rom/system/vendor/etc/permissions/tablet_core_hardware.xml`).
+Android only claims features that are at least at "Runs", so apps don't offer a compass that isn't there (`rom/system/vendor/etc/permissions/tablet_core_hardware.xml`).
+
+Known: the camera app closes when a photo is taken before the tablet has been held up once, because it has no direction yet. It also saves photos enlarged to 8 MP; choose a smaller size in its menu.

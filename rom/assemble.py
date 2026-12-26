@@ -6,7 +6,8 @@ own drivers, and adds this chip's compiled files plus the settings in rom/.
 
   assemble.py --base MOUNTED_SYSTEM --base-ramdisk DIR --chip CHIP_FILES
               --ion LIBION --suspend LIBSUSPEND --sensors LIBSENSORS --curl LIBCURL
-              --recovery RECOVERY_FILES --restart PROGRAM --busybox FILE --out DIR [--adb-key KEY.pub]
+              --camadapter LIBCAMADAPTER --recovery RECOVERY_FILES --restart PROGRAM
+              --busybox FILE --out DIR [--adb-key KEY.pub]
 
 It leaves system.img, ramdisk/ for the boot slot and rescue/ for the recovery
 slot in DIR. With --adb-key that computer may connect from the first start, as
@@ -30,7 +31,9 @@ CHIP_ROOTS = (
     "lib/egl/libEGL_mali.so", "lib/egl/libGLESv1_CM_mali.so", "lib/egl/libGLESv2_mali.so",
     "lib/hw/gralloc.mt6582.so", "lib/hw/hwcomposer.mt6582.so", "lib/hw/lights.default.so",
     "lib/hw/audio.primary.mt6582.so", "lib/libbt-vendor.so", "lib/hw/gps.default.so", "xbin/mnld",
+    "lib/hw/camera.mt6582.so", "lib/libcam_platform.so", "lib/libcam.device1.so",
 )
+OLDER = "lineage-14.1"  # files in here go before those with the same name, see vendor/README.md
 # Radio start-up: the kernel reads the firmware from /etc/firmware.
 RADIO_FILES = (
     "bin/wmt_loader", "bin/6620_launcher", "etc/firmware/ROMv1_patch_1_0_hdr.bin",
@@ -50,13 +53,13 @@ vendor/bin/hw/android.hardware.power@1.0-service-qti
 vendor/etc/init/android.hardware.power@1.0-service-qti.rc
 vendor/etc/media_codecs.xml vendor/etc/media_codecs_performance.xml
 app/NfcNci app/messaging app/Email app/LockClock app/LiveWallpapersPicker app/Calendar
-priv-app/qcrilmsgtunnel priv-app/CellBroadcastReceiver priv-app/Snap priv-app/Dialer
+priv-app/qcrilmsgtunnel priv-app/CellBroadcastReceiver priv-app/Dialer
 priv-app/Contacts priv-app/Eleven priv-app/Recorder priv-app/AudioFX priv-app/WeatherProvider
 priv-app/ConfigPanel priv-app/Updater priv-app/LineageSetupWizard priv-app/Tag priv-app/EmergencyInfo
 vendor/etc/permissions/android.hardware.sensor.gyroscope.xml vendor/etc/permissions/android.hardware.sensor.light.xml
 vendor/etc/permissions/android.hardware.sensor.proximity.xml vendor/etc/permissions/android.hardware.sensor.stepcounter.xml
 vendor/etc/permissions/android.hardware.sensor.stepdetector.xml vendor/etc/permissions/android.hardware.compass.xml
-vendor/etc/permissions/android.hardware.camera.flash-autofocus.xml vendor/etc/permissions/android.hardware.camera.front.xml
+vendor/etc/permissions/android.hardware.camera.flash-autofocus.xml
 vendor/etc/permissions/android.hardware.nfc.xml vendor/etc/permissions/android.hardware.nfc.hce.xml
 vendor/etc/permissions/com.android.nfc_extras.xml vendor/etc/permissions/android.hardware.telephony.gsm.xml
 vendor/etc/permissions/android.hardware.audio.low_latency.xml vendor/etc/permissions/handheld_core_hardware.xml
@@ -67,12 +70,12 @@ BUSYBOX_NAMES = """[ ash awk base64 basename blockdev cat chmod chown cmp cp cut
 false find free grep gunzip gzip head hexdump id kill ln ls md5sum mkdir mknod mkswap mount mv od pidof printf ps pwd
 readlink reboot rm rmdir sed seq sh sha256sum sleep sort stat sync tail tar tee test touch tr true umount uname uniq
 uptime usleep vi wc which xargs zcat""".split()
-MANIFEST_DROP = ("camera.provider", "nfc", "power", "radio", "radio.deprecated")
+MANIFEST_DROP = ("nfc", "power", "radio", "radio.deprecated")
 
 # Settings that belong to the other phone.
 PROP_DROP = re.compile(
     r"^(qcom\.|ro\.qualcomm|ro\.qc\.|ro\.qti|ro\.bluetooth|audio\.|audio_hal|af\.|persist\.(audio|hwc|radio|data|timed)"
-    r"|ro\.vendor\.ext|mm\.|media\.aac|rild\.|ro\.ril|ro\.data|ro\.use_data|telephony\.|camera2|ro\.build\.expect"
+    r"|ro\.vendor\.ext|mm\.|media\.aac|rild\.|ro\.ril|ro\.data|ro\.use_data|telephony\.|ro\.build\.expect"
     r"|ro\.expect|ro\.telephony|ro\.product\.(model|brand|name|device|manufacturer|board)=|ro\.board\.platform"
     r"|ro\.build\.product|ro\.lineage\.device|ro\.sf\.lcd|ro\.opengles|dalvik\.vm\.heap|dalvik\.vm\.isa\.arm\.variant)")
 
@@ -121,6 +124,11 @@ def rewrite(path: Path, text: str) -> None:
         file.write(text)
 
 
+def chip_file(chip: Path, name: str) -> Path:
+    special = chip / OLDER / name
+    return special if special.exists() else chip / name
+
+
 def add_chip_files(system: Path, chip: Path) -> None:
     here = {p.name for d in ("lib", "vendor/lib") for p in (system / d).glob("*.so")}
     todo, done = list(CHIP_ROOTS), set()
@@ -129,15 +137,15 @@ def add_chip_files(system: Path, chip: Path) -> None:
         if name in done:
             continue
         done.add(name)
-        for need in undefined(chip / name):
+        for need in undefined(chip_file(chip, name)):
             if need not in here:
-                if not (chip / "lib" / need).exists():
+                if not chip_file(chip, f"lib/{need}").exists():
                     raise SystemExit(f"{name} needs {need}, which is in neither tree")
                 todo.append(f"lib/{need}")
     for name in sorted(done):
         vendor = name.startswith(VENDOR_DIRS)
         label = "same_process_hal_file" if vendor else "system_file"
-        install(chip / name, system / ("vendor/" + name if vendor else name), label,
+        install(chip_file(chip, name), system / ("vendor/" + name if vendor else name), label,
                 0o755 if name.startswith("xbin/") else 0o644)
     for name in RADIO_FILES:
         install(chip / name, system / name, "system_file", 0o755 if name.startswith("bin/") else 0o644)
@@ -153,7 +161,30 @@ def patch_text(path: Path, old: bytes, new: bytes, times: int) -> None:
         file.write(data.replace(b"\0" + old + b"\0", b"\0" + new.ljust(len(old), b"\0") + b"\0"))
 
 
+def patch_cameras(path: Path) -> None:
+    """Name this tablet's camera chips in MediaTek's list, in the order of the kernel's list.
+
+    The file belongs to a phone with other chips. GC0329, GC2035 and SP2529 do their own picture
+    processing and have no other data in here. The OV5648 does, and gets that of another chip.
+    """
+    count, size = 4, 56  # an entry: ID, name (32 bytes), five words that lead to its data
+    data = path.read_bytes()
+    start = data.index(struct.pack("<I32s", 0xC4, b"hi257yuv"))
+    hi257, sp2518, _, ov8825 = (data[start + i * size:start + (i + 1) * size] for i in range(count))
+    chips = ((0x5648, b"ov5648mipi", ov8825), (0xC0, b"gc0329yuv", hi257),
+             (0x2035, b"gc2035mipiyuv", sp2518), (0x25, b"sp2529mipiyuv", sp2518))
+    entries = b"".join(struct.pack("<I32s", chip, name) + old[36:] for chip, name, old in chips)
+    data = data[:start] + entries + data[start + count * size:]
+    # How far the pictures are turned: 90 and 270 count from an upright device, LineageOS from the wide tablet.
+    turned, view = struct.pack("<3I", 90, 270, 90), struct.pack("<4I", 40, 41, 42, 43)
+    if data.count(turned + view) != 1:
+        raise SystemExit("cameras: the orientation isn't where it was")
+    with path.open("r+b") as file:
+        file.write(data.replace(turned + view, bytes(len(turned)) + view))
+
+
 def patch_libraries(system: Path) -> None:
+    patch_cameras(system / "lib/libcameracustom.so")
     # The zygote refuses to fork with an unknown file open, and the GPU files open /proc/ged.
     patch_text(system / "lib/libandroid_runtime.so", b"/dev/dri/renderD129", b"/proc/ged", 1)
     # Android turns Wi-Fi on by naming a firmware; this chip has a device file that takes "1".
@@ -206,6 +237,7 @@ def assemble(args: argparse.Namespace) -> None:
         install(args.suspend, system / "lib/libsuspend.so", "system_file")
         install(args.sensors, system / "vendor/lib/hw/sensors.mt6582.so", "vendor_file")
         install(args.curl, system / "lib/libcurl.so", "system_file")
+        install(args.camadapter, system / "lib/libcamadapter.so", "system_file")
         add_chip_files(system, args.chip)
         patch_libraries(system)
         build_props(system)
@@ -282,7 +314,7 @@ def rescue(args: argparse.Namespace) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl",
+    for name in ("--base", "--base-ramdisk", "--chip", "--ion", "--suspend", "--sensors", "--curl", "--camadapter",
                  "--recovery", "--restart", "--busybox", "--out"):
         parser.add_argument(name, type=Path, required=True)
     parser.add_argument("--adb-key", type=Path, help="your computer's public key, so it may connect")

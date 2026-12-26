@@ -2,7 +2,7 @@
 
 LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 MediaTek MT8312 tablet. Its first use is a reader for manga and books. [`README.md`](README.md) explains what is built and why.
 
-**Goal:** full support for the tablet, so that anyone who owns one can use it. The reader is the owner's own use and sets the order of work, not its limit: parts a reader doesn't need (cameras, 3G, compass, FM radio, video decoding) stay open work in `docs/status.md`. What makes it a reader has to stay separate from what makes the tablet work.
+**Goal:** full support for the tablet, so that anyone who owns one can use it. The reader is the owner's own use and sets the order of work, not its limit: parts a reader doesn't need (3G, compass, FM radio, video decoding) stay open work in `docs/status.md`. What makes it a reader has to stay separate from what makes the tablet work.
 
 **Two installs, nothing more:** a standard one with every hardware fix, and a slim one that removes a lot so that LineageOS and Mihon run smoothly. App settings, extensions and key settings inside apps are set up on the tablet and don't belong here.
 

@@ -16,16 +16,16 @@ The iBall Slide 3G 7271-HD70 is a 7 inch tablet from 2014. Its last official And
 The first use is a reader for manga and books. The aim is wider: every part of the tablet working, for anyone who still owns one.
 
 > [!WARNING]
-> Installing this erases the tablet. It has been done on one tablet so far. Cameras and 3G don't work. Make the full backup first; it is also your way back.
+> Installing this erases the tablet. It has been done on one tablet so far. 3G doesn't work yet. Make the full backup first; it is also your way back.
 
 ## What works
 
 | | |
 |---|---|
-| **Works** | Screen, touch, rotation, graphics, Wi-Fi, speaker, microphone, vibration, power key, battery and charging |
+| **Works** | Screen, touch, rotation, graphics, both cameras with flash and video, Wi-Fi, speaker, microphone, vibration, power key, battery and charging |
 | **Runs, not fully checked** | Bluetooth, GPS, headphones, sleep, file transfer over USB |
 | **Built, not tried** | SD card, USB sticks |
-| **Doesn't work yet** | Cameras, 3G, compass, FM radio, hardware video decoding |
+| **Doesn't work yet** | 3G, compass, FM radio, hardware video decoding |
 
 The volume keys work in software, but the buttons of the test tablet are worn out. The home screen is there 65 seconds after a restart, and 6 GB are free. [docs/status.md](docs/status.md) lists every part and how it was checked.
 
@@ -38,7 +38,7 @@ Most of Android is the same everywhere, though. So this project takes a **finish
 | Image | What it is | Where it comes from |
 |---|---|---|
 | `boot.img` | The Linux kernel with the drivers, and the files Android starts from | The kernel is compiled here, from a kernel for a phone with nearly the same chip [plus our changes](https://github.com/prateek11rai/android_kernel_iball_7271hd70). The start-up files are LineageOS's with [our settings](rom/ramdisk) |
-| `system.img` | Android itself | LineageOS for the OnePlus One, without that phone's drivers, with the closed graphics, sound and radio files for this chip and [four small libraries](rom) written here |
+| `system.img` | Android itself | LineageOS for the OnePlus One, without that phone's drivers, with the closed graphics, sound, radio and camera files for this chip and [five small libraries](rom) written here |
 | `rescue.img` | A small system in the recovery slot, for installing and repairing over USB | The same kernel, with parts of LineageOS's recovery |
 
 This repository holds the recipe, the small libraries and the closed chip files. The build downloads the kernel and LineageOS.

@@ -32,6 +32,8 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 |---|---|
 | `debug/tests/sound.c` | Speaker and microphone |
 | `debug/tests/gps.c` | The GPS receiver answers |
+| `debug/tests/cameras.c` | Which camera chips are there. Stop `cameraserver` first |
+| `echo -wdout 65 1 > /sys/devices/virtual/misc/mtgpio/pin` with the back camera's preview open | The back camera, also when the tablet lies on it: the light shines into the picture. Write 0 afterwards |
 | `echo 1000 > /sys/class/timed_output/vibrator/enable` while reading the motion sensor | Vibration |
 | `debug/tests/turn_test.sh` | Android turns the picture and injected taps. It does **not** prove the drivers' own directions |
 | `cat /dev/input/eventN > FILE`, then `debug/tests/strokes.py FILE` | Lists what a real finger did. This is the proof for touch. It also shows what was typed, **passwords too**: record only for a test, and delete the file |
@@ -43,6 +45,9 @@ Programs for the tablet are built without an NDK: compile with clang for `armv7a
 - **Simulated input proves nothing about a driver.** Injected taps and made-up sensor values skip the driver. Rotation and swiping were both reported fine this way, and both were wrong.
 - **Stock 4.2 and 4.4 turn things in different places.** 4.2 counts the upright tablet as normal (`ro.sf.hwrotation=270`) and turns touch in Android. The 4.4 touch driver turns positions itself. LineageOS counts the wide tablet as normal and turns touch in Android, so drivers have to report plain panel positions.
 - **A library loaded by Android's main process can stop the whole system.** MediaTek's GPS library waits forever when `mnld` isn't running; an old sensor library makes the process abort. Try a new one in a separate program first, as `debug/tests/gps.c` does.
+- **MediaTek's files come in sets.** The scaler library of the 15.1 set talks to a kernel interface that this kernel doesn't have, and four camera libraries need files that were never published. The set for LineageOS 14.1 fits, see `vendor/README.md`.
+- **The camera files expect Android 7's insides.** Buffers, callbacks and some functions differ in 8.1. `rom/libcamadapter/adapter.c` translates; a crash in `cameraserver` usually means that something is missing there.
+- **MediaTek's log is cut short** by Android as "chatty". `adb logcat -G 8M; adb logcat -P ""` shows all of it.
 - **`libnvram` waits for `service.nvram_init=Ready`**, which MediaTek's settings service would set.
 - **New kernel files must be committed** before a build: the VM gets a diff against `0098cf45`.
 - **`getevent` holds its output back** when it writes to a file. Copy the raw events with `cat` instead.
