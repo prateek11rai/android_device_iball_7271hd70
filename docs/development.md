@@ -57,6 +57,7 @@ Programs for the tablet are built without an NDK: `debug/build.sh` compiles them
 - **The kernel can't map an ION buffer by its normal address** for the picture converter (`M4U ... Bad address`). Give it the hardware address.
 - **Compiled files live in `/system/lib`**, not `/system/vendor/lib`, even most of MediaTek's. A test copy in the wrong place is never loaded: check `/proc/PID/maps`.
 - **The start-up program passes a refresh rate of 1,000,000.** Android believed it and drew without any timing, so nearly every picture came late. The kernel now ignores it; `dumpsys SurfaceFlinger | grep refresh-rate` has to say 60.
+- **`adb` is off while the tablet charges switched off**, and only the power key starts Android then. To test it hands-free, let `rom/ramdisk/first.sh` save what you want to see to `p6` after 40 seconds and call `/sbin/restart`.
 - **Android switches the camera's clock pins off** when it closes a camera. A test program that asks the chips afterwards gets no answer, although the cameras work.
 - **Don't keep `/system` writable longer than needed.** Android's own tools then leave compiled copies in `/system/framework/oat`. `update.py --thorough` finds and removes them.
 - **Android's own `dd` has no `conv=notrunc` or `conv=fsync`** and stops with an error. Use `/sbin/busybox dd`, and never hide its messages.

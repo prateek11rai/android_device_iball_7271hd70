@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""logo.py BACKUP OUT.png: show the full-screen pictures of the tablet's logo area (offset 0x3000000)."""
+"""logo.py FILE OUT.png: show the full-screen start-up pictures in a backup, or in a file from install/logo.py --out."""
 import struct
 import sys
 import zlib
@@ -9,7 +9,7 @@ START, WIDTH, HEIGHT, STEP, COLUMNS = 0x3000000, 600, 1024, 4, 9  # stored in po
 
 def pictures(path: str) -> list[bytes]:
     with open(path, "rb") as file:
-        file.seek(START)
+        file.seek(START if file.seek(0, 2) > START else 0)
         magic, size = struct.unpack("<II", file.read(512)[:8])
         body = file.read(size)
     if magic != 0x58881688:

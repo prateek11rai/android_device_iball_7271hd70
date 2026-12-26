@@ -1,6 +1,6 @@
 # What works
 
-One row per part of the tablet, following LineageOS's [list of what a device must support](https://github.com/LineageOS/charter/blob/main/device-support-requirements.md). Last changed on 26 December 2026, LineageOS installed on the tablet's own storage.
+One row per part of the tablet, following LineageOS's [list of what a device must support](https://github.com/LineageOS/charter/blob/main/device-support-requirements.md). Last changed on 27 December 2026, LineageOS installed on the tablet's own storage.
 
 - **Works**: seen working on the tablet, by hand or by a test that measures the result.
 - **Runs**: the driver starts and answers on the tablet, but the result was not checked.
@@ -12,6 +12,8 @@ The goal is that every row says "Works", for the full build.
 | Part | State | How it was checked, or what is missing |
 |---|---|---|
 | Start-up | Works | Home screen 65 seconds after `adb reboot`, 148 seconds the very first time |
+| Start-up pictures | Works | `install/logo.py` puts LineageOS's logo and battery where iBall's were. Read from the screen's memory right after the start-up program: upright and centred. The "unplug the charger" warning is still the original one; it wasn't seen on the screen |
+| Charging while switched off | Works | LineageOS's battery, read from the screen's memory 40 seconds after `reboot -p` with the cable in. A simulated press of the power key starts Android. Nobody has pressed the real one there yet |
 | Installing, updating | Works | `install/install.py`: first installation, and an update that kept a file |
 | Rescue system | Works | Reached from LineageOS over USB. The fallback after 10 minutes without a start was not forced with this version |
 | Back to Android 4.2 | Works | `install/restore.py`, twice. Apps and settings have to start empty, and USB debugging has to be turned on by hand afterwards |
@@ -26,7 +28,7 @@ The goal is that every row says "Works", for the full build.
 | Headphones | Runs | The detection driver runs; nobody has plugged any in |
 | Battery level, charging | Works | Level, voltage and temperature are plausible |
 | Internal storage | Works | About 21 MB/s, the limit of this chip: it has no faster mode than the 52 MHz, 8 lines it runs at |
-| Swap in memory (zram) | Works | 400 MB |
+| Swap in memory (zram) | Works | 512 MB |
 | SD card | Built | The controller starts; no card was in the slot |
 | USB: adb | Works | The connection to the computer drops now and then, cause unknown |
 | USB: files (MTP) | Runs | The computer sees the interface; no file was copied |

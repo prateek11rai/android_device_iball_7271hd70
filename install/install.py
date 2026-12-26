@@ -24,6 +24,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import logo
+
 DISK = "/dev/block/mmcblk0"
 SECTOR = 512
 BOOT, RECOVERY, SLOT = 0x1D80000, 0x2380000, 6 << 20
@@ -268,6 +270,10 @@ def main() -> int:
             raise SystemExit("the kernel does not see the new area; run this again")
     if not args.kernel_only:
         write_system(system)
+        try:
+            logo.replace()
+        except (SystemExit, subprocess.CalledProcessError) as error:  # only pictures: the rest goes on
+            print(f"SKIP  start-up pictures: {error}")
     if not done or args.wipe:
         shell(f"{MKE2FS} -L cache {DISK}p6 && {MKE2FS} -L data {DISK}p7 && sync", timeout=300)
         print("PASS  apps and files start empty")

@@ -9,7 +9,7 @@ You need:
 
 Only a Mac was tried. The scripts use nothing special to it, so Linux should work too; please tell us.
 
- The official 4.4 has another storage layout and doesn't work as a starting point.
+The official 4.4 has another storage layout and doesn't work as a starting point.
 
 Turn on USB debugging: Settings, About tablet, tap Build number 7 times, then Developer options. Keep the tablet charged and leave the cable alone while something is written.
 
@@ -54,6 +54,8 @@ python3 install/install.py local/images/full --rescue-only   # only the rescue s
 ```
 
 This needs USB debugging. It is on when the images were built with your adb key; with a release, turn it on in Settings first.
+
+The iBall logo and batteries go too: the installer writes LineageOS's into the area where the tablet keeps them. `restore.py` brings iBall's back. For a logo of your own, replace `install/pictures/logo.png` (8 bits a colour, not interlaced, at most 1024x600) and run `python3 install/logo.py`.
 
 The small and the full system replace each other the same way, without `--wipe`.
 
