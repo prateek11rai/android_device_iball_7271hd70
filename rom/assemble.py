@@ -29,6 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # python3 -I leaves it out
 import apk  # noqa: E402
+import browser_app  # noqa: E402
 import camera_app  # noqa: E402
 import home_screen  # noqa: E402
 sys.path.insert(0, str(HERE / "sepolicy"))
@@ -427,6 +428,7 @@ def assemble(args: argparse.Namespace) -> None:
         add_files(system, HERE / "system")
         renew_web(system, args.web)
         change_app(system / "priv-app/Snap/Snap.apk", camera_app.fit)
+        change_app(system / "app/Jelly/Jelly.apk", browser_app.correct)
         for name, kinds in SETTINGS.items():
             change_app(system / "framework" / name, lambda path, kinds=kinds: apk.repack(path, {"resources.arsc": lambda table: configure(table, kinds, args.slim)}))
         if args.slim:
