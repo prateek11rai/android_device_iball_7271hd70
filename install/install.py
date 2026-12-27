@@ -211,6 +211,13 @@ def label_again() -> None:
     shell("sync; umount /mnt/data; umount /system")
 
 
+def read_apps_again() -> None:
+    """Android remembers what each app contains and looks at its folder's date only, which is the same in every build."""
+    shell(f"mkdir -p /mnt/data && mount -t ext4 {DISK}p7 /mnt/data")
+    shell("rm -rf /mnt/data/system/package_cache; sync; test ! -e /mnt/data/system/package_cache && umount /mnt/data")
+    print("PASS  Android will read its apps again")
+
+
 def usb_debugging() -> None:
     """A release has it off, and Android asks on its screen before it lets a computer in. This answers for this one."""
     adb("push", str(ADB_KEY), "/tmp/adb_keys")
@@ -305,6 +312,8 @@ def main() -> int:
     if not done or args.wipe:
         shell(f"{MKE2FS} -L cache {DISK}p6 && {MKE2FS} -L data {DISK}p7 && sync", timeout=300)
         print("PASS  apps and files start empty")
+    elif not args.kernel_only:
+        read_apps_again()
     if args.backup and not args.kernel_only:
         modem_files(args.backup, args.signal_only)
     if args.usb_debugging:

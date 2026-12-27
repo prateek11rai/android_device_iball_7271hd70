@@ -180,6 +180,8 @@ def main() -> int:
     android = not reboot and not all(name.startswith(APP_DIRS) and name in old and name in new for name in changed + gone)
     if changed or gone:
         put_files(build, new, changed, gone, android or reboot)
+        if android or reboot:  # see read_apps_again() in install.py
+            shell("rm -rf /data/system/package_cache")
     if slot:
         put_boot(boot)
     if reboot:
