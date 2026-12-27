@@ -4,7 +4,7 @@ You don't need anything here to build or install.
 
 ## Test bed
 
-One command checks the hardware of a tablet that runs this port, over USB, in about a minute:
+One command checks the hardware of a tablet that runs this port, over USB, in about two minutes:
 
 ```sh
 python3 debug/check.py

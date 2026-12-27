@@ -27,7 +27,7 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 | `rom/build.sh` | One command for all images, in `local/images/full`; with `--slim` in `local/images/slim`. `rom/inputs/prepare.sh` gets the inputs first, once. `rom/release.sh` packs images for other people, without the owner's adb key |
 | `rom/assemble.py` | Turns a finished LineageOS 15.1 for another 32-bit phone into one for this tablet. `rom/ramdisk/`, `rom/rescue/` and `rom/system/` hold the files it adds, `rom/lib*/` the small libraries written for it |
 | `install/` | `update.py` is the fast way to try a build. Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
-| `debug/` | `check.py`, the test bed: all hardware in about a minute. Its programs are in `tests/`, compiled in `bin/`. And `testboot/`, the tiny system used before Android started. Not needed to build or install |
+| `debug/` | `check.py`, the test bed: all hardware in about two minutes. Its programs are in `tests/`, compiled in `bin/`. And `testboot/`, the tiny system used before Android started. Not needed to build or install |
 | `local/` | Ignored by git: downloads, build results, logs, backups. **It can hold a backup with the tablet's IMEI: never delete or publish it** |
 
 ## Checks

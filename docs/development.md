@@ -33,7 +33,7 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 
 ## Tests that need nobody at the tablet
 
-`python3 debug/check.py` checks the whole tablet in about a minute; see [debug/README.md](../debug/README.md). `python3 debug/check.py video 3g` runs only what has these words in its name. The whole of it is for a new kernel and before a release, like `debug/speed.py`; for anything else `--try` picks the right ones. These go deeper:
+`python3 debug/check.py` checks the whole tablet in about two minutes; see [debug/README.md](../debug/README.md). `python3 debug/check.py video 3g` runs only what has these words in its name. The whole of it is for a new kernel and before a release, like `debug/speed.py`; for anything else `--try` picks the right ones. These go deeper:
 
 | Test | What it proves |
 |---|---|

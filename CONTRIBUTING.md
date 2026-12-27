@@ -4,7 +4,7 @@ Thanks for looking. This port was made and tested with a single tablet, so anyth
 
 ## Report how it runs on your tablet
 
-Run the test bed. It takes about a minute, with the tablet on USB, and writes a table without private data:
+Run the test bed. It takes about two minutes, with the tablet on USB, and writes a table without private data:
 
 ```sh
 python3 debug/check.py --report result.md

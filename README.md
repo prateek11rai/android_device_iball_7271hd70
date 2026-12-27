@@ -21,8 +21,8 @@ Everything goes over the USB cable. No buttons to hold, a full backup first, and
 
 | | |
 |---|---|
-| **Works** | Screen, touch, rotation, graphics, both cameras with flash and video, video playback and recording in hardware, Wi-Fi, speaker, microphone, vibration, power key, battery and charging, 3G modem with SIM, signal and network search |
-| **Runs, not fully checked** | Compass, FM radio, Bluetooth, GPS, headphones, sleep, file transfer over USB |
+| **Works** | Screen, touch, rotation, graphics, both cameras with flash and video, video playback and recording in hardware, Wi-Fi, speaker, microphone, vibration, power key, sleep, 3G modem with SIM, signal and network search |
+| **Runs, not fully checked** | Charging and battery level, compass, FM radio, Bluetooth, GPS, headphones, file transfer over USB |
 | **Built, not tried** | Calls, SMS, mobile data, SD card, USB sticks |
 
 [docs/status.md](docs/status.md) lists every part, how it was checked and what is known about it. The home screen is there about a minute after a restart.
@@ -51,7 +51,7 @@ Every release has both, made from the same commit. They use the same kernel and 
 - the tablet with its original Android 4.2.2, charged, and a USB cable;
 - a computer with `adb` and Python 3.10 or newer. On a Mac: `brew install android-platform-tools python`;
 - 10 GB of free space for the backup;
-- the images, from the [releases page](https://github.com/prateek11rai/android_device_iball_7271hd70/releases) or [your own build](#build-it-yourself). **The releases so far are pre-releases**: tested on one tablet, by one person. The entry called "archive" is [iBall's original firmware](firmware/README.md), not this port.
+- the images, from the [releases page](https://github.com/prateek11rai/android_device_iball_7271hd70/releases) or [your own build](#build-it-yourself). **The releases so far are pre-releases**: tested on one tablet, by one person. Take the newest one: up to v0.1.3 they charge the battery too high. The entry called "archive" is [iBall's original firmware](firmware/README.md), not this port.
 
 **Then**
 
@@ -90,7 +90,7 @@ The images are then in `local/images/full/`. [docs/building.md](docs/building.md
 | Make the small build smaller, or yours | [`rom/slim/`](rom/slim) | `sh rom/build.sh --slim` |
 | Work on a driver | [The kernel's repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70), cloned in `local/kernel` | `sh rom/build.sh --kernel` |
 | Try it on the tablet | | `python3 install/update.py local/images/full` sends only what changed, in seconds to a minute |
-| Check that all hardware still works | | `python3 debug/check.py`, about a minute |
+| Check that all hardware still works | | `python3 debug/check.py`, about two minutes |
 | Pack images for other people | | `sh rom/release.sh VERSION` |
 
 [docs/development.md](docs/development.md) has the whole loop and the traps that already cost time. **For another tablet with this chip**, start with [`vendor/`](vendor), [the kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70) and `python3 debug/check.py --group chip`; the screen, touch and pins in [docs/hardware.md](docs/hardware.md) are this tablet's own.
@@ -118,7 +118,7 @@ This repository holds the recipe, the small libraries and the closed chip files.
 | [`vendor/`](vendor) | MediaTek's closed files for this chip |
 | [`install/`](install) | Runs on your computer with the tablet on USB: backup, install, update, 3G, restore |
 | [`firmware/`](firmware) | About iBall's official firmware |
-| [`debug/`](debug) | **Test bed:** one command checks all hardware in a minute. Also the tiny test system from the time before Android started |
+| [`debug/`](debug) | **Test bed:** one command checks all hardware in about two minutes. Also the tiny test system from the time before Android started |
 | [`docs/`](docs) | [Installing](docs/installing.md), [building](docs/building.md), [making it yours](docs/customizing.md), [what works](docs/status.md), [the hardware](docs/hardware.md), [working on the port](docs/development.md), [what other projects could use](docs/upstream.md) |
 
 ## Know before you install
