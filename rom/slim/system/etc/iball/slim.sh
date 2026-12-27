@@ -35,11 +35,12 @@ settings put global low_power_trigger_level 15
 
 # Cast is not included, but Settings lists it until it was opened once
 pm disable 'com.android.settings/.Settings$WifiDisplaySettingsActivity'
+# The page for backups crashes without the backup service; it isn't in the menu, but other apps could open it
+pm disable 'com.android.settings/.Settings$PrivacySettingsActivity'
 
 # no location, for any app
 settings put secure location_mode 0
 pm set-user-restriction no_share_location 1
 
-# developer options can be seen; USB debugging in there stays as it was built
-settings put global development_settings_enabled 1
-settings put secure sysui_qs_tiles wifi,bt,airplane,cell,rotation,battery,dnd,volume_panel,inversion
+# the switches under the clock
+settings put secure sysui_qs_tiles wifi,bt,airplane,cell,rotation,battery,dnd,volume_panel,night,inversion

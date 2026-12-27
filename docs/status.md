@@ -19,6 +19,7 @@ The goal is that every row says "Works", for the full build.
 | Back to Android 4.2 | Works | `install/restore.py`, twice. Apps and settings have to start empty, and USB debugging has to be turned on by hand afterwards |
 | Screen, backlight | Works | Colours checked by eye; registers and delays equal the stock driver's. There is no light sensor, so brightness is set by hand. At the highest setting the driver lights the panel all the time (1023 of 1023), and power use rises with the level |
 | Graphics | Works | Mali-400 draws Android's screens at 60 pictures a second. While scrolling in the settings, about 2 in 100 come late (`debug/speed.py`) |
+| Night Light (warm colours) | Works | Android's own, through the graphics chip: in a recording of the screen, blue falls from 177 to 82 of 255. LineageOS's LiveDisplay needs the other phone's display driver and is left out |
 | Touch | Works | Recorded swipes of a real finger in all four directions, tablet upright; typing and menus work |
 | Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand. The lock screen turns too: LineageOS has that off for phones, `defaults.sh` turns it on. The start-up pictures and the first moments of a start are always wide, because the screen is built in that way and nothing reads the sensor yet |
 | Power key | Works | By hand |
@@ -52,6 +53,8 @@ The goal is that every row says "Works", for the full build.
 | SELinux enforcing | Works | Both builds start with it blocking, and the test bed passes. Own labels for this chip's devices and own domains for the added services: [`rom/sepolicy/`](../rom/sepolicy). GPS was started and stopped through Android, the modem reaches the network. What is still refused is not needed: a TCP port that the GPS program wants to open, the video chip's device for the modem's starter, and the kernel's log for ordinary programs. The rescue system runs without it |
 | Encryption | Open | Not tried |
 | Browser | Works | LineageOS's engine 138 of July 2025, the last one for Android 8, instead of 69. A test page over USB used today's features without a fault. Wikipedia, GitHub and Mozilla load over Wi-Fi and look right |
+
+Settings has no switches for what this tablet doesn't have: Home and Menu keys, button and notification lights, double-tap to wake, a light or proximity sensor. All 104 pages of the full build's settings and all its apps were opened once; only the hidden page for NFC crashes, which nothing leads to.
 
 LineageOS's own apps are all in, except: Updater (it would offer the other phone's system), the setup assistant, NFC, and Email, whose tablet screen crashes in this build because a picture is missing.
 

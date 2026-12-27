@@ -71,7 +71,7 @@ def strings(data: bytes, offset: int) -> list[str]:
 
 
 def set_values(table: bytearray, kind: int, values: dict[str, int]) -> None:
-    """Change resources of one kind (5: a size, 18: yes or no), in every variant for phones, tablets and so on."""
+    """Change resources of one kind (5: a size, 16: a number, 18: yes or no), in every variant for phones, tablets and so on."""
     package = 12 + struct.unpack_from("<I", table, 16)[0]
     if struct.unpack_from("<H", table, package)[0] != 0x200:
         raise SystemExit("unknown resource table")

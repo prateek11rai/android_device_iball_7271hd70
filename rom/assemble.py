@@ -111,7 +111,7 @@ vendor/etc/permissions/android.hardware.camera.flash-autofocus.xml
 vendor/etc/permissions/android.hardware.nfc.xml vendor/etc/permissions/android.hardware.nfc.hce.xml
 vendor/etc/permissions/com.android.nfc_extras.xml vendor/etc/permissions/android.hardware.telephony.gsm.xml
 vendor/etc/permissions/android.hardware.audio.low_latency.xml vendor/etc/permissions/handheld_core_hardware.xml
-vendor/etc/permissions/qcnvitems.xml vendor/etc/permissions/qcrilhook.xml vendor/etc/permissions/com.dsi.ant.antradio_library.xml
+etc/permissions/org.lineageos.livedisplay.xml vendor/etc/permissions/qcnvitems.xml vendor/etc/permissions/qcrilhook.xml vendor/etc/permissions/com.dsi.ant.antradio_library.xml
 """.split()
 REMOVE_GLOBS = ("vendor/lib/hw/*.msm8974.so", "vendor/lib/hw/nfc_nci.*", "lib/hw/camera.msm8974.so")
 BUSYBOX_NAMES = """[ ash awk base64 basename blockdev cat chmod chown cmp cp cut date dd df dirname dmesg du echo env expr
@@ -126,6 +126,18 @@ PROP_DROP = re.compile(
     r"|ro\.vendor\.ext|mm\.|media\.aac|rild\.|ro\.ril|ro\.data|ro\.use_data|telephony\.|ro\.build\.expect"
     r"|ro\.expect|ro\.telephony|ro\.product\.(model|brand|name|device|manufacturer|board)=|ro\.board\.platform"
     r"|ro\.build\.product|ro\.lineage\.device|ro\.sf\.lcd|ro\.opengles|dalvik\.vm\.heap|dalvik\.vm\.isa\.arm\.variant)")
+
+
+# What the other phone has and this tablet doesn't: Settings would offer switches for it that do nothing.
+# LiveDisplay is gone for the same reason (REMOVE); Android's Night Light does its work with the graphics chip.
+# The numbers are Android's kinds of values: 16 a number, 18 yes or no.
+SETTINGS = {
+    "framework-res.apk": {18: {"config_supportDoubleTapWake": 0, "config_automatic_brightness_available": 0, "config_intrusiveNotificationLed": 0,
+                               "config_setColorTransformAccelerated": 1}},
+    "org.lineageos.platform-res.apk": {
+        16: {"config_deviceHardwareKeys": 64, "config_deviceLightCapabilities": 0},  # 64: volume keys only
+        18: {"config_proximityCheckOnWake": 0, "config_proximityCheckOnWakeEnabledByDefault": 0}},
+}
 
 
 def undefined(path: Path) -> list[str]:
@@ -325,6 +337,11 @@ def renew_web(system: Path, folder: Path) -> None:
         raise SystemExit("certificates: too few or too many")
 
 
+def hide(table: bytearray, kinds: dict[int, dict[str, int]]) -> None:
+    for kind, values in kinds.items():
+        apk.set_values(table, kind, values)
+
+
 def change_app(path: Path, change: Callable[[Path], bytes]) -> None:
     data = change(path)
     with path.open("r+b") as file:
@@ -411,6 +428,8 @@ def assemble(args: argparse.Namespace) -> None:
         add_files(system, HERE / "system")
         renew_web(system, args.web)
         change_app(system / "priv-app/Snap/Snap.apk", camera_app.fit)
+        for name, kinds in SETTINGS.items():
+            change_app(system / "framework" / name, lambda path, kinds=kinds: apk.repack(path, {"resources.arsc": lambda table: hide(table, kinds)}))
         if args.slim:
             make_slim(system)
         label_files(system)

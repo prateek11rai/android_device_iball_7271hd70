@@ -11,8 +11,10 @@ Change it, then `sh rom/build.sh --try`, with `--slim` for the small build.
 | Anonymous statistics to LineageOS | Off | Off | `stats_collection` in `defaults.sh`: 1 is on. LineageOS has it on and asks in its setup assistant, which isn't included here, so nobody would be asked |
 | Security notices from LineageOS's Trust | On | Off | `trust_warnings` in `slim.sh`: 0 none, 3 all |
 | Turning the picture | All four ways, lock screen too | Same | `accelerometer_rotation_angles` and `lockscreen_rotation` in `defaults.sh` |
+| Switches for hardware that isn't here: Home and Menu buttons, button and notification lights, double-tap to wake, automatic brightness | Hidden | Hidden | `SETTINGS` in `rom/assemble.py` |
 | Time zone until Wi-Fi or you say otherwise | India | India | `persist.sys.timezone` in `rom/system/build.prop` |
 | Colours | LineageOS's | Dark | `berry_global_style` in `slim.sh`: 3 is dark |
+| Warm colours in the evening | Android's Night Light, off until you turn it on | Same, with a switch under the clock | `config_setColorTransformAccelerated` in `rom/assemble.py` |
 | Wallpaper | LineageOS's | A road at night | `make_slim` in `rom/assemble.py` |
 | Bottom row of the home screen | LineageOS's | Seven apps | `APPS` in `rom/home_screen.py` |
 | First page of the home screen | LineageOS's | The calculator. Keep one app there: with an empty page the launcher ignores long presses after the tablet is turned | `FIRST_PAGE` in `rom/home_screen.py` |
