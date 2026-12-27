@@ -31,7 +31,7 @@ The kernel named in `kernel/COMMIT` has run with the small build only. The full 
 | Headphones | Runs | The detection driver runs; nobody has plugged any in |
 | Battery level, charging | Runs | Voltage, currents and tables equal iBall's (`compare_drivers.py`). On the tablet it took 470 mA over USB, and the level began to correct itself. Not tried yet: a full charge, a wall charger, and how exact the level is. **Versions up to v0.1.3 charge the battery too high:** to 4.35 V instead of 4.20 V, and with 1100 mA from a USB port instead of 500, because the base phone's battery settings were still in the kernel |
 | Internal storage | Works | About 21 MB/s, the limit of this chip: it has no faster mode than the 52 MHz, 8 lines it runs at |
-| Files shared between apps | Fault known | **Up to v0.1.4, a file there can be created but not overwritten:** "Invalid argument". Mihon's backup failed with "Can't open OutputStream", and other apps can fail to save in the same way. With the corrected kernel, which `kernel/COMMIT` doesn't name yet, `check.py shared` passes and that backup is written |
+| Files shared between apps | Works | `check.py shared` creates, overwrites, extends, renames and removes one, and Mihon writes its backup. **Up to v0.1.4 a file there could be created but not overwritten** ("Invalid argument"), so apps could fail to save |
 | Swap in memory (zram) | Works | 512 MB |
 | SD card | Built | The controller starts; no card was in the slot |
 | USB: adb | Works | The connection to the computer drops now and then, cause unknown |
