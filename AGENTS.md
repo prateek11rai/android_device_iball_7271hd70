@@ -38,7 +38,7 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 | Pins | `python3 kernel/tools/pins.py vmlinux` | Every pin listed matches `docs/hardware.md`; the base phone's wiring differs |
 | Image tools | `python3 rom/make_bootimg.py verify STOCK_IMAGE` | Rebuilds it byte for byte |
 | Anything, before a commit is pushed | `python3 rom/privacy.py`; with release packages, texts or another clone of the kernel as arguments it searches these too. Once before that, with the tablet connected: `python3 rom/privacy.py learn`. After a change to the check itself: `python3 rom/privacy.py selftest` | "nothing private". A false alarm gets a narrow exception in the script, never a skipped check |
-| Anything on the tablet | `sh rom/build.sh --try` (with `--slim` for the small build): sends what changed and runs the checks that belong to it. All of `python3 debug/check.py`, and `debug/speed.py`, only once before a release or after a new kernel | No FAIL; `sys.boot_completed` is 1 and `system_server` keeps its process number for two minutes |
+| Anything on the tablet | `sh rom/build.sh --try` (with `--slim` for the small build): sends what changed and runs the checks that belong to it. All of `python3 debug/check.py`, and `debug/speed.py`, only once before a release or after a new kernel. After a new kernel add `--report local/tested.json`, then `python3 kernel/tools/tested.py local/tested.json`: it renews the list of tests in the kernel's repository, and `rom/release.sh` stops when that list is for other code | No FAIL; `sys.boot_completed` is 1 and `system_server` keeps its process number for two minutes |
 
 Move the old `zImage` away before a build. Otherwise a failed build leaves the checks running on the previous kernel.
 
