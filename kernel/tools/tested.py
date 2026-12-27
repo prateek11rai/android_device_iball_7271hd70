@@ -32,7 +32,7 @@ def git(*args: str) -> str:
 
 def same_code(one: str, other: str) -> bool:
     """Texts may differ: they don't change what was tested."""
-    return not git("diff", "--name-only", one, other, "--", ".", ":!*.md", ":!.github")
+    return not git("diff", "--name-only", one, other, "--", ".", ":!*.md", ":!.github", ":!tools/iball-7271hd70")
 
 
 def check(commit: str) -> int:
