@@ -413,6 +413,16 @@ def storage() -> str:
     return f"copy is equal, writes {33.6 / writing:.0f} MB/s, reads {33.6 / reading:.0f} MB/s"
 
 
+@check("shared files", "chip", "quiet")
+def shared_files() -> str:
+    """Creates, overwrites, extends, renames and removes a file where apps share theirs."""
+    file = "/sdcard/port-check.txt"
+    out = shell(f"rm -f {file}; echo first-and-longer > {file}; echo second > {file}; echo third >> {file}; "
+                f"mv {file} {file}.new; cat {file}.new; rm {file}.new; ls {file}* 2>/dev/null", 15).split()
+    assert out == ["second", "third"], f"overwriting or renaming fails: {' '.join(out)[-120:]}"
+    return "create, overwrite, extend, rename, remove"
+
+
 @check("memory", "chip", "quiet")
 def memory() -> str:
     """Reads the size, and whether compressed swap is on."""
