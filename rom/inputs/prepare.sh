@@ -36,14 +36,17 @@ python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' ||
   { echo "python3 is $(python3 -V 2>&1), this needs 3.10 or newer. See docs/building.md" >&2; exit 1; }
 
 say "Get LineageOS"
-download() { # download FILE URL: goes on where it stopped
-  [ -f "$1" ] || { curl -fL --retry 3 -C - -o "$1.part" "$2" && mv "$1.part" "$1"; } ||
-    { echo "Could not download $2. Get it by hand, see docs/building.md" >&2; exit 1; }
+download() { # download FILE URL...: from the first address that has it; goes on where it stopped
+  f=$1; shift; [ -f "$f" ] && return
+  for u in "$@"; do curl -fL --retry 3 -C - -o "$f.part" "$u" && mv "$f.part" "$f" && return; done
+  echo "Could not download $f. Get it by hand, see docs/building.md" >&2; exit 1
 }
 if [ $# = 0 ]; then
   mkdir -p local/downloads; ZIP=$R/local/downloads/lineage.zip
   L=lineage-15.1-20181015-nightly-bacon-signed
-  download "$ZIP" "https://archive.org/download/$L/$L.zip"
+  # our own copy first: archive.org can be very slow
+  download "$ZIP" "https://github.com/prateek11rai/android_device_iball_7271hd70/releases/download/official-firmware-kk-v07/$L.zip" \
+    "https://archive.org/download/$L/$L.zip"
 fi
 sha 256 "$ZIP" 636cd3a9f227b676695b77ebdc9cf048c5ef6da8b848dd2d802aa759ab486123
 

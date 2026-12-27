@@ -14,7 +14,7 @@ Checked on 25 December 2026 against LineageOS's own [device support requirements
 |---|---|---|
 | Kernel changes 11 to 13: 64-bit binder on 32-bit ARM, `sdcardfs` mount options, ambient capabilities | [`android_kernel_mediatek_giraffe`](https://github.com/DeVviL/android_kernel_mediatek_giraffe), the base kernel. They help any MT6582 device with Android 8 | Not offered yet. The repository was last changed in August 2020, so there may be no answer |
 | Panel, touch, bridge and board patches | The same place, or a fork of the kernel for this tablet | Work on the tablet |
-| This repository | Public on GitHub as an unofficial port | Private until the owner opens it |
+| This repository | GitHub, as an unofficial port | Ready to be opened |
 | The video decoder and encoder fixes: `rom/libcodecs`, `DECODER_CODE` and `ENCODER_CODE` in `rom/assemble.py` | Any MT6582 port with these files, Android 6 and newer. They decode in software today | Works on the tablet, not offered yet |
 | The sensor and sleep libraries in `rom/` | Any MT6582 device with Android 8.1 | Apache 2.0, one file each |
 

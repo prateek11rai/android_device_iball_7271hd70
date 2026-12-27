@@ -19,7 +19,7 @@ All of this happens on your computer. The tablet receives finished images, and n
 | **Made for** | The OnePlus One, code name `bacon` |
 | **Built by** | LineageOS, on 15 October 2018: an official nightly build |
 | **File** | `lineage-15.1-20181015-nightly-bacon-signed.zip`, 366 MB |
-| **Downloaded from** | [archive.org](https://archive.org/details/lineage-15.1-20181015-nightly-bacon-signed). LineageOS no longer hosts builds this old |
+| **Downloaded from** | [archive.org](https://archive.org/details/lineage-15.1-20181015-nightly-bacon-signed), because LineageOS no longer hosts builds this old. An unchanged copy is in [our archive](https://github.com/prateek11rai/android_device_iball_7271hd70/releases/tag/official-firmware-kk-v07), which is faster |
 | **SHA-256** | `636cd3a9f227b676695b77ebdc9cf048c5ef6da8b848dd2d802aa759ab486123` |
 
 **Is the copy genuine?** LineageOS signs its builds. The signature in this file was checked once against [LineageOS's own public key](https://github.com/LineageOS/update_verifier), with [`ota_sig.py`](../rom/inputs/ota_sig.py), and it is good. The build then accepts only a file with exactly this SHA-256.
@@ -34,7 +34,7 @@ All of this happens on your computer. The tablet receives finished images, and n
 
 | What | Version | From | Checked by |
 |---|---|---|---|
-| LineageOS for the OnePlus One | 15.1, 15 October 2018 | archive.org | SHA-256 |
+| LineageOS for the OnePlus One | 15.1, 15 October 2018 | Our archive, or archive.org | SHA-256 |
 | [Our kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70), Linux 3.10.108 | The commit in [`kernel/COMMIT`](../kernel/COMMIT) | GitHub | Commit |
 | Browser engine (WebView) | 138, July 2025: the last one for Android 8 | LineageOS's code review server | SHA-256 |
 | Trusted certificate authorities | LineageOS's list, commit `41c76cdb` | GitHub | Commit |

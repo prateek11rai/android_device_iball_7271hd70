@@ -1,8 +1,8 @@
 # iBall's original firmware
 
-What iBall made for this tablet, kept so that it doesn't disappear. You don't need it to install LineageOS. The build reads the stock kernel of Android 4.4, to compare our drivers with the original ones.
+What iBall made for this tablet, kept so that it doesn't disappear. You don't need it to install LineageOS. The build doesn't need it either: what it compares our drivers with was read from the kernel of Android 4.4 once, and is [kept in the kernel's repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70/tree/android-8.1/tools/iball-7271hd70).
 
-Both versions are in one place: **[iBall's original firmware (archive)](https://github.com/prateek11rai/android_device_iball_7271hd70/releases/tag/official-firmware-kk-v07)**
+Both versions are in one place, next to the LineageOS file that the build starts from: **[the archive](https://github.com/prateek11rai/android_device_iball_7271hd70/releases/tag/official-firmware-kk-v07)**
 
 | | Android 4.2.2 | Android 4.4 |
 |---|---|---|
