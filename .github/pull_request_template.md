@@ -6,4 +6,4 @@
 
 - [ ] The checks from AGENTS.md for what I changed pass; for changes on the tablet, `python3 debug/check.py` has no FAIL
 - [ ] docs/status.md is up to date
-- [ ] No backup, IMEI, serial number or calibration data is included
+- [ ] `python3 rom/privacy.py` says "nothing private", and no picture or log shows a name, number or Wi-Fi network

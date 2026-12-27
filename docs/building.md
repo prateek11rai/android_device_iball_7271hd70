@@ -86,6 +86,7 @@ sh install/storage_app/build.sh KEY_FOLDER storage.apk
 
 ```sh
 cp storage.apk local/
+python3 rom/privacy.py learn       # once, tablet connected: the numbers a release must not hold
 sh rom/release.sh VERSION          # and again with --slim
 ```
 

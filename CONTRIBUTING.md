@@ -20,7 +20,10 @@ Issues, logs and pull requests are public. Leave out:
 
 - backups, or any file taken from one: they hold your tablet's IMEI and calibration data;
 - IMEI, serial number, Wi-Fi names and addresses. `dmesg` and `logcat` can contain them, so read a log before you attach it;
+- your home folder, computer name, private e-mail address or employer, also in commit messages;
 - complete stock firmware packages.
+
+`python3 rom/privacy.py` finds most of this in your clone, in old versions of files too. With `learn` it first notes the numbers of your own tablet, in a file that git ignores.
 
 ## Send a change
 
@@ -38,7 +41,7 @@ Kernel changes go to [the kernel repository](https://github.com/prateek11rai/and
 
 ## What belongs here
 
-Two installs: a standard one with full hardware support, and later a slim one for reading. Setting up apps, and features for other devices, don't belong here. Patches that help other tablets with the same chip are welcome.
+Two builds: the full one with everything, and a small one for reading, videos, music and the web. Setting up apps, and features for other devices, don't belong here. Patches that help other tablets with the same chip are welcome.
 
 ## Licence of your contribution
 

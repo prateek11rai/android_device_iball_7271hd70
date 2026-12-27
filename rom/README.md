@@ -18,6 +18,7 @@ kernel (../kernel) ────────────────────�
 | `apk.py`, `camera_app.py`, `home_screen.py` | Change files inside LineageOS's apps: the camera app for this screen, and in the small build the home screen and two entries that lead nowhere |
 | `slim/` | The small build: `remove.txt` lists what it leaves out, `build.prop` and `system/` hold its settings |
 | `release.sh` | Packs images for a release, without your adb key |
+| `privacy.py` | Looks for private things: your tablet's numbers, your name, your computer, in the whole history and inside release packages. The build and the release stop when it finds one |
 | `build/` | Its steps: compile the small libraries, put the system together in the Linux VM |
 | `assemble.py` | Removes the phone's drivers, adds this chip's files and our settings |
 | `make_bootimg.py` | Packs a kernel and start-up files the way this tablet's bootloader wants them |
