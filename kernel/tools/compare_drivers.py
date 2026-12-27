@@ -401,9 +401,17 @@ def sensor_read(machine: Machine) -> int:
     return 0
 
 
+def charger_command(machine: Machine) -> int:
+    command, pointer = machine.regs[:2]
+    machine.events.append(("charger chip", command, machine.load(pointer, 4) if pointer else 0))
+    return 0
+
+
 READBACK = 0xFFFFFFFF
 UNITS_PER_MICROSECOND = 107374  # of __const_udelay with HZ=100
 UDELAY, MDELAY = SCRATCH + 0x1000, SCRATCH + 0x1010
+CHARGER_CHIP = SCRATCH + 0x1020
+CHARGER_TYPE = 0x4C  # inside BMT_status
 GPIO_PIN = 0x7FFFFFFF
 HOOKS: dict[str, Callable[[Machine], int]] = {
     "mt_set_gpio_mode": record("mode", 2, GPIO_PIN),
@@ -431,6 +439,7 @@ HOOKS: dict[str, Callable[[Machine], int]] = {
     "iReadRegI2C": sensor_read,
     "__memzero": memzero,
     "memset": memset,
+    "test_charger": charger_command,
 }
 
 
@@ -495,6 +504,50 @@ def camera(machine: Machine, name: str, ours: bool) -> list[Event]:
     return steps
 
 
+def charging(machine: Machine, status: int, control: int) -> list[Event]:
+    """Current and highest voltage for every kind of charger. Too high a voltage harms the battery."""
+    steps: list[Event] = []
+    for charger in range(8):
+        machine.reset()
+        machine.elf.names[CHARGER_CHIP] = ["test_charger"]
+        machine.store(control, CHARGER_CHIP, 4)
+        machine.store(status + CHARGER_TYPE, charger, 4)
+        steps += [("charger", charger), *machine.call("pchr_turn_on_charging")]
+    return steps
+
+
+def battery(machine: Machine) -> list[Event]:
+    """What the battery holds, and which voltage and resistance mean how much of it is used."""
+    steps: list[Event] = []
+    for name in ("fgauge_get_Q_max", "fgauge_get_Q_max_high_current"):
+        for degrees in (-20, -10, 0, 10, 25, 40, 50, 60):
+            machine.reset()
+            machine.call(name, degrees & MASK)
+            steps.append((name, degrees, machine.regs[0]))
+    for name, count in (("fgauge_get_profile", "fgauge_get_saddles"), ("fgauge_get_profile_r_table", "fgauge_get_saddles_r_table")):
+        machine.reset()
+        machine.call(count)
+        rows = machine.regs[0]
+        for degrees in (110, 0, 25, 50):
+            machine.reset()
+            machine.call(name, degrees)
+            steps += [(name, degrees, row, machine.load(machine.regs[0] + 8 * row, 4), machine.load(machine.regs[0] + 8 * row + 4, 4)) for row in range(rows)]
+    return steps
+
+
+def same_speeds(stock: Machine, ported: Machine) -> bool:
+    """The stock kernel has no names for its tables, so look for ours in it."""
+    found = True
+    for name in ("mt6582_freqs_e1", *(f"mt6582_freqs_e1_{i}" for i in range(1, 7))):
+        start, size = ported.elf.symbols[name], 32 if name[-2:] in ("_5", "_6") else 40
+        if bytes(ported.elf.read(start + i) for i in range(size)) not in stock.elf.data:
+            print(f"DIFF  processor speeds and voltages: {name} is not in the stock kernel")
+            found = False
+    if found:
+        print("PASS  processor speeds and voltages: 7 identical tables")
+    return found
+
+
 def compare(title: str, stock: list[Event], ported: list[Event]) -> bool:
     if stock == ported:
         print(f"PASS  {title}: {len(stock)} identical steps")
@@ -530,6 +583,10 @@ def main() -> int:
         results.append(compare(f"camera power, {sensor}", left, right))
     for sensor in ("GC2035", "GC0329"):
         results.append(compare(f"camera driver, {sensor}", camera(stock, sensor, False), camera(ported, sensor, True)))
+    symbols = ported.elf.symbols
+    results.append(compare("charging current and voltage", charging(stock, 0xC0C96880, 0xC0C969EC), charging(ported, symbols["BMT_status"], symbols["battery_charging_control"])))
+    results.append(compare("battery size and voltages", battery(stock), battery(ported)))
+    results.append(same_speeds(stock, ported))
     return 0 if all(results) else 1
 
 

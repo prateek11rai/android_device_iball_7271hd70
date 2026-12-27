@@ -434,7 +434,8 @@ def battery() -> str:
     """Reads level, voltage and temperature."""
     out = shell("dumpsys battery")
     level, voltage, heat = number(r"level: (\d+)", out), number(r"^  voltage: (\d+)", out), number(r"temperature: (-?\d+)", out) / 10
-    assert 0 <= level <= 100 and 3000 < voltage < 4500 and 0 < heat < 60, f"{level:.0f} %, {voltage:.0f} mV, {heat} degrees"
+    # It is a 4.20 V battery: above that, charging harms it.
+    assert 0 <= level <= 100 and 3000 < voltage <= 4250 and 0 < heat < 60, f"{level:.0f} %, {voltage:.0f} mV, {heat} degrees"
     return f"{level:.0f} %, {voltage / 1000:.2f} V, {heat:.0f} degrees"
 
 

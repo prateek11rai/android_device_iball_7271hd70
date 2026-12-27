@@ -27,7 +27,7 @@ The goal is that every row says "Works", for the full build.
 | Speaker, microphone | Works | `debug/check.py sound`: the microphone hears the tone while it plays, and 100 Hz comes back 40,000 times weaker than 1 kHz, as from a small speaker |
 | Vibration | Works | The motion sensor's readings spread 60 times wider while the motor runs |
 | Headphones | Runs | The detection driver runs; nobody has plugged any in |
-| Battery level, charging | Works | Level, voltage and temperature are plausible |
+| Battery level, charging | Fault known | **Versions up to v0.1.3 charge the battery too high:** to 4.35 V instead of 4.20 V, and with 1100 mA from a USB port instead of 500, because the base phone's battery settings were still in the kernel. The level was wrong too. With the corrected kernel, which `kernel/COMMIT` doesn't name yet, voltage, currents and tables equal iBall's (`compare_drivers.py`), and the tablet took 470 mA over USB. Not tried yet: a full charge, a wall charger, and how exact the level is |
 | Internal storage | Works | About 21 MB/s, the limit of this chip: it has no faster mode than the 52 MHz, 8 lines it runs at |
 | Swap in memory (zram) | Works | 512 MB |
 | SD card | Built | The controller starts; no card was in the slot |
@@ -37,7 +37,7 @@ The goal is that every row says "Works", for the full build.
 | Wi-Fi | Works | Joined a WPA network on 2.4 GHz: 65 Mbit/s link, 20 to 28 Mbit/s downloads, no lost packets. Not seen on 5 GHz |
 | Bluetooth | Runs | Turns off and on in 2 to 9 seconds, as "iBall Slide"; pairing was not tried |
 | GPS | Runs | `debug/check.py gps`: the receiver answers every second, and Android starts and stops it for an app. A position needs a view of the sky |
-| Sleep | Fault known | **Without a cable, versions up to v0.1.3 restart a few seconds after the screen goes off:** the kernel cut the storage's power and couldn't wake it. With the corrected kernel, which `kernel/COMMIT` doesn't name yet, `check.py deep` slept 12 seconds and woke up, over USB. Not tried yet: longer sleep without the cable, and its power use |
+| Sleep | Fault known | **Without a cable, versions up to v0.1.3 restart a few seconds after the screen goes off:** the kernel cut the storage's power and couldn't wake it. With the corrected kernel, which `kernel/COMMIT` doesn't name yet, it slept 2 minutes 40 seconds without the cable and woke at once with the power key; `check.py deep` does a short sleep over USB. Not tried yet: a whole night, and its power use |
 | Video playback | Works | The chip decodes H.264, MPEG-4 and H.263. Eight clips from 352x288 to 1920x1080 in the gallery: right picture in the overlay's and the GPU's path, no picture dropped up to 1280x720, 8 % dropped at 1920x1080 with 30 a second. `debug/tests/video.c`: 1280x720 at 78 pictures a second (software: 32), brightness equal to the software decoder's. Other formats, such as VP8, run in software |
 | Video recording, screen recording | Works | The chip encodes H.264: 1280x720 at 40 pictures a second. The files decode without an error. It only takes widths that are multiples of 16 and refuses others; `screenrecord` then uses 720x1280 |
 | FM radio | Runs | `debug/check.py fm`: the chip tunes to all 206 channels, and Android records the noise of an empty one. LineageOS's FM app opens and asks for headphones, which are the antenna. No station was heard yet: nobody has plugged any in |

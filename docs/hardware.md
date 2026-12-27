@@ -37,7 +37,10 @@ The 4.2 driver passes positions on unchanged, and so does the new one. The 4.4 d
 | Power key | Power chip (MT6323) |
 | Motion sensor | Bosch BMA222E (ID 0xF8), I2C bus 2, address 0x18, direction 6 in the stock kernel, no switched supply. Stock Android counts the upright tablet as its normal position (`ro.sf.hwrotation=270`); the port counts the wide one, so it needs direction 5. The stock driver accepts chip IDs 0x03, 0xF8 and 0xF9 |
 | Compass | S62x, I2C bus 2, address 0x0e, ID registers 0x00 = 0x21 and 0x01 = 0x10. Two axes only. Direction 6 in the stock kernel, 5 here, like the motion sensor |
+| Other sensors in the same model | iBall's 4.4 kernel can also drive two more motion sensors (MC3xxx, BMA222) and another compass (ST480), so some tablets may have them. The port drives only the ones above, the ones in the tablet it was made on |
 | Cameras | See [below](#cameras) |
+| Battery | One lithium cell for **4.20 V**, about 2900 mAh by the stock kernels' tables. Those kernels charge it with 500 mA from a USB port and 900 mA from a wall charger. The base phone's has 1500 mAh and takes 4.35 V, so never use its `cust_charging.h` |
+| Processor | 598 to 1300 MHz at 1.15 to 1.25 V. No MT6333 power chip, so nothing below 1.15 V |
 | Headphone detection | GPIO 15 |
 | GPS | In the MT6627 radio chip, reached through `/dev/stpgps`; amplifier on GPIO 8 |
 | Camera light | One LED on GPIO 65, on or off |
