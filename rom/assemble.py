@@ -131,9 +131,11 @@ PROP_DROP = re.compile(
 # What the other phone has and this tablet doesn't: Settings would offer switches for it that do nothing.
 # LiveDisplay is gone for the same reason (REMOVE); Android's Night Light does its work with the graphics chip.
 # The numbers are Android's kinds of values: 16 a number, 18 yes or no.
+# Cast: without this the small build stops at the start, because slim.xml takes away what Cast sends through.
+SLIM_ONLY = {"config_enableWifiDisplay"}
 SETTINGS = {
     "framework-res.apk": {18: {"config_supportDoubleTapWake": 0, "config_automatic_brightness_available": 0, "config_intrusiveNotificationLed": 0,
-                               "config_setColorTransformAccelerated": 1}},
+                               "config_setColorTransformAccelerated": 1, "config_enableWifiDisplay": 0}},
     "org.lineageos.platform-res.apk": {
         16: {"config_deviceHardwareKeys": 64, "config_deviceLightCapabilities": 0},  # 64: volume keys only
         18: {"config_proximityCheckOnWake": 0, "config_proximityCheckOnWakeEnabledByDefault": 0}},
@@ -309,9 +311,6 @@ def make_slim(system: Path) -> None:
     change_app(system / "priv-app/Trebuchet/Trebuchet.apk", home_screen.tidy)
     change_app(system / "priv-app/Settings/Settings.apk",
                lambda path: apk.repack(path, {"res/xml/system_dashboard_fragment.xml": lambda page: apk.drop_entry(page, "backup_settings")}))
-    # Cast. Without this Android stops at the start, because slim.xml takes away what Cast sends through.
-    change_app(system / "framework/framework-res.apk",
-               lambda path: apk.repack(path, {"resources.arsc": lambda table: apk.set_values(table, 18, {"config_enableWifiDisplay": 0})}))
     props = system / "build.prop"
     rewrite(props, props.read_text() + "\n" + (HERE / "slim/build.prop").read_text())
 
@@ -337,9 +336,9 @@ def renew_web(system: Path, folder: Path) -> None:
         raise SystemExit("certificates: too few or too many")
 
 
-def hide(table: bytearray, kinds: dict[int, dict[str, int]]) -> None:
+def configure(table: bytearray, kinds: dict[int, dict[str, int]], slim: bool) -> None:
     for kind, values in kinds.items():
-        apk.set_values(table, kind, values)
+        apk.set_values(table, kind, {name: value for name, value in values.items() if slim or name not in SLIM_ONLY})
 
 
 def change_app(path: Path, change: Callable[[Path], bytes]) -> None:
@@ -429,7 +428,7 @@ def assemble(args: argparse.Namespace) -> None:
         renew_web(system, args.web)
         change_app(system / "priv-app/Snap/Snap.apk", camera_app.fit)
         for name, kinds in SETTINGS.items():
-            change_app(system / "framework" / name, lambda path, kinds=kinds: apk.repack(path, {"resources.arsc": lambda table: hide(table, kinds)}))
+            change_app(system / "framework" / name, lambda path, kinds=kinds: apk.repack(path, {"resources.arsc": lambda table: configure(table, kinds, args.slim)}))
         if args.slim:
             make_slim(system)
         label_files(system)
