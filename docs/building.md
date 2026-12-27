@@ -20,29 +20,28 @@ brew install colima docker llvm brotli python android-platform-tools
 | `python` | Version 3.10 or newer. macOS brings 3.9, which is too old |
 | `android-platform-tools` | `adb`, to talk to the tablet |
 
-No Python packages are needed. Other computers were not tried. On Linux the scripts would need small changes, mostly to leave `colima ssh` out.
+No Python packages are needed. To use another Python for one command, put [uv](https://docs.astral.sh/uv/) in front: `uv run --python 3.12 sh rom/build.sh`. Other computers were not tried. On Linux the scripts would need small changes, mostly to leave `colima ssh` out.
 
-## 1. The two downloads
+## 1. LineageOS
 
-The next step fetches them by itself. If that fails, get them by hand:
+The next step downloads it by itself. archive.org can be very slow; a stopped download goes on where it was. You can also get the file in another way:
 
 | File | Where | SHA-256 |
 |---|---|---|
 | LineageOS 15.1 for the OnePlus One, 15 October 2018 (366 MB) | [archive.org](https://archive.org/details/lineage-15.1-20181015-nightly-bacon-signed) | `636cd3a9f227b676695b77ebdc9cf048c5ef6da8b848dd2d802aa759ab486123` |
-| The tablet's official Android 4.4 firmware (657 MB) | [Our releases page](https://github.com/prateek11rai/android_device_iball_7271hd70/releases/tag/official-firmware-kk-v07). The [MediaFire copy](../firmware/README.md) works too | `0c24496639cda5ec3b9a14754dea80accabfca89e6d70deea8c0dab9319e1c54` |
 
 LineageOS no longer hosts builds this old. The copy was checked with [LineageOS's own public key](https://github.com/LineageOS/update_verifier), and `rom/inputs/ota_sig.py` repeats that check.
 
-The firmware is only read, never installed. Its stock kernel is what our drivers are compared with.
+[How it is made](how-it-is-made.md) says more about this build, and what happens to it.
 
 ## 2. Prepare, once
 
 ```sh
-sh rom/inputs/prepare.sh                              # downloads both files
-sh rom/inputs/prepare.sh LINEAGE.zip FIRMWARE.zip     # or uses yours
+sh rom/inputs/prepare.sh                 # downloads LineageOS
+sh rom/inputs/prepare.sh LINEAGE.zip     # or uses your file
 ```
 
-It checks your tools and both files, starts the Linux machine, unpacks LineageOS, and fetches the rest at fixed versions:
+It checks your tools and the file, starts the Linux machine, unpacks LineageOS, and fetches the rest at fixed versions:
 
 | What | From |
 |---|---|
@@ -68,7 +67,7 @@ sh rom/build.sh            # after any other change
 sh rom/build.sh --slim     # the small system, in local/images/slim
 ```
 
-The first command takes a few minutes, the others about 20 seconds. With `--kernel` it also runs our screen and touch drivers and the stock ones in a small ARM interpreter and compares every pin change, register write and delay. Every line has to say `PASS`.
+The first command takes a few minutes, the others about 20 seconds. With `--kernel` it also runs our screen, touch, camera and battery drivers in a small ARM interpreter, and compares every pin change, register write and delay with what iBall's kernel does. Every line has to say `PASS`. That record and the tool are [in the kernel's repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70/tree/android-8.1/tools/iball-7271hd70), so iBall's firmware isn't needed.
 
 The same inputs give the same system files, start-up files and libraries every time. The kernel differs from build to build, because Linux writes the build time into it.
 

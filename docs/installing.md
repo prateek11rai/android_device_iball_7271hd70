@@ -2,7 +2,7 @@
 
 You need:
 
-- **the images and the storage app**, from a [release](https://github.com/prateek11rai/android_device_iball_7271hd70/releases) or [your own build](building.md). There is no release of the port yet. The commands below use `local/images/full`, where a build leaves them; with a release, use the folder you unpacked it into;
+- **the images and the storage app**, from a [release](https://github.com/prateek11rai/android_device_iball_7271hd70/releases) or [your own build](building.md). The commands below use `local/images/full`, where a build leaves them; with a release, use the folder you unpacked it into;
 - **this repository**, for the scripts in `install/`. With a release, take the same version: `git clone --branch VERSION …`;
 - **`adb` and Python 3.10 or newer**. On a Mac: `brew install android-platform-tools python` (its own Python is 3.9, too old). Python packages aren't needed;
 - the tablet with its original **Android 4.2.2**.

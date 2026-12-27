@@ -1,6 +1,6 @@
 # ROM
 
-This turns a finished LineageOS 15.1 for the OnePlus One into one for this tablet. Android is not compiled here, so a build takes seconds, not hours.
+This turns a finished LineageOS 15.1 for the OnePlus One into one for this tablet. Android is not compiled here, so a build takes seconds, not hours. [How it is made](../docs/how-it-is-made.md) lists every change and its reason.
 
 ```
 LineageOS for the OnePlus One ─┐
@@ -25,7 +25,6 @@ kernel (../kernel) ────────────────────�
 | `ramdisk/` | Files Android starts from: storage, devices, services. `first.sh` runs before Android and goes to the rescue system when it doesn't come up |
 | `rescue/` | The rescue system's start-up |
 | `system/` | Settings and permission files that go into `system.img` |
-| `camera_app.py` | Fits LineageOS's camera app to this screen, part of `assemble.py` |
 | `libion/`, `libsensors/`, `libsuspend/`, `libcurl/`, `libcamadapter/`, `libcodecs/` | Small libraries that connect the closed files to Android 8.1: graphics memory, motion sensor and compass, sleep, a stand-in for a library the GPS files ask for, the cameras, and video |
 | `libril/` | The 3G library: Google's reference library, fetched by `inputs/prepare.sh`, with this modem's differences |
 | `restart/` | A tiny program that restarts the tablet into Android or the rescue system |

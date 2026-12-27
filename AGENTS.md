@@ -9,7 +9,7 @@ LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 Media
 ## Start here
 
 1. [`docs/status.md`](docs/status.md): what works, how it was checked, what is open.
-2. [`docs/building.md`](docs/building.md) and [`docs/installing.md`](docs/installing.md): from an empty clone to a running tablet, and back.
+2. [`docs/how-it-is-made.md`](docs/how-it-is-made.md): where LineageOS comes from, and every patch with its reason. Add a line there when you patch something. Then [`docs/building.md`](docs/building.md) and [`docs/installing.md`](docs/installing.md): from an empty clone to a running tablet, and back.
 3. [`docs/development.md`](docs/development.md): the build and test loop, the two systems on the tablet, and traps that already cost time.
 4. [`docs/hardware.md`](docs/hardware.md): pins, addresses, storage layout. Read it before touching a driver.
 5. [`docs/customizing.md`](docs/customizing.md): every default that is a matter of taste, and where to change it. Add a line there when you add such a setting.
@@ -23,7 +23,7 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 |---|---|
 | `kernel/COMMIT` | The commit of [our kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70) that the build uses. Change the kernel there (clone in `local/kernel`), push it, then put the new commit here |
 | `vendor/` | MediaTek's closed files, used by `rom/assemble.py`. From `DeVviL/android_vendor_highscreen_giraffe` at `df35c145`; don't edit them |
-| `kernel/build/`, `kernel/tools/` | Compile in the Linux VM; read the stock kernel and compare drivers with it |
+| `kernel/build/` | Compiles in the Linux VM. The tools that compare drivers with the stock kernel are in the kernel's repository, `local/kernel/tools/iball-7271hd70` |
 | `rom/build.sh` | One command for all images, in `local/images/full`; with `--slim` in `local/images/slim`. `rom/inputs/prepare.sh` gets the inputs first, once. `rom/release.sh` packs images for other people, without the owner's adb key |
 | `rom/assemble.py` | Turns a finished LineageOS 15.1 for another 32-bit phone into one for this tablet. `rom/ramdisk/`, `rom/rescue/` and `rom/system/` hold the files it adds, `rom/lib*/` the small libraries written for it |
 | `install/` | `update.py` is the fast way to try a build. Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
@@ -34,8 +34,8 @@ Then ask the tablet which system it runs: `adb shell getprop ro.build.version.re
 
 | Changed | Run | Must hold |
 |---|---|---|
-| A kernel driver | `sh kernel/build/check.sh`, or `python3 kernel/tools/compare_drivers.py STOCK.elf vmlinux` with `llvm-objdump` on `PATH` | Every line says PASS. The panel's unused control link is left out on purpose, see `docs/hardware.md` |
-| Pins | `python3 kernel/tools/pins.py vmlinux` | Every pin listed matches `docs/hardware.md`; the base phone's wiring differs |
+| A kernel driver | `sh kernel/build/check.sh` | Every line says PASS. The panel's unused control link is left out on purpose, see `docs/hardware.md` |
+| Pins | `python3 local/kernel/tools/iball-7271hd70/pins.py vmlinux`, with `llvm-objdump` on `PATH` | Every pin listed matches `docs/hardware.md`; the base phone's wiring differs |
 | Image tools | `python3 rom/make_bootimg.py verify STOCK_IMAGE` | Rebuilds it byte for byte |
 | Anything, before a commit is pushed | `python3 rom/privacy.py`; with release packages, texts or another clone of the kernel as arguments it searches these too. Once before that, with the tablet connected: `python3 rom/privacy.py learn`. After a change to the check itself: `python3 rom/privacy.py selftest` | "nothing private". A false alarm gets a narrow exception in the script, never a skipped check |
 | Anything on the tablet | `sh rom/build.sh --try` (with `--slim` for the small build): sends what changed and runs the checks that belong to it. All of `python3 debug/check.py`, and `debug/speed.py`, only once before a release or after a new kernel. After a new kernel add `--report local/tested.json`, then `python3 kernel/tools/tested.py local/tested.json`: it renews the list of tests in the kernel's repository, and `rom/release.sh` stops when that list is for other code | No FAIL; `sys.boot_completed` is 1 and `system_server` keeps its process number for two minutes |
