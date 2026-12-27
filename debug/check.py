@@ -157,7 +157,8 @@ def screen_recording() -> str:
 def camera_chips() -> str:
     """Restarts the camera service. It asks every camera chip for its number, and the kernel logs the answers."""
     old = shell("pidof cameraserver").strip()
-    since = float(shell("cat /proc/uptime").split()[0])
+    # The log's own clock: /proc/uptime runs ahead of it once the tablet has slept.
+    since = float(re.findall(r"^\[ *([\d.]+)\]", shell("echo check > /dev/kmsg; dmesg | tail -n 3"), re.M)[-1])
     shell("stop cameraserver; start cameraserver")
     assert wait_for("dumpsys media.camera | grep -q 'Number of camera'", 15), "the camera service doesn't start"
     chips: dict[str, str] = {}
@@ -516,6 +517,38 @@ def protection() -> str:
     free = [line.split()[-1] for line in shell("ps -A -o LABEL,PPID,NAME").splitlines() if line.startswith("u:r:su:s0") and line.split()[1] == "1"]
     assert set(free) <= {"adbd"}, f"without limits: {', '.join(free)}"
     return "blocks; no service runs without limits"
+
+
+@check("deep sleep", "chip", "last")
+def deep_sleep() -> str:
+    """Lets the kernel sleep, woken by a timer. A connected cable keeps the tablet awake, so this asks for it directly."""
+    switches = "/sys/module/mt_sleep/parameters"
+    if "yes" not in shell(f"[ -e {switches}/slp_now ] && echo yes"):
+        raise Skip("this kernel can't sleep with a cable connected; pull it out, press the power key and wait a minute")
+    # /proc/uptime counts the time asleep, the timers' clock doesn't. A radio chip that is sending refuses for a moment,
+    # and one that receives ends the sleep early. USB is off after a forced sleep: cmode connects it again.
+    clock = "now() { set -- $(cut -d. -f1 /proc/uptime) $(grep -m1 now.at /proc/timer_list); echo $(($1 - $4 / 1000000000)); }"
+    script = (f"{clock}; old=$(now); input keyevent SLEEP; sleep 4; echo 5 > {switches}/slp_pwake_time; "
+              f"for i in 1 2 3 4 5 6; do echo 1 > {switches}/slp_now; sleep 1; [ $(($(now) - old)) -ge 8 ] && break; done; "
+              f"echo $(($(now) - old)) > slept; echo -1 > {switches}/slp_pwake_time; "
+              "cd /sys/devices/platform/mt_usb; echo 0 > cmode; sleep 1; echo 1 > cmode; input keyevent WAKEUP; wm dismiss-keyguard")
+    boot = shell("cat /proc/sys/kernel/random/boot_id")
+    shell(f"rm -f slept; nohup setsid sh -c '{script}' > /dev/null 2>&1 &")
+    time.sleep(24)
+    slept = ""
+    for _ in range(6):
+        try:
+            slept = shell("cat slept", 8).strip()
+        except AssertionError:
+            pass
+        if slept:
+            break
+        subprocess.run(["adb", "kill-server"], capture_output=True, timeout=15)
+        time.sleep(6)
+    assert shell("cat /proc/sys/kernel/random/boot_id") == boot, "the tablet restarted; /proc/last_kmsg says why"
+    assert slept, "no answer after the sleep"
+    assert int(slept) >= 8, f"only {slept} seconds in six tries: /sys/kernel/debug/suspend_stats and dmesg say why"
+    return f"{slept} seconds, and awake again"
 
 
 @check("system stays up", "chip", "last")
