@@ -15,6 +15,7 @@ Change it, then `sh rom/build.sh --try`, with `--slim` for the small build.
 | Colours | LineageOS's | Dark | `berry_global_style` in `slim.sh`: 3 is dark |
 | Wallpaper | LineageOS's | A road at night | `make_slim` in `rom/assemble.py` |
 | Bottom row of the home screen | LineageOS's | Seven apps | `APPS` in `rom/home_screen.py` |
+| First page of the home screen | LineageOS's | The calculator. Keep one app there: with an empty page the launcher ignores long presses after the tablet is turned | `FIRST_PAGE` in `rom/home_screen.py` |
 | Ringing, clicks | LineageOS's | Vibrates, no clicks | "quiet" in `slim.sh` |
 | Airplane mode at the first start | Off | On, with Wi-Fi | `airplane_mode_*` in `slim.sh` |
 | Screen goes dark after | LineageOS's | 5 minutes | `screen_off_timeout` in `slim.sh`, in thousandths of a second |

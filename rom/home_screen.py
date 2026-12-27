@@ -1,8 +1,11 @@
-"""The home screen of the small build: one row with its apps, and nothing else.
+"""The home screen of the small build: one row with its apps, and the calculator above it.
 
 LineageOS's own has a clock, a music player and folders for Google's apps, and
 leaves holes where an app isn't installed. The launcher reads it from a file in
 Android's packed XML, which is written anew here.
+
+The first page must not be empty: after the tablet is turned, the launcher then
+waits for that page forever and ignores every long press, so nothing can be moved.
 """
 import struct
 import zipfile
@@ -21,7 +24,8 @@ APPS = (
     ("com.android.deskclock", "com.android.deskclock.DeskClock"),
     ("com.android.settings", "com.android.settings.Settings"),
 )
-ROW = "-101"  # what the launcher calls the row at the bottom
+FIRST_PAGE = ("com.android.calculator2", "com.android.calculator2.Calculator")
+ROW, PAGE = "-101", "-100"  # what the launcher calls the row at the bottom, and its pages
 SPACE = "http://schemas.android.com/apk/res-auto/com.android.launcher3"
 NONE = 0xFFFFFFFF
 TEXT = 3
@@ -58,7 +62,9 @@ def write_strings(names: list[str]) -> bytes:
 def layout(numbers: dict[str, int]) -> bytes:
     used = sorted(("className", "packageName", "container", "screen", "x", "y"), key=numbers.__getitem__)  # Android wants them in order
     names = [*used, "launcher", SPACE, "favorites", "favorite"]
-    names += sorted({value for app in APPS for value in app} | {ROW, "0"} | {str(place) for place in range(len(APPS))})
+    places = [(app, ROW, str(place), str(place), "0") for place, app in enumerate(APPS)]
+    places.append((FIRST_PAGE, PAGE, "0", "0", "-1"))  # -1: the lowest line
+    names += sorted({value for app, *where in places for value in (*app, *where)})
     word = {name: i for i, name in enumerate(names)}
 
     def node(kind: int, content: bytes) -> bytes:
@@ -72,8 +78,8 @@ def layout(numbers: dict[str, int]) -> bytes:
         return node(0x103, struct.pack("<II", NONE, word[name]))
 
     inside = b""
-    for place, (package, activity) in enumerate(APPS):
-        inside += start("favorite", {"className": activity, "packageName": package, "container": ROW, "screen": str(place), "x": str(place), "y": "0"})
+    for (package, activity), container, screen, x, y in places:
+        inside += start("favorite", {"className": activity, "packageName": package, "container": container, "screen": screen, "x": x, "y": y})
         inside += end("favorite")
     space = struct.pack("<II", word["launcher"], word[SPACE])
     body = write_strings(names) + struct.pack(f"<HHI{len(used)}I", 0x180, 8, 8 + 4 * len(used), *(numbers[name] for name in used))
