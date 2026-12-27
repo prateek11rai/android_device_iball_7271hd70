@@ -1,11 +1,11 @@
 #!/bin/sh
-# prepare.sh [LINEAGE_ZIP FIRMWARE_ZIP]: get everything rom/build.sh needs, once: LineageOS, the tablet's official
-# firmware, sources from GitHub and a compiler from Docker Hub. With the two files from docs/building.md it doesn't
-# download those. All of it lands in local/, which git ignores. Steps that are already done are skipped.
+# prepare.sh [LINEAGE_ZIP]: get everything rom/build.sh needs, once: LineageOS, sources from GitHub and a compiler
+# from Docker Hub. With the file from docs/building.md it doesn't download LineageOS.
+# All of it lands in local/, which git ignores. Steps that are already done are skipped.
 set -e
 R=$(cd "$(dirname "$0")/../.." && pwd -P)
-[ $# = 0 ] || [ $# = 2 ] || { sed -n 2,4p "$0" >&2; exit 2; }
-[ $# = 0 ] || { ZIP=$(realpath "$1"); FW=$(realpath "$2"); }
+[ $# -le 1 ] || { sed -n 2,4p "$0" >&2; exit 2; }
+[ $# = 0 ] || ZIP=$(realpath "$1")
 cd "$R"
 B=local/base-bacon; I=local/kernel-info; W=local/mtk-work
 KERNEL=${KERNEL:-$R/local/kernel}; VOLUME=${VOLUME:-ksrc}
@@ -35,23 +35,17 @@ for tool in git curl unzip cpio shasum clang colima docker brotli; do command -v
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' ||
   { echo "python3 is $(python3 -V 2>&1), this needs 3.10 or newer. See docs/building.md" >&2; exit 1; }
 
-say "Get LineageOS and the firmware"
+say "Get LineageOS"
 download() { # download FILE URL: goes on where it stopped
   [ -f "$1" ] || { curl -fL --retry 3 -C - -o "$1.part" "$2" && mv "$1.part" "$1"; } ||
     { echo "Could not download $2. Get it by hand, see docs/building.md" >&2; exit 1; }
 }
 if [ $# = 0 ]; then
-  mkdir -p local/downloads; ZIP=$R/local/downloads/lineage.zip; FW=$R/local/downloads/firmware.zip
+  mkdir -p local/downloads; ZIP=$R/local/downloads/lineage.zip
   L=lineage-15.1-20181015-nightly-bacon-signed
   download "$ZIP" "https://archive.org/download/$L/$L.zip"
-  download "$FW" "https://github.com/prateek11rai/android_device_iball_7271hd70/releases/download/official-firmware-kk-v07/iBall_Slide_3G_7271-HD70_KK_V07_firmware.zip"
 fi
 sha 256 "$ZIP" 636cd3a9f227b676695b77ebdc9cf048c5ef6da8b848dd2d802aa759ab486123
-case $(shasum -a 256 "$FW" | cut -d' ' -f1) in
-  0c24496639cda5ec3b9a14754dea80accabfca89e6d70deea8c0dab9319e1c54) ;; # from our releases page
-  0293624dc332f190954d73bfb134a832a8b42fa3f6270b9873983a61695cb326) ;; # from MediaFire
-  *) echo "$FW is not the expected file" >&2; exit 1 ;;
-esac
 
 say "Newer than Android 8.1: LineageOS's browser engine and certificates, Google's emoji"
 if [ ! -f local/web/webview.apk ]; then # 138 is the last one for Android 8; the hash is in commit b2639126d02b
@@ -92,10 +86,6 @@ if [ ! -f $B/recovery/rd/init ]; then
   python3 -I rom/inputs/bspatch.py $B/x/boot.img $B/recovery/p $B/recovery/recovery.img 8ca80bda0e7e290cebba22b8732ceac9c5d3b8c7
   unpack $B/recovery/recovery.img $B/recovery/rd
 fi
-
-say "Stock kernel, to compare drivers"
-[ -f $I/kk-boot.img ] || { unzip -p "$FW" '*Firmware/boot.img' > $I/kk-boot.part; mv $I/kk-boot.part $I/kk-boot.img; }
-[ -f $I/kk.elf ] || python3 kernel/tools/make_elf.py $I/kk-boot.img $I/kk.elf
 
 say "Sources for the 3G library: Google's reference library and Android's C headers"
 folders ril android_hardware_ril e73eafff8695ab28201acbc03a362d5b177047aa /reference-ril/ /include/ &
