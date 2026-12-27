@@ -488,6 +488,21 @@ def screen() -> str:
     return f"1024x600, backlight {levels[0]} to {levels[1]}, off and on"
 
 
+@check("home screen after a turn", "tablet", "last")
+def home() -> str:
+    """Turns the picture twice; the launcher has to finish loading, otherwise it ignores every long press."""
+    launcher = "org.lineageos.trebuchet/com.android.launcher3.searchlauncher.SearchLauncher"
+    auto, turned = shell("settings get system accelerometer_rotation; settings get system user_rotation").split()
+    try:
+        shell("input keyevent WAKEUP; wm dismiss-keyguard; input keyevent HOME; settings put system accelerometer_rotation 0")
+        for turn in (0, 3):
+            shell(f"settings put system user_rotation {turn}; sleep 2")
+            assert wait_for(f"dumpsys activity {launcher} | grep -q mWorkspaceLoading=false", 8), "still loading: is its first page empty?"
+    finally:
+        shell(f"settings put system user_rotation {turned if turned.isdigit() else 0}; settings put system accelerometer_rotation {auto}")
+    return "loads again after each turn"
+
+
 SERVER = ""
 CRASHES: set[str] = set()
 TOMBSTONES = "ls -l /data/tombstones | sed 1d"

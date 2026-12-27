@@ -85,4 +85,6 @@ Programs for the tablet are built without an NDK: `debug/build.sh` compiles them
 - **The USB connection drops now and then**, also in the rescue system: the tablet's log shows the computer going silent, and nothing on the tablet stops. `install.py` and `restore.py` connect again and repeat the step.
 - **A backup made in running Android is not a clean copy of `p7`** (apps and settings): small files that were just written hold zeros. Android 4.2 hangs while starting with them. System, firmware and shared storage are fine.
 - **`am start -W` may never return** for an activity that closes at once. Give it a time limit.
+- **An empty first page stops the launcher.** After a turn it stays at `mWorkspaceLoading=true` (`adb shell dumpsys activity org.lineageos.trebuchet`) and ignores every long press until it is started again.
+- **`input draganddrop` lets go of an icon too early**: it moves before the launcher sees the long press. Send the touch with `sendevent` and hold it for a second.
 - **One adb watcher at a time.** Two servers on the computer fight over the tablet.
