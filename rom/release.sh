@@ -6,7 +6,7 @@ R=$(cd "$(dirname "$0")/.." && pwd -P); cd "$R"
 V=$1; WHAT=full; [ "$2" = --slim ] && WHAT=slim
 [ -n "$V" ] || { sed -n 2,3p "$0" >&2; exit 2; }
 [ -z "$(git status --porcelain)" ] || { echo "commit your changes first: a release has to match a commit" >&2; exit 1; }
-[ "$(git -C local/kernel rev-parse HEAD)" = "$(cat kernel/COMMIT)" ] || { echo "local/kernel is not at kernel/COMMIT" >&2; exit 1; }
+git -C local/kernel diff --quiet "$(cat kernel/COMMIT)" HEAD -- . ':!*.md' || { echo "local/kernel has other code than kernel/COMMIT" >&2; exit 1; }
 [ -f local/storage.apk ] || { echo "local/storage.apk is missing, see docs/building.md" >&2; exit 1; }
 [ -f local/private.json ] || { echo "run python3 rom/privacy.py learn first, with the tablet connected: a release is searched for its numbers and yours" >&2; exit 1; }
 sh rom/build.sh --kernel --release $2
