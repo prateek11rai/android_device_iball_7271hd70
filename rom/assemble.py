@@ -75,6 +75,13 @@ ENCODER_CODE = (
     (0x7044, "27f00f06", "3e0720d1", "leave with an error if it isn't a multiple of 16"),
     (0x704C, "6e437008", "6f437808", "size of a picture from the width as it is"),
 )
+# Between two apps there can be nothing to show, only Android's empty base picture. The composer ignored that one and kept
+# the picture before it. Android waited for that picture's memory after five more, and the screen froze for good.
+COMPOSER_CODE = (
+    (0x13F74, "06d8", "06d2", "show it: from one layer on, not from two"),
+    (0x1446A, "40f20381", "c0f00381", "prepare it: the same"),
+    (0x145D0, "b9f1000f3fd0bcf1000f3dd0", "4ff0010c11b1b9f1000f3cd0", "without app layers the base picture is needed, too"),
+)
 # In the start-up files. The modem's own files are in /data/modem, see rom/system/etc/iball/modem.sh; the kernel
 # looks in /custom first, Android reads /odm.
 LINKS = {
@@ -129,6 +136,10 @@ PROP_DROP = re.compile(
     r"|ro\.build\.product|ro\.lineage\.device|ro\.sf\.lcd|ro\.opengles|dalvik\.vm\.heap|dalvik\.vm\.isa\.arm\.variant)")
 
 
+# The switches LineageOS offers under the clock. Its edit screen builds each one, and LiveDisplay's crashes without its service.
+TILES = ("wifi,cell,battery,dnd,flashlight,rotation,bt,airplane,nfc,location,hotspot,inversion,saver,work,cast,night,adb_network,"
+         "ambient_display,caffeine,heads_up,livedisplay,reading_mode,sync,usb_tether,volume_panel,profiles")
+
 # What the other phone has and this tablet doesn't: Settings would offer switches for it that do nothing.
 # LiveDisplay is gone for the same reason (REMOVE); Android's Night Light does its work with the graphics chip.
 # The numbers are Android's kinds of values: 16 a number, 18 yes or no.
@@ -141,6 +152,12 @@ SETTINGS = {
         16: {"config_deviceHardwareKeys": 64, "config_deviceLightCapabilities": 0},  # 64: volume keys only
         18: {"config_proximityCheckOnWake": 0, "config_proximityCheckOnWakeEnabledByDefault": 0}},
 }
+
+
+def tiles(slim: bool) -> str:
+    """The switches that work here. Cast finds nothing in the small build, see SLIM_ONLY."""
+    gone = {"livedisplay", "cast"} if slim else {"livedisplay"}
+    return ",".join(name for name in TILES.split(",") if name not in gone)
 
 
 def undefined(path: Path) -> list[str]:
@@ -284,6 +301,7 @@ def patch_libraries(system: Path) -> None:
     patch_cameras(system / "lib/libcameracustom.so")
     patch_decoder(system / "lib/libMtkOmxVdec.so")
     patch_encoder(system / "lib/libMtkOmxVenc.so")
+    patch_code(system / "vendor/lib/hw/hwcomposer.mt6582.so", COMPOSER_CODE)
     # The zygote refuses to fork with an unknown file open, and the GPU files open /proc/ged.
     patch_text(system / "lib/libandroid_runtime.so", b"/dev/dri/renderD129", b"/proc/ged", 1)
     # The base phone's name is what others see over Bluetooth. The new one must not be longer.
@@ -429,6 +447,8 @@ def assemble(args: argparse.Namespace) -> None:
         renew_web(system, args.web)
         change_app(system / "priv-app/Snap/Snap.apk", camera_app.fit)
         change_app(system / "app/Jelly/Jelly.apk", browser_app.correct)
+        change_app(system / "priv-app/SystemUI/SystemUI.apk",
+                   lambda path: apk.repack(path, {"resources.arsc": lambda table: apk.shorten_text(table, TILES, tiles(args.slim))}))
         for name, kinds in SETTINGS.items():
             change_app(system / "framework" / name, lambda path, kinds=kinds: apk.repack(path, {"resources.arsc": lambda table: configure(table, kinds, args.slim)}))
         if args.slim:

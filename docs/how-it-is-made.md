@@ -55,11 +55,11 @@ LineageOS's zip → unpack → take out → put in → edit → system.img
 
 | | Files | What |
 |---|---|---|
-| **Untouched** | 2,164 | LineageOS exactly as it was published: 90 % of its 2,404 files |
+| **Untouched** | 2,163 | LineageOS exactly as it was published: 90 % of its 2,404 files |
 | **Taken out** | 87 | The phone's drivers and services, and apps that make no sense here |
 | **Put in** | 101 | 89 closed files for this chip, 6 libraries of ours, 5 settings and scripts, 1 app |
 | **Replaced** | 10 | Browser engine, emoji, a library of ours, 7 settings files |
-| **Edited** | 9 | Single values or instructions inside a finished file |
+| **Edited** | 10 | Single values or instructions inside a finished file |
 | **Certificates** | 112 | The list of 2018 made way for the present one |
 
 **Editing a finished file** means changing a name, a number or a few machine instructions in it, without its source. Every such place in the build script states what has to be there before. If it finds anything else, the build stops instead of guessing.
@@ -77,6 +77,7 @@ The same inputs give the same files every time. The list with a checksum for eac
 | `bluetooth.default.so` | "OnePlus One" became "iBall Slide" | Other devices see this name |
 | `Snap.apk`, the camera | Sizes of buttons and picture, and the direction it assumes before the first reading | The shutter button lay under the navigation bar, the picture had stripes at the sides, and the app crashed when a photo was taken before the tablet had been held up. [More](../rom/camera_app.py) |
 | `Jelly.apk`, the browser | Two decisions | Logins couldn't return to the app they came from, and every address you opened was sent to the search engine. [More](../rom/browser_app.py) |
+| `SystemUI.apk`, the bars and quick settings | LiveDisplay is out of the list of switches, in the small build Cast too | The pencil under the quick settings builds every switch in this list. LiveDisplay's crashed, because its service is taken out |
 | `framework-res.apk`, `org.lineageos.platform-res.apk` | Eight switches | Settings offered things the tablet doesn't have: Home and Menu keys, notification light, light sensor, double-tap to wake. Night Light now uses the graphics chip |
 | `build.prop` | The phone's lines out, [ours](../rom/system/build.prop) in | Name of the device, screen density, memory limits for 1 GB |
 | `manifest.xml` | NFC and power service out | Android waits for services in this list, and these belonged to the phone |
@@ -89,6 +90,7 @@ The same inputs give the same files every time. The list with a checksum for eac
 |---|---|---|
 | `libcameracustom.so` | The list of camera chips and their direction | It named the chips of another phone |
 | `libMtkOmxVdec.so`, video decoder | 11 places in the code, and calls that now go to our `libcodecs` | It was made for MediaTek's own Android. Without this, video plays in software, at less than half the speed |
+| `hwcomposer.mt6582.so`, which puts the picture on the screen | 3 places | It ignored a picture without any app in it, which Android draws for a moment when the system bar ends. It then never gave the memory of the last picture back, and after five more the whole tablet stood still |
 | `libMtkOmxVenc.so`, video encoder | 3 places | It wrote damaged videos when the width was no multiple of 16. Now it refuses, and Android picks another size |
 
 ### Libraries written for this port

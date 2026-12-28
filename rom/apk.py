@@ -96,6 +96,18 @@ def set_values(table: bytearray, kind: int, values: dict[str, int]) -> None:
         raise SystemExit(f"resources: only found {sorted(changed)}")
 
 
+def shorten_text(table: bytearray, old: str, new: str) -> None:
+    """Replace a whole text in the resources by a shorter one. Both from 128 to 32767 plain letters: the lengths before it keep their size."""
+    def item(text: str) -> bytes:
+        size = struct.pack(">H", 0x8000 | len(text))
+        return size * 2 + text.encode("ascii") + b"\0"
+
+    if not 128 <= len(new) <= len(old) < 0x8000 or table.count(item(old)) != 1:
+        raise SystemExit(f"resources: not found once: {old[:40]}...")
+    at = table.index(item(old))
+    table[at:at + len(item(old))] = item(new).ljust(len(item(old)), b"\0")
+
+
 def drop_entry(page: bytearray, key: str) -> None:
     """Take one entry with this key, and what is inside it, out of a page of an app's settings (Android's packed XML)."""
     names, depth, start, at = strings(page, 8), 0, 0, 8
