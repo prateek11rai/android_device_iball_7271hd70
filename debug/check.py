@@ -515,6 +515,40 @@ def home() -> str:
     return "loads again after each turn"
 
 
+def screen_text() -> str:
+    return shell("uiautomator dump bar.xml > /dev/null 2>&1; cat bar.xml; rm -f bar.xml")
+
+
+def pictures_shown() -> int:
+    return int(number(r"ovl_timeline-3_pt active.*?(\d+)\s*$", shell("cat /sys/kernel/debug/sync")))
+
+
+@check("system bar", "tablet", "last")
+def system_bar() -> str:
+    """Opens the edit screen of the quick settings, then ends the bar's process: it has to come back, and the picture has to go on."""
+    bar, server = shell("pidof com.android.systemui").strip(), shell("pidof system_server").strip()
+    try:
+        shell("input keyevent WAKEUP; wm dismiss-keyguard; input keyevent HOME; cmd statusbar expand-settings; sleep 2")
+        pencil = re.search(r'content-desc="Edit order of settings\."[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen_text())
+        if not pencil:
+            raise Skip("no edit button found: is the tablet in English?")
+        left, top, right, bottom = map(int, pencil.groups())
+        shell(f"input tap {(left + right) // 2} {(top + bottom) // 2}; sleep 2")
+        assert shell("pidof com.android.systemui").strip() == bar, "the edit screen crashes"
+        assert "Drag to add tiles" in screen_text(), "the edit screen doesn't open"
+        shell(f"kill -9 {bar}")
+        assert wait_for(f"pidof com.android.systemui | grep -qvw {bar}", 15), "the bar doesn't come back"
+        shell("sleep 2; wm dismiss-keyguard; sleep 1")
+        before = pictures_shown()
+        shell("for i in 1 2; do cmd statusbar expand-settings; sleep 1; cmd statusbar collapse; sleep 1; done")
+        drawn = pictures_shown() - before
+    finally:
+        shell("cmd statusbar collapse; input keyevent HOME")
+    assert drawn > 5, f"{drawn} new pictures: the picture stands still after the bar's end: hwcomposer.mt6582.so"
+    assert shell("pidof system_server").strip() == server, "Android restarted"
+    return f"edit screen opens; back after its end, {drawn} new pictures"
+
+
 SERVER = ""
 CRASHES: set[str] = set()
 TOMBSTONES = "ls -l /data/tombstones | sed 1d"

@@ -33,7 +33,7 @@ TESTS = {
     "modem": "3g", "ril": "3g", "ccci": "3g", "phone": "3g", "camera": "cameras", "libcam": "cameras", "Snap": "cameras",
     "codec": "video", "Omx": "video", "media_": "video", "sensors": "motion", "audio": "sound", "wifi": "wi-fi", "wpa": "wi-fi",
     "6620": "radio", "wmt": "radio", "bluetooth": "bluetooth", "libbt": "bluetooth", "FMRadio": "fm", "gps": "gps", "mnld": "gps",
-    "gralloc": "graphics", "hwcomposer": "graphics", "egl/": "graphics", "lights": "backlight", "suspend": "backlight",
+    "SystemUI": "system bar", "hwcomposer.mt": "system bar", "gralloc": "graphics", "hwcomposer": "graphics", "egl/": "graphics", "lights": "backlight", "suspend": "backlight",
 }
 
 

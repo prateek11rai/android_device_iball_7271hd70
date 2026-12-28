@@ -1,6 +1,6 @@
 # What works
 
-One row per part of the tablet, following LineageOS's [list of what a device must support](https://github.com/LineageOS/charter/blob/main/device-support-requirements.md). Last changed on 27 December 2026, LineageOS installed on the tablet's own storage.
+One row per part of the tablet, following LineageOS's [list of what a device must support](https://github.com/LineageOS/charter/blob/main/device-support-requirements.md). Last changed on 28 December 2026, LineageOS installed on the tablet's own storage.
 
 - **Works**: seen working on the tablet, by hand or by a test that measures the result.
 - **Runs**: the driver starts and answers on the tablet, but the result was not checked.
@@ -20,7 +20,8 @@ The kernel named in `kernel/COMMIT` has run with the small build only. The full 
 | Rescue system | Works | Reached from LineageOS over USB. The fallback after 10 minutes without a start was not forced with this version |
 | Back to Android 4.2 | Works | `install/restore.py`, twice. Apps and settings have to start empty, and USB debugging has to be turned on by hand afterwards |
 | Screen, backlight | Works | Colours checked by eye; registers and delays equal the stock driver's. There is no light sensor, so brightness is set by hand. At the highest setting the driver lights the panel all the time (1023 of 1023), and power use rises with the level |
-| Graphics | Works | Mali-400 draws Android's screens at 60 pictures a second. While scrolling in the settings, about 2 in 100 come late (`debug/speed.py`) |
+| Graphics | Works | Mali-400 draws Android's screens at 60 pictures a second. While scrolling in the settings, about 2 in 100 come late (`debug/speed.py`). **Up to v0.1.5 the whole tablet froze when the system bar crashed**, and only a restart helped: MediaTek's display library kept the last picture's memory. `check.py system` ends the bar on purpose, and the picture goes on |
+| Quick settings | Works | In the small build its edit screen opens, a switch was dragged in, and Data Saver, Ambient display, Caffeine, Heads up, Reading mode and Sync react to taps. The full build has the same two corrections and wasn't started with them yet. Reading mode turns the whole screen grey (colour 14 to 0 in a recording). **Up to v0.1.5 the pencil that opens the edit screen crashed the system bar**, in both builds |
 | Night Light (warm colours) | Works | Android's own, through the graphics chip: in a recording of the screen, blue falls from 177 to 82 of 255. LineageOS's LiveDisplay needs the other phone's display driver and is left out |
 | Touch | Works | Recorded swipes of a real finger in all four directions, tablet upright; typing and menus work |
 | Motion sensor, rotation | Works | Same values as the stock system lying flat; the direction was confirmed by hand. The lock screen turns too: LineageOS has that off for phones, `defaults.sh` turns it on. The start-up pictures and the first moments of a start are always wide, because the screen is built in that way and nothing reads the sensor yet |
