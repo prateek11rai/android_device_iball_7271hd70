@@ -61,7 +61,8 @@ def parts(what: str, args: list[str]) -> list[Part]:
     if what == "kernel":
         return [("kernel", ["sh", str(ROOT / "kernel/build/check.sh")])]
     if what == "release":
-        packages = sorted(str(path) for path in (ROOT / "local/release" / args[0]).iterdir() if path.suffix in (".zip", ".apk", ".md"))
+        folder = ROOT / "local/release" / args[0]
+        packages = sorted(str(path) for path in (*folder.iterdir(), *folder.glob("kernel/*")) if path.is_file() and not path.name.startswith("."))
         return [("sources", script("sources.py")), ("privacy", script("privacy.py", *packages)), ("kernel's list of tests", script("tested.py", "--check")),
                 ("images", script("images.py", "--release", *since(args[0])))]
     return [(name, script(f"{name}.py", "selftest")) for name in ("sources", "privacy", "images")]

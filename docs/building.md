@@ -83,11 +83,6 @@ sh install/storage_app/build.sh KEY_FOLDER storage.apk
 
 ## Images for a release
 
-```sh
-cp storage.apk local/
-python3 tests/privacy.py learn       # once, tablet connected: the numbers a release must not hold
-sh rom/release.sh VERSION          # and again with --slim
-python3 tests/run.py release VERSION   # both builds: nothing private, nothing missing, and what changed
-```
+`sh rom/release.sh VERSION` builds both systems from the committed state, **without your adb key**. Such images accept every computer in the rescue system, and USB debugging in Android is off until it is turned on by hand. The whole way to a release is in [releasing.md](releasing.md).
 
-This builds from the committed state, **without your adb key**, and leaves the zip, the storage app and `SHA256SUMS` in `local/release/VERSION/`. Such images accept every computer in the rescue system, and USB debugging in Android is off until it is turned on by hand. The release text starts from `.github/release_notes.md`; the tag has to be the commit that is named in the zip.
+It needs the storage app as `local/storage.apk`, and once, with the tablet connected, `python3 tests/privacy.py learn`: the packages are searched for the numbers this notes.

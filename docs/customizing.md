@@ -4,6 +4,14 @@ For people and coding agents who build their own version. Everything here can be
 
 Change it, then `sh rom/build.sh --try`, with `--slim` for the small build.
 
+**A tablet that is set up keeps its own choices.** What the table lists under `defaults.sh` and `slim.sh` is set once, on the first start, so `--try` sends the new file and nothing changes. To see it work, run both again. This **resets the settings in the table**, so ask first if the tablet belongs to somebody:
+
+```sh
+adb root
+adb shell 'rm -f /data/misc/iball/slim /data/misc/iball/defaults; sh /system/etc/iball/defaults.sh'
+adb shell settings get system screen_off_timeout     # read back what you changed; for the others see the script
+```
+
 ## What is set, and where
 
 | Setting | Full | Small | Where |
@@ -31,7 +39,6 @@ Change it, then `sh rom/build.sh --try`, with `--slim` for the small build.
 
 ## Good to know
 
-- **The two scripts run once**, on the first start, so that they never undo what someone chose in Settings. To run them again on a tablet that is set up: `adb root`, then `adb shell 'rm /data/misc/iball/slim /data/misc/iball/defaults; sh /system/etc/iball/defaults.sh'`. This resets the settings in the table.
 - **To leave out more,** add a line to `rom/slim/remove.txt`. The build stops when a name isn't there. Removing an app is safe when nothing else needs it; after removing a feature or a service, check that Android still starts.
 - **To add a file,** put it under `rom/system/` (both) or `rom/slim/system/` (small), in the place it should have in `/system`. A service also needs [SELinux rules](development.md#selinux).
 - **The device files, the kernel and `vendor/` are not a matter of taste.** [hardware.md](hardware.md) says why they are as they are.

@@ -145,6 +145,8 @@ def put_boot(boot: bytes) -> None:
 
 def test(changed: list[str], kernel: bool) -> int:
     words = [] if kernel else sorted({check for part, check in TESTS.items() if any(part in name for name in changed)} | {"stays up"})
+    if set(changed) & {"etc/iball/defaults.sh", "etc/iball/slim.sh"}:
+        print("NOTE  defaults.sh and slim.sh only run on the first start: this tablet keeps its settings. docs/customizing.md says how to try them", flush=True)
     print("checks:", ", ".join(words) or "all", flush=True)
     return subprocess.run([sys.executable, Path(__file__).parents[1] / "tests/tablet/check.py", *words], check=False).returncode
 

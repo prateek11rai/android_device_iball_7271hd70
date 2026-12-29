@@ -17,7 +17,7 @@ kernel (../kernel) ────────────────────�
 | `sepolicy/` | SELinux: labels for this chip's devices and files, domains for the added services, and `policy.py`, which adds them to the base's compiled policy |
 | `apk.py`, `camera_app.py`, `browser_app.py`, `home_screen.py` | Change files inside LineageOS's apps: the camera app for this screen, two corrections in the browser, and in the small build the home screen and two entries that lead nowhere |
 | `slim/` | The small build: `remove.txt` lists what it leaves out, `build.prop` and `system/` hold its settings |
-| `release.sh` | Packs images for a release, without your adb key |
+| `release.sh` | Builds both systems without your adb key and packs them for a release. The whole way: [releasing.md](../docs/releasing.md) |
 | `screenshots.py` | Takes the pictures of the running build for a release, `full` or `slim`, into `docs/img/screens/`, with made-up values in the status bar. A minute; needs Wi-Fi for the browser, and puts the settings back |
 | `build/` | Its steps: compile the small libraries, put the system together in the Linux VM |
 | `assemble.py` | Removes the phone's drivers, adds this chip's files and our settings |
