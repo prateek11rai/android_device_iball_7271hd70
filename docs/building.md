@@ -87,6 +87,7 @@ sh install/storage_app/build.sh KEY_FOLDER storage.apk
 cp storage.apk local/
 python3 rom/privacy.py learn       # once, tablet connected: the numbers a release must not hold
 sh rom/release.sh VERSION          # and again with --slim
+python3 rom/check_images.py --release --since OLD_VERSION   # both builds: nothing missing, and what changed
 ```
 
 This builds from the committed state, **without your adb key**, and leaves the zip, the storage app and `SHA256SUMS` in `local/release/VERSION/`. Such images accept every computer in the rescue system, and USB debugging in Android is off until it is turned on by hand. The release text starts from `.github/release_notes.md`; the tag has to be the commit that is named in the zip.

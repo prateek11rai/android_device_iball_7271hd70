@@ -17,7 +17,7 @@ KERNEL = ROOT / "local/kernel"
 PAGE = KERNEL / ".github/TESTED.md"
 START, END = "<!-- checks: written by a script, don't edit -->", "<!-- end of checks -->"
 # Checks of Android itself, not of the kernel.
-NOT_KERNEL = ("home screen after a turn", "radio: 3G mobile data, played")
+NOT_KERNEL = ("home screen after a turn", "lock screen: direction", "radio: 3G mobile data, played")
 STATES = {"PASS": "✅", "FAIL": "❌", "SKIP": "⚪ not in this run:"}
 
 

@@ -31,6 +31,15 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 
 `update.py` works while Android runs. The tablet keeps a list of its files (`/system/etc/port-files.txt`), and only what differs from the new build is sent and checked. After you changed files on the tablet by hand, add `--thorough`: it then reads every file, which takes a minute.
 
+## Tests that need no tablet
+
+| Command | What it checks |
+|---|---|
+| `python3 rom/check_images.py` | The finished images of both builds, in seconds: every file, library, service, link, app and script, and that the small build is the full one except for what `rom/slim/` says. With `--since VERSION` also what changed since that release, and what still needs a tablet |
+| `sh kernel/build/check.sh` | Builds the kernel and runs 18 parts of its drivers next to iBall's: screen, touch, cameras, charging, battery, processor |
+
+They can't replace the tablet: nothing imitates its chips, and MediaTek's closed drivers only run on them. But they say when a test there would show nothing new.
+
 ## Tests that need nobody at the tablet
 
 `python3 debug/check.py` checks the whole tablet in about two minutes; see [debug/README.md](../debug/README.md). `python3 debug/check.py video 3g` runs only what has these words in its name. The whole of it is for a new kernel and before a release, like `debug/speed.py`; for anything else `--try` picks the right ones. These go deeper:
