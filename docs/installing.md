@@ -59,6 +59,12 @@ The iBall logo and batteries go too: the installer writes LineageOS's into the a
 
 The small and the full system replace each other the same way, without `--wipe`.
 
+## Using it every day
+
+- **A short break:** press the power key, and it sleeps.
+- **Overnight or longer:** switch it off. Hold the power key and tap Power off. Asleep it would empty a full battery in about 30 hours, and nothing we found in the kernel explains it. Starting takes about 45 seconds.
+- **After a long sleep the battery level may drop at once.** That is the correction: the tablet can't count while it sleeps, so it measures when it wakes.
+
 ## Back to Android 4.2
 
 ```sh

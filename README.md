@@ -132,6 +132,7 @@ The images are then in `local/images/full/`. The small build: `sh rom/build.sh -
 ## Know before you install
 
 - **It is old software.** Apart from the browser engine, Android's last security fixes are from October 2018. Don't use it for banking.
+- **Switch it off when you won't use it for a while,** overnight for example. Asleep it uses too much: a full battery lasts about 30 hours. Starting takes about 45 seconds. [Why](docs/status.md).
 - **USB gives full control.** Anyone with a cable can start the rescue system. If you build it with your own key, it accepts only your computer.
 - **Your IMEI stays yours.** The modem needs the IMEI and calibration from your own backup. They are in no image and no download.
 - **It is not an official LineageOS** and [can't become one](docs/upstream.md).
