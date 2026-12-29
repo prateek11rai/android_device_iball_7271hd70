@@ -10,7 +10,7 @@ Change it, then `sh rom/build.sh --try`, with `--slim` for the small build.
 |---|---|---|---|
 | Anonymous statistics to LineageOS | Off | Off | `stats_collection` in `defaults.sh`: 1 is on. LineageOS has it on and asks in its setup assistant, which isn't included here, so nobody would be asked |
 | Security notices from LineageOS's Trust | On | Off | `trust_warnings` in `slim.sh`: 0 none, 3 all |
-| Turning the picture | All four ways, lock screen too | Same | `accelerometer_rotation_angles` and `lockscreen_rotation` in `defaults.sh` |
+| Turning the picture | All four ways; the lock screen always turns with the rest | Same | `accelerometer_rotation_angles` in `defaults.sh`, `lockscreen.rot_override` in `rom/system/build.prop` |
 | Switches for hardware that isn't here: Home and Menu buttons, button and notification lights, double-tap to wake, automatic brightness | Hidden | Hidden | `SETTINGS` in `rom/assemble.py` |
 | Time zone until Wi-Fi or you say otherwise | India | India | `persist.sys.timezone` in `rom/system/build.prop` |
 | Colours | LineageOS's | Dark | `berry_global_style` in `slim.sh`: 3 is dark |

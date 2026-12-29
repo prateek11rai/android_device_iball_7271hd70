@@ -22,4 +22,6 @@ dalvik.vm.heapsize=256m
 dalvik.vm.heaptargetutilization=0.75
 dalvik.vm.heapminfree=512k
 dalvik.vm.heapmaxfree=8m
+# With automatic turning off, the lock screen keeps the chosen direction too, not the screen's own (wide) one
+lockscreen.rot_override=true
 persist.sys.timezone=Asia/Kolkata

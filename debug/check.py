@@ -257,6 +257,16 @@ def shaking() -> float:
 @check("motion: sensor and vibration", "tablet", "sound")
 def vibration() -> str:
     """Measures gravity, then runs the motor and looks for the shaking."""
+    auto = shell("settings get system accelerometer_rotation").strip()
+    try:
+        if auto != "1":  # without automatic turning nothing listens to the sensor
+            shell("input keyevent WAKEUP; settings put system accelerometer_rotation 1; sleep 3")
+        return gravity_and_shaking()
+    finally:
+        shell(f"settings put system accelerometer_rotation {auto}")
+
+
+def gravity_and_shaking() -> str:
     still = motion()
     assert len(still) >= 10, "Android gets no readings"
     gravity = sum(math.dist((0, 0, 0), row) for row in still) / len(still)
@@ -547,6 +557,23 @@ def system_bar() -> str:
     assert drawn > 5, f"{drawn} new pictures: the picture stands still after the bar's end: hwcomposer.mt6582.so"
     assert shell("pidof system_server").strip() == server, "Android restarted"
     return f"edit screen opens; back after its end, {drawn} new pictures"
+
+
+@check("lock screen: direction", "tablet", "last")
+def lock_screen() -> str:
+    """With automatic turning off, the lock screen has to keep the chosen direction, not the screen's own wide one."""
+    auto, turned = shell("settings get system accelerometer_rotation; settings get system user_rotation").split()
+    try:
+        shell("input keyevent WAKEUP; settings put system accelerometer_rotation 0; settings put system user_rotation 3; sleep 1")
+        shell("input keyevent POWER; sleep 2; input keyevent WAKEUP; sleep 2")
+        state = shell("dumpsys window")
+        if "isStatusBarKeyguard=true" not in state:
+            raise Skip("no lock screen: it is off, or a cable keeps the tablet open")
+        turn = int(number(r"mCurrentRotation=(\d)", state))
+    finally:
+        shell(f"wm dismiss-keyguard; settings put system user_rotation {turned if turned.isdigit() else 0}; settings put system accelerometer_rotation {auto}")
+    assert turn == 3, f"direction {turn} instead of 3: lockscreen.rot_override in build.prop"
+    return "upright, like the rest"
 
 
 SERVER = ""
