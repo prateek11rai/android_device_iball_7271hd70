@@ -62,7 +62,7 @@ On a Mac: `brew install android-platform-tools python`. The Python that macOS br
 > [!WARNING]
 > - **Installing erases the tablet.** The backup in step 1 is your way back, and the 3G modem needs its settings from it.
 > - **Only for the 7271-HD70.** Other iBall Slide tablets have another screen and touch chip, and may not start again.
-> - **The releases so far are pre-releases.** Take the newest one: up to v0.1.3 they charge the battery too high.
+> - **Take the newest release.** Up to v0.1.3 they charge the battery too high.
 
 From the [releases page](https://github.com/prateek11rai/android_device_iball_7271hd70/releases), get the `full` or `slim` zip, `storage.apk` and `SHA256SUMS`. The entry called "archive" is [iBall's original firmware](firmware/README.md), not this port.
 

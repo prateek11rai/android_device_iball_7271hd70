@@ -22,7 +22,7 @@ When Android hasn't finished starting after 10 minutes, the tablet restarts into
 | Send what changed | `python3 install/update.py local/images/full`; `--check` only lists it | An app 5 s, other files 35 s, a new kernel or start-up file 75 to 100 s |
 | Install everything | `python3 install/install.py local/images/full`; apps and files stay. Only needed when Android doesn't start | 4 to 10 min |
 | Rescue system, when it changed | `python3 install/install.py local/images/full --rescue-only` | 1 min |
-| Test | `python3 tests/run.py` without the tablet, `python3 tests/run.py tablet` with it, `python3 tests/tablet/speed.py --restart` for speed and memory | 10 s, 2½ min, 2 to 3 min |
+| Test | `python3 tests/run.py` without the tablet, `python3 tests/run.py tablet` with it, `python3 tests/tablet/speed.py --restart` for speed and memory | 15 s, 2½ min, 2 to 3 min |
 | Read | `adb shell dmesg`, `adb logcat` | |
 
 The kernel is a git clone of [our kernel repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70) in `local/kernel`; set `KERNEL` to use another one. Commit changes there first. After pushing them, write the new commit into `kernel/COMMIT`.
@@ -33,7 +33,7 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 
 ## Test it
 
-`python3 tests/run.py` runs all that needs no tablet, in ten seconds; `python3 tests/run.py tablet` all hardware of the connected one, whatever build it runs. [tests/README.md](../tests/README.md) has the list, and the hooks for git.
+`python3 tests/run.py` runs all that needs no tablet, in 15 seconds; `python3 tests/run.py tablet` all hardware of the connected one, whatever build it runs. [tests/README.md](../tests/README.md) has the list, and the hooks for git.
 
 The whole test bed is for a new kernel and before a release, like `tests/tablet/speed.py`; for anything else `rom/build.sh --try` picks the right checks. These go deeper:
 

@@ -8,12 +8,12 @@ python3 tests/run.py
 
 | Command | What it tests | Needs | Time |
 |---|---|---|---|
-| `run.py` | The sources, privacy, and the finished images of both builds, if there are any | Python 3.10 | 10 s |
+| `run.py` | The sources, the installer on a simulated tablet, privacy, and the finished images of both builds, if there are any | Python 3.10 | 15 s |
 | `run.py quick` | The sources, and what is about to be committed | Python 3.10 | 2 s |
 | `run.py kernel` | Builds the kernel, then 18 parts of its drivers next to iBall's: screen, touch, cameras, charging, battery, processor | The Linux VM of [building.md](../docs/building.md) | ½ min |
 | `run.py tablet` | All hardware of the connected tablet. `run.py tablet video 3g` only what has these words in its name | A tablet with this port and `adb root`. **No build** | 2½ min |
 | `run.py release VERSION` | The packages in `local/release/VERSION`, before they are uploaded | Both packages | 1 min |
-| `run.py selftest` | The tests themselves: puts faults in and sees that each is found | Images of both builds | 5 s |
+| `run.py selftest` | The tests themselves: puts faults in and sees that each is found | Images of both builds | 1 min |
 
 `-v` prints every line. The tablet part tests whatever runs on the tablet, so a downloaded release is enough for it.
 
@@ -31,6 +31,7 @@ GitHub runs `run.py` for every pull request too, see [`check.yml`](../.github/wo
 | `sources.py` | Python, shell scripts, XML and JSON can be read; every link and every path named in a text or script exists; the kernel in `kernel/COMMIT` has been pushed |
 | `privacy.py` | Looks for private things: your tablet's numbers, your name, your computer, in the whole history and inside release packages. Run `privacy.py learn` once with the tablet connected, so it knows them. The build and the release stop when it finds one |
 | `images.py` | Every file, library, service, link, app and script in the finished images, and that the small build is the full one except for what `rom/slim/` says. With `--since VERSION` it lists what changed since that release, and says whether one build on the tablet covers both |
+| `unit/` | The installer, see below |
 | `tested.py` | Writes the last whole run on the tablet into the kernel repository's [list of tests](https://github.com/prateek11rai/android_kernel_iball_7271hd70/blob/android-8.1/.github/TESTED.md) |
 | `hooks/` | The two git hooks |
 | `tablet/check.py` | The test bed, see below. Its programs are in `programs/`, compiled in `bin/`, its videos in `clips/` |
@@ -38,6 +39,17 @@ GitHub runs `run.py` for every pull request too, see [`check.yml`](../.github/wo
 | `tablet/turn_test.sh` | Runs on the tablet: simulates turning it and checks picture, taps and scrolling |
 
 The tests without a tablet can't replace it: nothing imitates its chips, and MediaTek's closed drivers only run on them. But they say when a test there would show nothing new.
+
+## The installer: `unit/`
+
+`install/` writes to the tablet's storage, where a wrong number means a tablet that doesn't start. So these tests run it on a simulated one: `simulated.py` answers in place of `adb`, and what the scripts send to the tablet's shell really runs, on a file that plays the storage. They check the partition tables, where everything ends up, the backup and the way back, and an installation cut short in the middle.
+
+| Command | What it does |
+|---|---|
+| `python3 tests/unit/run.py` | All of them, several at a time |
+| `python3 tests/unit/run.py selftest` | Breaks the installer in 21 places, one after the other, and sees that a test notices each |
+
+They are written with Python's own `unittest`, so there is nothing to install. A new test is one more method in `test_storage.py` (what is written where) or `test_files.py` (the files the installer makes).
 
 ## The test bed: `tablet/check.py`
 

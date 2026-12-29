@@ -88,8 +88,10 @@ def copy(storage: Storage, area: int, out: Path, end: int | None) -> None:
                 break
         file.truncate()
     with out.open("rb") as file:
-        digest = hashlib.file_digest(file, "sha256").hexdigest()
-    print(f"\r{out.name}: {out.stat().st_size} bytes, sha256 {digest}")
+        digest = hashlib.sha256()
+        while data := file.read(MIB):
+            digest.update(data)
+    print(f"\r{out.name}: {out.stat().st_size} bytes, sha256 {digest.hexdigest()}")
 
 
 def main() -> int:

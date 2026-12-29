@@ -79,5 +79,5 @@ Android 4.2 returns as it was, with your shared files but without apps and setti
 |---|---|
 | Android doesn't finish starting | Wait 10 minutes. The tablet then restarts into the rescue system by itself, and you can install again |
 | The computer doesn't see the tablet | `adb kill-server`, then `local/usbreset`. macOS sometimes misses that it came back. `install.py` does this by itself |
-| `install.py` lost the connection | It connects again and repeats the step. If it gave up, start the same command again |
+| `install.py` lost the connection | It connects again and repeats the step. If it gave up, start the same command again. From v0.1.7 on this also continues a first installation that was cut short |
 | A black screen, and adb works | `adb shell dmesg` and `adb logcat` show why; please send a report |

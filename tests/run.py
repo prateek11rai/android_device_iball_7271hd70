@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every test of this repository, from one place.
 
-  run.py                    all that needs no tablet and no build: sources, privacy, and the finished images if there are any (10 s)
+  run.py                    all that needs no tablet and no build: sources, installer, privacy, and the finished images if there are any (15 s)
   run.py quick              before a commit: the sources, and what is about to be committed (2 s)
   run.py kernel             builds the kernel and compares its drivers with iBall's (half a minute, needs the Linux VM)
   run.py tablet [WORD...]   the hardware of the connected tablet, whatever build of this port it runs (2 minutes, or only checks with these words)
@@ -55,7 +55,7 @@ def images() -> list[Part]:
 
 def parts(what: str, args: list[str]) -> list[Part]:
     if what == "all":
-        return [("sources", script("sources.py")), ("privacy", script("privacy.py")), *images()]
+        return [("sources", script("sources.py")), ("installer", script("unit/run.py")), ("privacy", script("privacy.py")), *images()]
     if what == "quick":
         return [("sources", script("sources.py")), ("privacy", script("privacy.py", "--staged"))]
     if what == "kernel":
@@ -63,9 +63,10 @@ def parts(what: str, args: list[str]) -> list[Part]:
     if what == "release":
         folder = ROOT / "local/release" / args[0]
         packages = sorted(str(path) for path in (*folder.iterdir(), *folder.glob("kernel/*")) if path.is_file() and not path.name.startswith("."))
-        return [("sources", script("sources.py")), ("privacy", script("privacy.py", *packages)), ("kernel's list of tests", script("tested.py", "--check")),
+        return [("sources", script("sources.py")), ("installer", script("unit/run.py")), ("privacy", script("privacy.py", *packages)), ("kernel's list of tests", script("tested.py", "--check")),
                 ("images", script("images.py", "--release", *since(args[0])))]
-    return [(name, script(f"{name}.py", "selftest")) for name in ("sources", "privacy", "images")]
+    tests = {"sources": "sources.py", "installer": "unit/run.py", "privacy": "privacy.py", "images": "images.py"}
+    return [(name, script(file, "selftest")) for name, file in tests.items()]
 
 
 def run(part: Part) -> tuple[str, bool, str, float]:

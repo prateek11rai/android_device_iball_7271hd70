@@ -22,7 +22,7 @@ LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 Media
 | When | Run | Must hold |
 |---|---|---|
 | Before every commit | `python3 tests/run.py quick`, 2 s. The hook does it, where `sh tests/hooks/install.sh` could turn it on; it never replaces hooks that are already there. GitHub runs the tests again after a push | PASS |
-| Before every push | `python3 tests/run.py`, 10 s. Once before that, with the tablet connected: `python3 tests/privacy.py learn` | PASS. A false alarm gets a narrow exception in the script, never a skipped check |
+| Before every push | `python3 tests/run.py`, 15 s. Once before that, with the tablet connected: `python3 tests/privacy.py learn` | PASS. A false alarm gets a narrow exception in the script, never a skipped check |
 | After a change to the system | `sh rom/build.sh --try` (with `--slim` for the small build): builds, sends what changed, and runs the checks that belong to it | No FAIL |
 | After a kernel change | `python3 tests/run.py kernel -v`, then `sh rom/build.sh --kernel --try` | Every line says PASS, or KNOWN for a difference that is there on purpose |
 | New kernel, or before a release | `python3 tests/run.py tablet`, 2½ min; `tests/tablet/speed.py` when speed may have changed | No FAIL |
@@ -55,8 +55,8 @@ Not sure which system the tablet runs? `adb shell getprop ro.build.version.relea
 | `rom/` | Makes the images. `build.sh` is the one command: `local/images/full`, with `--slim` `local/images/slim`. `assemble.py` turns a finished LineageOS 15.1 for another 32-bit phone into one for this tablet. `system/`, `ramdisk/`, `rescue/` hold the files it adds, `slim/` the small build, `lib*/` the small libraries written for it |
 | `kernel/` | `COMMIT` is the commit of [our kernel](https://github.com/prateek11rai/android_kernel_iball_7271hd70) that a release uses; it may only name a pushed one. The code is in a clone, `local/kernel`: change and commit it there. `rom/build.sh --kernel` builds what is in that clone, pushed or not |
 | `vendor/` | MediaTek's closed files, from `DeVviL/android_vendor_highscreen_giraffe` at `df35c145`. Don't edit them |
-| `install/` | Backup, install, update, restore. Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
-| `tests/` | **Every test and check, and nothing else.** `run.py` starts them all, `hooks/` holds the git hooks, `tablet/` what needs the tablet. A new test goes here and into `run.py` |
+| `install/` | Backup, install, update, restore. Standalone Python, standard library only, except `fastboot_mtk.py` (pyusb, with its version in the file's head). `storage_app/` is the Android 4.2 app that `backup.py` and `recovery.py` talk to |
+| `tests/` | **Every test and check, and nothing else.** `run.py` starts them all, `hooks/` holds the git hooks, `unit/` tests `install/` on a simulated tablet, `tablet/` is what needs the real one. A new test goes here and into `run.py` |
 | `debug/` | Tools for looking into a problem, and `testboot/`, the tiny system used before Android started |
 | `docs/` | What people read. One page for each question |
 | `local/` | Ignored by git: downloads, build results, logs, backups |

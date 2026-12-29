@@ -1,6 +1,6 @@
 # What works
 
-One row per part of the tablet, following LineageOS's [list of what a device must support](https://github.com/LineageOS/charter/blob/main/device-support-requirements.md). Last changed on 28 December 2026, LineageOS installed on the tablet's own storage.
+One row per part of the tablet, following LineageOS's [list of what a device must support](https://github.com/LineageOS/charter/blob/main/device-support-requirements.md). Last changed on 29 December 2026, LineageOS installed on the tablet's own storage.
 
 - **Works**: seen working on the tablet, by hand or by a test that measures the result.
 - **Runs**: the driver starts and answers on the tablet, but the result was not checked.
@@ -16,7 +16,7 @@ Both builds have run the whole test bed with the kernel named in `kernel/COMMIT`
 | Start-up | Works | Home screen 65 seconds after `adb reboot`, 148 seconds the very first time |
 | Start-up pictures | Works | `install/logo.py` puts LineageOS's logo and battery where iBall's were. Read from the screen's memory right after the start-up program: upright and centred. The "unplug the charger" warning is still the original one; it wasn't seen on the screen |
 | Charging while switched off | Works | LineageOS's battery, read from the screen's memory 40 seconds after `reboot -p` with the cable in. A simulated press of the power key starts Android. Nobody has pressed the real one there yet |
-| Installing, updating | Works | `install/install.py`: first installation, and an update that kept a file |
+| Installing, updating | Works | `install/install.py`: first installation, and an update that kept a file. Going on after a first installation that was cut short works on a simulated tablet (`tests/unit/`), and was never needed on the real one |
 | Rescue system | Works | Reached from LineageOS over USB. The fallback after 10 minutes without a start was not forced with this version |
 | Back to Android 4.2 | Works | `install/restore.py`, twice. Apps and settings have to start empty, and USB debugging has to be turned on by hand afterwards |
 | Screen, backlight | Works | Colours checked by eye; registers and delays equal the stock driver's. There is no light sensor, so brightness is set by hand. At the highest setting the driver lights the panel all the time (1023 of 1023), and power use rises with the level |

@@ -96,7 +96,7 @@ Boot images are ordinary Android boot images, except that the kernel and the ram
 
 The bootloader starts a 10 second watchdog before it hands over to a kernel, and passes machine number 6582.
 
-The usual `fastboot` tool gets one answer and then hangs, because the bootloader drops the first command after the port is opened again. `install/fastboot_mtk.py` works around that.
+The usual `fastboot` tool gets one answer and then hangs, because the bootloader drops the first command after the port is opened again. `uv run install/fastboot_mtk.py` works around that.
 
 ## Modem
 

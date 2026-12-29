@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pyusb==1.3.1"]
+# ///
 """Talk to this tablet's bootloader, which the stock fastboot tool can't keep up with.
 
 Opening the port again resets the packet counter on the computer but not on
 the tablet, so the bootloader drops the first command. This client keeps one
 connection open and sends a command again when nothing comes back.
 
-  fastboot_mtk.py COMMAND...        for example: getvar:version reboot
+  uv run install/fastboot_mtk.py COMMAND...        for example: getvar:version reboot
 
-Needs pyusb.
+uv fetches pyusb in the version named above. The computer also needs libusb
+(brew install libusb).
 """
 import argparse
 import sys

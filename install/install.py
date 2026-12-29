@@ -156,17 +156,33 @@ def merged(ebr1: bytes, ebr2: bytes) -> tuple[bytes, bytes, bool]:
     return bytes(one), bytes(two), size == APPS + FILES
 
 
-def check_backup(folder: Path, live: dict[int, bytes]) -> None:
+def check_backup(folder: Path, live: dict[int, bytes], boot: bytes) -> None:
+    """Is it this tablet's? An installation that was cut short has changed a part already, so sectors of ours are fine too."""
     image = next((p for p in (folder / "mmcblk0.img", folder / "full/mmcblk0.img") if p.exists()), None)
     size = int(shell("cat /sys/block/mmcblk0/size")) * SECTOR
     if image is None or image.stat().st_size != size:
         raise SystemExit("no copy of the whole storage in the backup folder; make one with install/backup.py")
+    saved: dict[int, bytes] = {}
     with image.open("rb") as file:
         for offset, data in live.items():
             file.seek(offset)
-            if file.read(len(data)) != data:
-                raise SystemExit(f"the backup is from another tablet, or older than a change at {offset:#x}")
+            saved[offset] = file.read(len(data))
+    one, two, _ = merged(saved[EBR1], saved[EBR2])
+    ours = saved | {EBR1: one, EBR2: two, BOOT: boot.ljust(SLOT, b"\0")}
+    for offset, data in live.items():
+        for at in range(0, len(data), SECTOR):
+            if data[at:at + SECTOR] not in (saved[offset][at:at + SECTOR], ours[offset][at:at + SECTOR]):
+                raise SystemExit(f"the backup is from another tablet, or older than a change at {offset + at:#x}")
     print("PASS  backup of the whole storage belongs to this tablet")
+
+
+def old_apps() -> bool:
+    """Does the area for apps still hold Android 4.2's file system? That one is smaller, it ends before the files."""
+    top = adb("exec-out", f"dd if={DISK}p7 bs=1024 skip=1 count=1 2>/dev/null")
+    magic, = struct.unpack_from("<H", top, 56)
+    blocks, = struct.unpack_from("<I", top, 4)
+    size, = struct.unpack_from("<I", top, 24)
+    return magic == 0xEF53 and blocks * (1024 << size) <= APPS * SECTOR
 
 
 def write_system(image: Path) -> None:
@@ -271,12 +287,15 @@ def main() -> int:
     slot = read(BOOT, SLOT)
     if not slot.startswith(b"ANDROID!"):
         raise SystemExit("no boot image where the boot slot should be; the layout is different")
-    one, two, done = merged(old[EBR1], old[EBR2])
-    print("PASS  partition tables are", "ours already" if done else "the ones of Android 4.2")
+    one, two, tables = merged(old[EBR1], old[EBR2])
+    print("PASS  partition tables are", "ours already" if tables else "the ones of Android 4.2")
+    done = tables and not old_apps()
     if not done:
+        if tables:
+            print("The first installation was cut short, so it starts again")
         if args.backup is None:
             raise SystemExit("the first installation needs --backup")
-        check_backup(args.backup, {**old, BOOT: slot})
+        check_backup(args.backup, {**old, BOOT: slot}, boot)
     if args.check:
         print("only checked, nothing written")
         return 0
@@ -296,7 +315,7 @@ def main() -> int:
     if args.kernel_only and not done:
         raise SystemExit("--kernel-only needs LineageOS on the tablet already")
     write(BOOT, boot.ljust(SLOT, b"\0"), "boot slot")
-    if not done:
+    if not tables:
         # EBR2 first: until EBR1 follows, the kernel only misses the last area.
         write(EBR2, two, "second partition table")
         write(EBR1, one, "first partition table")
