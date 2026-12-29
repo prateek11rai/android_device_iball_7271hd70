@@ -28,6 +28,7 @@ python3 tests/tested.py local/tested.json                    # renews the kernel
 Commit everything here, `docs/status.md` too. Then:
 
 ```sh
+uv run --python 3.10 tests/unit/run.py                       # the oldest Python the README promises; GitHub has a newer one
 sh rom/release.sh $V
 ```
 

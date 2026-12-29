@@ -22,4 +22,3 @@ jobs:
       - run: python3 tests/sources.py selftest
       - run: python3 tests/privacy.py selftest
       - run: python3 tests/unit/run.py selftest
-      - run: /opt/hostedtoolcache/Python/3.10.*/x64/bin/python3 tests/unit/run.py # the oldest one the README promises

@@ -47,6 +47,7 @@ The tests without a tablet can't replace it: nothing imitates its chips, and Med
 | Command | What it does |
 |---|---|
 | `python3 tests/unit/run.py` | All of them, several at a time |
+| `uv run --python 3.10 tests/unit/run.py` | The same with the oldest Python the README promises. Before a release |
 | `python3 tests/unit/run.py selftest` | Breaks the installer in 21 places, one after the other, and sees that a test notices each |
 
 They are written with Python's own `unittest`, so there is nothing to install. A new test is one more method in `test_storage.py` (what is written where) or `test_files.py` (the files the installer makes).
