@@ -21,7 +21,7 @@ LineageOS 15.1 (Android 8.1) port for the iBall Slide 3G 7271-HD70, a 2014 Media
 
 | When | Run | Must hold |
 |---|---|---|
-| Before every commit | `python3 tests/run.py quick`, 2 s. The hook does it, where `sh tests/hooks/install.sh` could turn it on; it never replaces hooks that are already there | PASS |
+| Before every commit | `python3 tests/run.py quick`, 2 s. The hook does it, where `sh tests/hooks/install.sh` could turn it on; it never replaces hooks that are already there. GitHub runs the tests again after a push | PASS |
 | Before every push | `python3 tests/run.py`, 10 s. Once before that, with the tablet connected: `python3 tests/privacy.py learn` | PASS. A false alarm gets a narrow exception in the script, never a skipped check |
 | After a change to the system | `sh rom/build.sh --try` (with `--slim` for the small build): builds, sends what changed, and runs the checks that belong to it | No FAIL |
 | After a kernel change | `python3 tests/run.py kernel -v`, then `sh rom/build.sh --kernel --try` | Every line says PASS, or KNOWN for a difference that is there on purpose |

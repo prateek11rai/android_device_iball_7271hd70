@@ -21,6 +21,8 @@ python3 tests/run.py
 
 `sh tests/hooks/install.sh`, once per clone, makes git run `quick` before each commit and `run.py` before each push. If your git already takes its hooks from another place, such as an employer's, the script changes nothing and says so. Then run the two commands by hand.
 
+GitHub runs `run.py` for every pull request too, see [`check.yml`](../.github/workflows/check.yml). It has no images and no tablet, so it says nothing about those.
+
 ## What is where
 
 | File | What it does |

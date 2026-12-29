@@ -1,0 +1,23 @@
+# Runs the tests that need no tablet and no build, for every pull request.
+name: check
+on:
+  pull_request:
+  push:
+    branches: [lineage-15.1]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the privacy check reads every version of every file
+          persist-credentials: false
+      - run: python3 tests/run.py -v
+      - run: python3 tests/sources.py selftest
+      - run: python3 tests/privacy.py selftest

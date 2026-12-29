@@ -309,12 +309,13 @@ def selftest() -> int:
         repo = folder / "repo"
         repo.mkdir()
         git(repo, "init", "-q")
-        author = ["-c", "user.name=x", "-c", "user.email=x@users.noreply.github.com", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"]
+        for name, value in (("user.name", "x"), ("user.email", "x@users.noreply.github.com"), ("core.hooksPath", "/dev/null"), ("commit.gpgsign", "false")):
+            git(repo, "config", name, value)
         for text, message in (("clean", "one"), ("Somebody Else", "two"), ("clean again", "three, for somebody else"), ("IMEI 35000012345678" "8, 0a:1b:2c:" "3d:4e:5f", "four"),
                               ("/Users/" "someone/x, someone" "@company.com", "five"), ("clean at last", "six")):
             (repo / "file").write_text(text)
             git(repo, "add", "file")
-            git(repo, *author, "commit", "-q", "-m", message)
+            git(repo, "commit", "-q", "-m", message)
         (repo / "MP0B_001").write_text("x")
         by_value, by_shape = repository(repo, objects(repo, ["--all"]), wanted), repository(repo, objects(repo, ["--all"]), [])
         expect("in an old version of a file", any("(version" in hit and hit.endswith("name") for hit in by_value))
@@ -339,7 +340,8 @@ def main(args: list[str]) -> int:
     if any(arg.startswith("-") for arg in args) and not only_staged:
         print(__doc__)
         return 2
-    values: list[Value] = json.loads(KNOWN.read_text()) if KNOWN.exists() else of_computer()
+    # GitHub's computers belong to nobody, and their names are common words
+    values: list[Value] = json.loads(KNOWN.read_text()) if KNOWN.exists() else [] if os.environ.get("CI") else of_computer()
     if WORDS.exists():
         values += [{"what": f"line {n} of {WORDS.name}", "kind": "text", "value": w} for n, w in enumerate(WORDS.read_text().splitlines(), 1) if w.strip()]
     wanted = needles(values)
