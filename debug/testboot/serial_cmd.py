@@ -3,7 +3,7 @@ import glob, os, select, sys, termios, time, tty
 from pathlib import Path
 port=[p for p in glob.glob('/dev/cu.usbmodem*') if not p.endswith('100')][0]
 fd=os.open(port,os.O_RDWR|os.O_NOCTTY|os.O_NONBLOCK); tty.setraw(fd)
-def read(quiet,limit):
+def read(quiet: float, limit: float) -> bytes:
     data=b''; last=start=time.time()
     while time.time()-last<quiet and time.time()-start<limit:
         if select.select([fd],[],[],0.3)[0]:

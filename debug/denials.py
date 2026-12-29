@@ -5,7 +5,7 @@
 
 The lines look like rules for rom/sepolicy/iball.te. Don't copy them without a thought: mostly a file has
 the wrong label, which belongs in rom/sepolicy/file_contexts. The kernel's log is short: run this right after a
-start too. Some refusals are never logged; debug/check.py finds what they break.
+start too. Some refusals are never logged; tests/tablet/check.py finds what they break.
 """
 import re
 import subprocess

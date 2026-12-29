@@ -10,7 +10,7 @@ import struct
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "local/kernel/tools/iball-7271hd70"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "local/kernel/tools/iball-7271hd70/study"))
 from kallsyms import LOAD_ADDR, read_kernel  # noqa: E402
 
 KERNEL_SHA256 = "abb0e6c88a55160d131f03d31a4e9989d6dabb56ef0257e0f1f7919b0cccd096"

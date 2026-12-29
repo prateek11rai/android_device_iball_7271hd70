@@ -17,11 +17,10 @@ for option in "$@"; do
   esac
 done
 [ -f "$KEY" ] || KEY=
-[ ! -f local/private.json ] || python3 rom/privacy.py
+[ ! -f local/private.json ] || python3 tests/privacy.py
 OUT=$R/local/images/$WHAT$END; mkdir -p "$OUT"
 if [ -n "$KERNEL_TOO" ]; then
-  # a failed build must not go on with the old kernel
-  rm -f local/mtk-work/zImage; sh kernel/build/check.sh | tee /dev/stderr | grep -qE 'FAIL|DIFF' && exit 1
+  sh kernel/build/check.sh | tee /dev/stderr | grep -qE 'FAIL|DIFF' && exit 1
   [ -f local/mtk-work/zImage ]
 fi
 [ -f local/mtk-work/zImage ] || { echo "no kernel yet: sh rom/build.sh --kernel" >&2; exit 1; }

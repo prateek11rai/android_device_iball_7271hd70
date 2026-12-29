@@ -116,7 +116,7 @@ The images are then in `local/images/full/`. The small build: `sh rom/build.sh -
 | Work on a driver | [The kernel's repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70) |
 | Try a change on the tablet and test all hardware in two minutes | [Working on the port](docs/development.md) |
 | Know the pins, addresses and storage layout | [The hardware](docs/hardware.md) |
-| Port another tablet with this chip | [`vendor/`](vendor), the kernel, and `python3 debug/check.py --group chip` |
+| Port another tablet with this chip | [`vendor/`](vendor), the kernel, and `python3 tests/run.py tablet --group chip` |
 | Tell us how it runs on your tablet, or send a change | [Contributing](CONTRIBUTING.md) |
 | Let a coding agent work on it | [AGENTS.md](AGENTS.md) |
 
@@ -126,7 +126,8 @@ The images are then in `local/images/full/`. The small build: `sh rom/build.sh -
 | [`kernel/`](kernel) | Which kernel is used, and how it is compiled |
 | [`vendor/`](vendor) | MediaTek's closed files |
 | [`install/`](install) | Backup, install, update, restore |
-| [`debug/`](debug) | The test bed |
+| [`tests/`](tests) | All tests, with one command: `python3 tests/run.py` |
+| [`debug/`](debug) | Tools for looking into a problem |
 | [`firmware/`](firmware) | About iBall's own firmware |
 
 ## Know before you install

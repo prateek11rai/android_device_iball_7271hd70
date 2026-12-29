@@ -5,7 +5,7 @@
 
 ## What it looks like
 
-<!-- VERSION is the release's tag. New pictures for every release: debug/screenshots.py -->
+<!-- VERSION is the release's tag. New pictures only when something in them changed: rom/screenshots.py -->
 | | Home screen | Apps | Browser |
 |---|---|---|---|
 | **Full** | ![Full build: home screen](https://github.com/prateek11rai/android_device_iball_7271hd70/raw/VERSION/docs/img/screens/full-home.png) | ![Full build: apps](https://github.com/prateek11rai/android_device_iball_7271hd70/raw/VERSION/docs/img/screens/full-apps.png) | ![Full build: browser](https://github.com/prateek11rai/android_device_iball_7271hd70/raw/VERSION/docs/img/screens/full-browser.png) |

@@ -6,7 +6,6 @@ The Linux kernel talks to the hardware. Its source is in [its own repository](ht
 |---|---|
 | `COMMIT` | The commit of our kernel that this version is built from |
 | `build/` | Compiles the kernel in the Linux VM. `check.sh` builds and then compares the drivers |
-| `tools/tested.py` | Writes the last test run into the kernel repository's [list of tests](https://github.com/prateek11rai/android_kernel_iball_7271hd70/blob/android-8.1/.github/TESTED.md) |
 | `tools/kernel_info.py` | Prints what a stock kernel says about itself: version, settings, names of drivers |
 | `tools/extract_touch_firmware.py` | Took Silead's touch firmware out of the stock kernel. The kernel repository contains the result |
 

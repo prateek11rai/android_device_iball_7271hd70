@@ -21,7 +21,8 @@ DEFAULT_DEADLINE_S = 5.0
 _orig_handshake = port_mod.Port.run_serial_handshake
 
 
-def _usbread(self, resplen=None, maxtimeout=0, timeout=0, w_max_packet_size=None):
+def _usbread(self: seriallib.SerialClass, resplen: int | None = None, maxtimeout: int = 0, timeout: int = 0,
+             w_max_packet_size: int | None = None) -> bytes | bytearray:
     # Never touch device.timeout per call: on macOS that reconfigures the
     # port and drops bytes that arrive meanwhile.
     if self.device is None:
@@ -43,7 +44,7 @@ def _usbread(self, resplen=None, maxtimeout=0, timeout=0, w_max_packet_size=None
     return res
 
 
-def _write(self, command, pktsize=None):
+def _write(self: seriallib.SerialClass, command: str | bytes, pktsize: int | None = None) -> bool:
     # Upstream calls flushOutput() after each write, which discards bytes that
     # are still queued. tcdrain() is no substitute: it can block forever.
     if isinstance(command, str):
@@ -55,16 +56,16 @@ def _write(self, command, pktsize=None):
     return True
 
 
-def _usbwrite(self, data, pktsize=None):
+def _usbwrite(self: seriallib.SerialClass, data: bytes, pktsize: int | None = None) -> bool:
     return _write(self, data, pktsize)
 
 
-def _usbreadwrite(self, data, resplen):
+def _usbreadwrite(self: seriallib.SerialClass, data: bytes, resplen: int) -> bytes | bytearray:
     _write(self, data)
     return _usbread(self, resplen)
 
 
-def _handshake(self):
+def _handshake(self: port_mod.Port) -> bool:
     # A preloader that was already handshaked answers commands directly.
     try:
         self.cdc.write(b"\xfd")
@@ -77,7 +78,7 @@ def _handshake(self):
     return _orig_handshake(self)
 
 
-def _handshake_and_drain(self):
+def _handshake_and_drain(self: port_mod.Port) -> bool:
     # The preloader keeps sending "READY" until it is handshaked; leftovers
     # would be read as the reply to the first command.
     ok = _orig_handshake(self)

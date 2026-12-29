@@ -3,7 +3,7 @@
 
   update.py BUILD_DIR              files that differ from the last install, and the kernel if it differs
   update.py BUILD_DIR --check      only list them
-  update.py BUILD_DIR --test       then run the checks of debug/check.py that belong to what changed
+  update.py BUILD_DIR --test       then run the checks of tests/tablet/check.py that belong to what changed
   update.py BUILD_DIR --thorough   compare with the files themselves, not with the list on the tablet
 
 It works while Android runs. Android restarts by itself when files changed (half a
@@ -146,7 +146,7 @@ def put_boot(boot: bytes) -> None:
 def test(changed: list[str], kernel: bool) -> int:
     words = [] if kernel else sorted({check for part, check in TESTS.items() if any(part in name for name in changed)} | {"stays up"})
     print("checks:", ", ".join(words) or "all", flush=True)
-    return subprocess.run([sys.executable, Path(__file__).parents[1] / "debug/check.py", *words], check=False).returncode
+    return subprocess.run([sys.executable, Path(__file__).parents[1] / "tests/tablet/check.py", *words], check=False).returncode
 
 
 def main() -> int:

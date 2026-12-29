@@ -3,6 +3,7 @@
 
   privacy.py learn          once: note the values of this computer and of the connected tablet (adb root), in local/private.json
   privacy.py                this repository and our commits in local/kernel: every file, the whole history, authors and messages
+  privacy.py --staged       only what the next commit would add, and who signs it: for the hook
   privacy.py PATH...        also release packages, images or texts, with everything packed inside them, or another clone of the kernel
   privacy.py selftest       hide made-up values in all these places and see that each one is found
 
@@ -183,9 +184,16 @@ def objects(repository: Path, commits: list[str]) -> Iterator[tuple[str, bytes]]
             yield path, (repository / path).read_bytes()
 
 
-def repository(folder: Path, commits: list[str], wanted: list[Needle]) -> set[str]:
+def staged(folder: Path) -> Iterator[tuple[str, bytes]]:
+    for path in git(folder, "diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR", "--no-ext-diff").decode().split("\0"):
+        if path:
+            yield path, git(folder, "show", f":{path}")
+    yield "commit (its author)", git(folder, "var", "GIT_AUTHOR_IDENT")
+
+
+def repository(folder: Path, items: Iterable[tuple[str, bytes]], wanted: list[Needle]) -> set[str]:
     found: set[str] = set()
-    for name, content in objects(folder, commits):
+    for name, content in items:
         path = name.partition(" (")[0]
         hits = {what + rest for what, rest in look_inside(content, 0, len(content), wanted)}
         if not path.startswith("vendor/"):  # vendor/ is as its makers published it
@@ -308,12 +316,16 @@ def selftest() -> int:
             git(repo, "add", "file")
             git(repo, *author, "commit", "-q", "-m", message)
         (repo / "MP0B_001").write_text("x")
-        by_value, by_shape = repository(repo, ["--all"], wanted), repository(repo, ["--all"], [])
+        by_value, by_shape = repository(repo, objects(repo, ["--all"]), wanted), repository(repo, objects(repo, ["--all"]), [])
         expect("in an old version of a file", any("(version" in hit and hit.endswith("name") for hit in by_value))
         expect("in a commit message", any(": commit " in hit and hit.endswith("name") for hit in by_value))
         expect("a forbidden file that isn't committed yet", any("doesn't belong" in hit for hit in by_shape))
         for what in ("something like an IMEI", "a hardware address", "a home folder", "an e-mail address"):
             expect(f"{what} of somebody unknown", any(hit.endswith(what) for hit in by_shape))
+        expect("nothing in a clean commit", not repository(repo, staged(repo), []))
+        (repo / "file").write_text("Somebody Else")
+        git(repo, "add", "file")
+        expect("in what is about to be committed", any("file: name" in hit for hit in repository(repo, staged(repo), wanted)))
     print(f"{tried - missed} of {tried} as expected")
     return int(missed > 0)
 
@@ -323,25 +335,30 @@ def main(args: list[str]) -> int:
         return learn()
     if args == ["selftest"]:
         return selftest()
-    if any(arg.startswith("-") for arg in args):
+    only_staged = args == ["--staged"]
+    if any(arg.startswith("-") for arg in args) and not only_staged:
         print(__doc__)
         return 2
     values: list[Value] = json.loads(KNOWN.read_text()) if KNOWN.exists() else of_computer()
     if WORDS.exists():
         values += [{"what": f"line {n} of {WORDS.name}", "kind": "text", "value": w} for n, w in enumerate(WORDS.read_text().splitlines(), 1) if w.strip()]
     wanted = needles(values)
-    found = repository(ROOT, ["--all"], wanted)
+    if only_staged:
+        found = repository(ROOT, staged(ROOT), wanted)
+        print(*(f"PRIVATE? {line}" for line in sorted(found)), f"{len(found) or 'nothing'} private in what is about to be committed", sep="\n")
+        return int(bool(found))
+    found = repository(ROOT, objects(ROOT, ["--all"]), wanted)
     looked = ["this repository"]
     paths = [Path(arg).resolve() for arg in args]
     for clone in [KERNEL] * KERNEL.is_dir() + [path for path in paths if path.is_dir()]:
-        found |= repository(clone, ["HEAD", f"^{KERNEL_BASE}"], wanted)
+        found |= repository(clone, objects(clone, ["HEAD", f"^{KERNEL_BASE}"]), wanted)
         looked.append(f"our commits in {clone.relative_to(ROOT) if clone.is_relative_to(ROOT) else clone.name}")
     packages = [path for path in paths if not path.is_dir()]
     found |= files(packages, wanted) if packages else set()
     looked += [path.name for path in packages]
     for line in sorted(found):
         print("PRIVATE?", line)
-    missing = "" if any("IMEI" in value["what"] for value in values) else ". The tablet's own values are NOT known here: run `python3 rom/privacy.py learn`"
+    missing = "" if any("IMEI" in value["what"] for value in values) else ". The tablet's own values are NOT known here: run `python3 tests/privacy.py learn`"
     print(f"{len(found) or 'nothing'} private in {', '.join(looked)}; {len(values)} known values looked for{missing}")
     if packages and missing:
         return 1

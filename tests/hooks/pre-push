@@ -1,0 +1,3 @@
+#!/bin/sh
+# Everything that needs no tablet and no build.
+cd "$(git rev-parse --show-toplevel)" && exec python3 tests/run.py < /dev/null

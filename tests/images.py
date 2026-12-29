@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check the finished images of both builds, without a tablet.
 
-  check_images.py [--release] [--since VERSION]
+  images.py [--release] [--since VERSION]
+  images.py selftest        put faults into them, in memory, and see that each one is found
 
 Looks into local/images/full and slim: every file, library, start-up service, link, app and script, and whether the small
 build is the full one except for what rom/slim/ says. With --since it compares both with local/release/VERSION, lists every
@@ -214,6 +215,43 @@ CHECKS: tuple[tuple[str, Callable[[Build], str]], ...] = (
     ("settings", settings), ("apps", apps), ("kernel", kernel))
 
 
+def selftest(full: Build, slim: Build) -> int:
+    def lose(name: str) -> Callable[[Build], object]:
+        return lambda b: (b.system.pop(name), b.list.pop(name))
+
+    def write(name: str, data: bytes) -> Callable[[Build], object]:
+        return lambda b: b.system.update({name: data})
+
+    app = full.system["app/Jelly/Jelly.apk"]
+    twins = "small and full"
+    faults: tuple[tuple[str, str, Callable[[Build], object]], ...] = (
+        ("a changed file", "files", write("etc/hosts", b"x")),
+        ("a missing library", "libraries", lose("lib/libion.so")),
+        ("a missing program", "services", lose("bin/surfaceflinger")),
+        ("a missing program of ours", "services", lose("xbin/mnld")),
+        ("a link to nothing", "links", lambda b: b.links.update({"bin/x": "/system/bin/nothing"})),
+        ("a broken XML file", "settings", write("vendor/etc/media_codecs.xml", b"<a>")),
+        ("a broken script", "settings", write("etc/iball/defaults.sh", b"if x; then")),
+        ("a damaged app", "apps", write("app/Jelly/Jelly.apk", app[:90000] + b"\0" * 400 + app[90400:])),
+        ("a file that only the small build lost", twins, lose("lib/libion.so")),
+        ("another library in the small build", twins, lambda b: b.list.update({"lib/libion.so": "644 0 0 x y lib/libion.so"})),
+        ("another start-up file in the small build", twins, lambda b: b.start.update({"init": b"x"})))
+    found = 0
+    for what, name, spoil in faults:
+        build = slim if name == twins else full
+        kept = dict(build.system), dict(build.list), dict(build.links), dict(build.start)
+        spoil(build)
+        try:
+            small_is_full(full, slim) if name == twins else dict(CHECKS)[name](build)
+            print("MISSED", what)
+        except AssertionError:
+            found += 1
+            print("found ", what)
+        build.system, build.list, build.links, build.start = kept
+    print(f"{found} of {len(faults)} as expected")
+    return int(found < len(faults))
+
+
 def report(name: str, check: Callable[[], str]) -> bool:
     try:
         print(f"PASS  {name:18} {check()}")
@@ -225,10 +263,13 @@ def report(name: str, check: Callable[[], str]) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("what", nargs="?", choices=["selftest"])
     parser.add_argument("--release", action="store_true", help="the images for other people")
     parser.add_argument("--since", metavar="VERSION", help="compare with this release in local/release")
     args = parser.parse_args()
     builds = {what: Build(ROOT / "local/images" / (what + ("-release" if args.release else ""))) for what in BUILDS}
+    if args.what:
+        return selftest(builds["full"], builds["slim"])
     good = [report(f"{what}: {name}", lambda: check(build)) for what, build in builds.items() for name, check in CHECKS]
     good.append(report("small and full", lambda: small_is_full(builds["full"], builds["slim"])))
     if args.since:

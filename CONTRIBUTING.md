@@ -7,7 +7,7 @@ Thanks for looking. This port was made and tested with a single tablet, so anyth
 Run the test bed. It takes about two minutes, with the tablet on USB, and writes a table without private data:
 
 ```sh
-python3 debug/check.py --report result.md
+python3 tests/run.py tablet --report result.md
 ```
 
 Then open an issue with the **Tablet report** form and paste the table. "Everything in the table worked" is a useful report too.
@@ -23,13 +23,13 @@ Issues, logs and pull requests are public. Leave out:
 - your home folder, computer name, private e-mail address or employer, also in commit messages;
 - complete stock firmware packages.
 
-`python3 rom/privacy.py` finds most of this in your clone, in old versions of files too. With `learn` it first notes the numbers of your own tablet, in a file that git ignores.
+`python3 tests/privacy.py` finds most of this in your clone, in old versions of files too. With `learn` it first notes the numbers of your own tablet, in a file that git ignores.
 
 ## Send a change
 
 1. For anything bigger than a small fix, open an issue first, so we agree on the direction.
 2. Set up the build with [docs/building.md](docs/building.md). [docs/development.md](docs/development.md) has the loop for trying a change, and the traps that already cost time.
-3. Run the checks for what you changed. The table is in [AGENTS.md](AGENTS.md#checks).
+3. `sh tests/hooks/install.sh` once: git then runs the quick tests before each commit. [tests/README.md](tests/README.md) has the others, and [AGENTS.md](AGENTS.md#checks) which one belongs to what.
 4. Update [docs/status.md](docs/status.md) in the same pull request, in its own words: "builds", "runs" and "works" are different claims.
 5. Say what you tested, and on which tablet. "Not tested on a tablet" is fine when it is said.
 

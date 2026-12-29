@@ -18,7 +18,7 @@ from pathlib import Path
 
 APPS = {"Settings": "com.android.settings/.Settings", "Files": "com.android.documentsui/.files.FilesActivity",
         "Browser": "org.lineageos.jelly/.MainActivity"}
-USB_RESET = Path(__file__).resolve().parent.parent / "local/usbreset"
+USB_RESET = Path(__file__).resolve().parents[2] / "local/usbreset"
 
 
 def shell(command: str, seconds: int = 60) -> str:

@@ -23,4 +23,4 @@ Checked on 25 December 2026 against LineageOS's own [device support requirements
 - A person reads and understands every change, and answers the review. LineageOS's [rules for AI help](https://github.com/LineageOS/charter/blob/main/ai-coding-assistants.md) ask for this, and it is fair to any maintainer.
 - Drivers are described from what the stock kernel does (pins, values, delays). No stock code or firmware goes in.
 - Kernel changes stay GPL 2.0 and keep their origin, for example `UPSTREAM:` for the capabilities backport.
-- Going public also means running `python3 rom/privacy.py` once more over the whole history and the published packages, and looking at every picture.
+- Going public also means running `python3 tests/run.py` once more over the whole history and the published packages, and looking at every picture.

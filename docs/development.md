@@ -22,7 +22,7 @@ When Android hasn't finished starting after 10 minutes, the tablet restarts into
 | Send what changed | `python3 install/update.py local/images/full`; `--check` only lists it | An app 5 s, other files 35 s, a new kernel or start-up file 75 to 100 s |
 | Install everything | `python3 install/install.py local/images/full`; apps and files stay. Only needed when Android doesn't start | 4 to 10 min |
 | Rescue system, when it changed | `python3 install/install.py local/images/full --rescue-only` | 1 min |
-| Check | `python3 debug/check.py` for the hardware, `python3 debug/speed.py --restart` for speed and memory | 75 s, 2 to 3 min |
+| Test | `python3 tests/run.py` without the tablet, `python3 tests/run.py tablet` with it, `python3 tests/tablet/speed.py --restart` for speed and memory | 10 s, 2½ min, 2 to 3 min |
 | Read | `adb shell dmesg`, `adb logcat` | |
 
 The kernel is a git clone of [our kernel repository](https://github.com/prateek11rai/android_kernel_iball_7271hd70) in `local/kernel`; set `KERNEL` to use another one. Commit changes there first. After pushing them, write the new commit into `kernel/COMMIT`.
@@ -31,40 +31,33 @@ The first installation replaces Android 4.2 and needs `--backup` and `--replace-
 
 `update.py` works while Android runs. The tablet keeps a list of its files (`/system/etc/port-files.txt`), and only what differs from the new build is sent and checked. After you changed files on the tablet by hand, add `--thorough`: it then reads every file, which takes a minute.
 
-## Tests that need no tablet
+## Test it
 
-| Command | What it checks |
-|---|---|
-| `python3 rom/check_images.py` | The finished images of both builds, in seconds: every file, library, service, link, app and script, and that the small build is the full one except for what `rom/slim/` says. With `--since VERSION` also what changed since that release, and what still needs a tablet |
-| `sh kernel/build/check.sh` | Builds the kernel and runs 18 parts of its drivers next to iBall's: screen, touch, cameras, charging, battery, processor |
+`python3 tests/run.py` runs all that needs no tablet, in ten seconds; `python3 tests/run.py tablet` all hardware of the connected one, whatever build it runs. [tests/README.md](../tests/README.md) has the list, and the hooks for git.
 
-They can't replace the tablet: nothing imitates its chips, and MediaTek's closed drivers only run on them. But they say when a test there would show nothing new.
-
-## Tests that need nobody at the tablet
-
-`python3 debug/check.py` checks the whole tablet in about two minutes; see [debug/README.md](../debug/README.md). `python3 debug/check.py video 3g` runs only what has these words in its name. The whole of it is for a new kernel and before a release, like `debug/speed.py`; for anything else `--try` picks the right ones. These go deeper:
+The whole test bed is for a new kernel and before a release, like `tests/tablet/speed.py`; for anything else `rom/build.sh --try` picks the right checks. These go deeper:
 
 | Test | What it proves |
 |---|---|
 | `screenrecord /sdcard/x.mp4`, then `ffmpeg -v error -i x.mp4 -f null -` on the computer | The encoder's file has no damage |
-| `debug/tests/ril_data.c`, part of `check.py` | Mobile data from Android's request to the network interface, with a modem played by the program. It does **not** prove that a network accepts it |
-| `debug/tests/compass_sim.c` | The compass's learning, with made-up turns |
+| `tests/tablet/programs/ril_data.c`, part of `check.py` | Mobile data from Android's request to the network interface, with a modem played by the program. It does **not** prove that a network accepts it |
+| `tests/tablet/programs/compass_sim.c` | The compass's learning, with made-up turns |
 | `dmesg \| grep kd_sensorlist` after `stop cameraserver; start cameraserver` | Which camera chips answer, by number |
 | `echo -wdout 65 1 > /sys/devices/virtual/misc/mtgpio/pin` with the back camera's preview open | The back camera, also when the tablet lies on it: the light shines into the picture. Write 0 afterwards |
-| `debug/tests/turn_test.sh` | Android turns the picture and injected taps. It does **not** prove the drivers' own directions |
-| `cat /dev/input/eventN > FILE`, then `debug/tests/strokes.py FILE` | Lists what a real finger did. This is the proof for touch. It also shows what was typed, **passwords too**: record only for a test, and delete the file |
+| `tests/tablet/turn_test.sh` | Android turns the picture and injected taps. It does **not** prove the drivers' own directions |
+| `cat /dev/input/eventN > FILE`, then `debug/strokes.py FILE` | Lists what a real finger did. This is the proof for touch. It also shows what was typed, **passwords too**: record only for a test, and delete the file |
 
 ### SELinux
 
 A new service, device file or folder in `/data` needs a line in [`rom/sepolicy/`](../rom/sepolicy): what it is in `file_contexts`, what may use it in `iball.te`. `python3 debug/denials.py` lists what was refused since the start, already in the form of a rule. Look first whether the file only has the wrong label. `rom/sepolicy/policy.py ask POLICY SOURCE TARGET CLASS` says what the finished policy allows; there is no source of the base's policy here, so `policy.py` adds to the compiled one.
 
-Programs for the tablet are built without an NDK: `debug/build.sh` compiles them with clang and links them in the VM.
+Programs for the tablet are built without an NDK: `tests/tablet/build.sh` compiles them with clang and links them in the VM.
 
 ## Traps that cost time
 
 - **Simulated input proves nothing about a driver.** Injected taps and made-up sensor values skip the driver. Rotation and swiping were both reported fine this way, and both were wrong.
 - **Stock 4.2 and 4.4 turn things in different places.** 4.2 counts the upright tablet as normal (`ro.sf.hwrotation=270`) and turns touch in Android. The 4.4 touch driver turns positions itself. LineageOS counts the wide tablet as normal and turns touch in Android, so drivers have to report plain panel positions.
-- **A library loaded by Android's main process can stop the whole system.** MediaTek's GPS library waits forever when `mnld` isn't running; an old sensor library makes the process abort. Try a new one in a separate program first, as `debug/tests/gps.c` does.
+- **A library loaded by Android's main process can stop the whole system.** MediaTek's GPS library waits forever when `mnld` isn't running; an old sensor library makes the process abort. Try a new one in a separate program first, as `tests/tablet/programs/gps.c` does.
 - **MediaTek's files come in sets.** The scaler library of the 15.1 set talks to a kernel interface that this kernel doesn't have, and four camera libraries need files that were never published. The set for LineageOS 14.1 fits, see `vendor/README.md`.
 - **The camera files expect Android 7's insides.** Buffers, callbacks and some functions differ in 8.1. `rom/libcamadapter/adapter.c` translates; a crash in `cameraserver` usually means that something is missing there.
 - **The video files are of two ages.** The decoder is from the Android 5 set, the driver below it from the Android 6 set, and every MT6582 port has this pair. That is why they decode in software. `rom/libcodecs/codecs.c` answers what the driver gets wrong, and `DECODER_CODE` in `rom/assemble.py` lists the changed instructions.

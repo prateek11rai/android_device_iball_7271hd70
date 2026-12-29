@@ -20,7 +20,7 @@ body:
     id: checks
     attributes:
       label: Test bed
-      description: The table from `python3 debug/check.py --report result.md`
+      description: The table from `python3 tests/run.py tablet --report result.md`
   - type: textarea
     id: works
     attributes:

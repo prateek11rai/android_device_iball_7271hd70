@@ -1,7 +1,7 @@
 import sys, subprocess
 tl, br, out = sys.argv[1:4]
 L = open(tl).read().split('\n'); B = 4096
-def rng(s):
+def rng(s: str) -> list[tuple[int, int]]:
     n = list(map(int, s.split(',')))[1:]; return list(zip(n[::2], n[1::2]))
 p = subprocess.Popen(['brotli','-dc',br], stdout=subprocess.PIPE); mx = 0
 with open(out,'wb') as o:

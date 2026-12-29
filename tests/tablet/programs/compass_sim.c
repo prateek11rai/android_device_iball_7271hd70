@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 /*
  * Tests rom/libsensors/compass.h on a computer: turns a made-up tablet in a made-up field and compares
- * the direction of north with the true one.  cc -O2 -o /tmp/t debug/tests/compass_sim.c -lm && /tmp/t
+ * the direction of north with the true one.  cc -O2 -o /tmp/t tests/tablet/programs/compass_sim.c -lm && /tmp/t
  */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include "../../rom/libsensors/compass.h"
+#include "../../../rom/libsensors/compass.h"
 
 static double noise(double size) { return size * ((double)rand() / RAND_MAX + (double)rand() / RAND_MAX - 1); }
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pictures of the running system for the front page and a release: docs/img/screens/BUILD-NAME.png.
+"""Pictures of the running system for the front page and a release: BUILD-NAME.png in docs/img/screens/.
 
   screenshots.py full|slim
 

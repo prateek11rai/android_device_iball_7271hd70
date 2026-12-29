@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keep the kernel repository's list of tests true.
 
-  tested.py REPORT.json           write the result of debug/check.py --report REPORT.json into .github/TESTED.md
+  tested.py REPORT.json           write the result of tests/tablet/check.py --report REPORT.json into .github/TESTED.md
   tested.py --check               only say whether that list belongs to the code in kernel/COMMIT
 
 The table between the two markers is replaced, everything else in the file stays as it is.
@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 KERNEL = ROOT / "local/kernel"
 PAGE = KERNEL / ".github/TESTED.md"
 START, END = "<!-- checks: written by a script, don't edit -->", "<!-- end of checks -->"
@@ -41,7 +41,7 @@ def check(commit: str) -> int:
         print("PASS  the kernel's list of tests belongs to this kernel")
         return 0
     print(f"FAIL  the kernel's list of tests is for {tested[:8] or 'no commit'}, not {commit[:8]}. "
-          "Run debug/check.py --report local/tested.json on the tablet, then kernel/tools/tested.py local/tested.json")
+          "Run tests/tablet/check.py --report local/tested.json on the tablet, then tests/tested.py local/tested.json")
     return 1
 
 
